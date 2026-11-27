@@ -186,7 +186,7 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 
 ### Workstream E: Content Coverage (Johurul, Phase 2)
 
-**E11: Supports documents, PPTs, PDFs, videos, images, etc.** 🟡
+**E11: Supports documents, PPTs, PDFs, videos, images, etc.** ✅
 - **Done when:** PPTX, images (OCR + caption) and video (transcribed) are ingested, searchable and citable, with the timestamp for video.
 - **Today:** PDF (+OCR), DOCX, XLSX/XLS/CSV, TXT (`worker/index.js`). PPTX, MP4, MP3 and VTT produce no text.
 - **Phase 2 (PowerPoint and video), in this order:**
@@ -195,13 +195,16 @@ The owner details these entries in their workstream document under `docs/ekp/pha
   3. **Video and audio:** use the transcript when there is one, otherwise transcribe. Citations link to the timestamp (E11.3). Topic segments with start and end times are NYPA's accepted form of segmentation (E11.7, Q&A #18).
   4. **Large files:** stream up to 8 GB; never load a whole video into memory (E11.6, Q&A #188). This replaces Phase 1's size guard (`A-24`).
 - **Part 2 (also Phase 2):** images (OCR + caption, E11.2), previews and thumbnails (E13), templates (E14). See `phase2/WS_E_CONTENT_COVERAGE.md`.
+- **Status (27 Nov 2026):** all of E11 is on `dev`: PPTX in E-M1 (#36), recordings, transcripts and transcription in E-M2/E-M3 (#39), images (OCR + AI description) in E-M4 (#43).
 - **NYPA volumes:** ~1,500 SharePoint files (mostly PPT, PDF, MP4); ~300 hours of recordings today, +120 hours a year (Q&A #62, #132).
 
-**E13: Indexing and previews of common file types, thumbnails for visual content** 🟡
+**E13: Indexing and previews of common file types, thumbnails for visual content** ✅
 - **Done when:** repository and search cards show thumbnails for PDFs, slides and images. Images and video preview in-app.
+- **Status (27 Nov 2026):** done in E-M4 (#43): thumbnails for PDF, PPTX, image and video (SharePoint's own for no-copy files); in-app preview of PDF, slides, images, video and audio.
 
-**E14: Configurable templates for common knowledge asset types** ❌
+**E14: Configurable templates for common knowledge asset types** ✅
 - **Done when:** admins define templates (e.g. How-To, FAQ, SOP) with sections and required fields. Users create content from a template, and it enters the E22 publishing workflow.
+- **Status (27 Nov 2026):** done in E-M4 (#43): versioned templates (starter How-To, FAQ, SOP, Key Takeaways), a Markdown editor, drafts through the E22 workflow, assets keep their template version.
 - **Depends on:** E22.
 
 ### Workstream F: Personalization & Experience (owner TBD)
@@ -320,10 +323,10 @@ The single status board. **Update it in the same PR that completes a requirement
 | E8 | Cited, permission-aware answers | — | — | — | ✅ |
 | E9 | Follow-up questions | — | — | — | ✅ |
 | E10 | Confidence & explainability | F | TBD | TBD | 🟡 |
-| E11 | PPT, images, video | E | Johurul | 2 (part 1: PPTX, video, VTT · part 2: images) | 🟡 PPTX (E11.1) + format allow-list (E11.4) ✅ in E-M1; recordings streamed (E11.6), VTT/Teams Word transcripts with timestamp citations and player (E11.5), transcription when there is no transcript (E11.3) and chapters (E11.7) ✅ in E-M2/E-M3; images (E11.2) to come |
+| E11 | PPT, images, video | E | Johurul | 2 (part 1: PPTX, video, VTT · part 2: images) | ✅ PPTX (E11.1) + format allow-list (E11.4) ✅ in E-M1; recordings streamed (E11.6), VTT/Teams Word transcripts with timestamp citations and player (E11.5), transcription when there is no transcript (E11.3) and chapters (E11.7) ✅ in E-M2/E-M3; images (E11.2, OCR + AI description) ✅ in E-M4 (#43) |
 | E12 | Site pages, wikis, KB articles | A | Johurul | 1 | ✅ |
-| E13 | Previews & thumbnails | E | Johurul | 2 | 🟡 |
-| E14 | Asset templates | E | Johurul | 2 | ❌ |
+| E13 | Previews & thumbnails | E | Johurul | 2 | ✅ thumbnails (PDF, PPTX, image, video) and in-app previews in E-M4 (#43) |
+| E14 | Asset templates | E | Johurul | 2 | ✅ versioned templates, editor, E22 publishing in E-M4 (#43) |
 | E15 | Managed metadata (hierarchy, synonyms) | C | Sandeep | 2 | ❌ |
 | E16 | NYPA taxonomy-tool integration | C | Sandeep (E16.5 capture: Johurul, `A-23`) | 2 | ❌ SharePoint tags captured (`A-23`, E-M1); term mapping is C-M2 |
 | E17 | Graph-enriched search/navigation/chat | — | — | — | ✅ |
