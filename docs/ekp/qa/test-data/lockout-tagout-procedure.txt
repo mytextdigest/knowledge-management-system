@@ -1,0 +1,11 @@
+Lockout Tagout Procedure for Hydro Turbine Maintenance
+
+Purpose: this procedure explains how maintenance crews isolate hazardous energy before working on a turbine unit.
+1. Notify the control room and the unit operator that the unit will be taken out of service.
+2. Shut down the unit using the normal stop sequence and close the wicket gates.
+3. Isolate every energy source: electrical breakers, hydraulic pressure, penstock water and stored mechanical energy.
+4. Apply a personal lock and a danger tag to each isolation point. Each worker uses their own lock.
+5. Verify zero energy by attempting a start from the local panel and by checking pressure gauges read zero.
+6. Only after verification may the crew begin the turbine inspection.
+Removing locks: each worker removes only their own lock after the job is complete and the area is clear.
+Safety compliance: this procedure follows OSHA 1910.147 for the control of hazardous energy.
