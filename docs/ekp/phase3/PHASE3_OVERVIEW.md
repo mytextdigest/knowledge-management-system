@@ -54,11 +54,11 @@ Every implementation milestone ends with a **merged PR into `dev`** and a short 
 | Date | Carry-over (Johurul) | WS-F1 (Johurul) | WS-F2 (Sandeep) | Testing (Tanzeela, Azizur, Simran, Sandeep) | Demo prep (Tanzeela, Johurul) |
 |---|---|---|---|---|---|
 | **Tue 1 Dec** | Start #45 | | Write F2 doc §4 (design) | **TC-1 starts:** full regression, 79 cases. Day-1 tests for E25/E26 started. | Kick-off |
-| **Wed 2 Dec** | **CO-1: D-M4 #45 merged** | | **P3-1 schema PR merged** | TC-1 | **DP-1** demo brief |
+| **Wed 2 Dec** | **CO-1: D-M4 #45 merged** | | **P3-1 schema PR merged** | TC-1 | |
 | **Thu 3 Dec** | **CO-2: C-M4 #44 merged** | Start E10 | | TC-1 | |
-| **Fri 4 Dec** | | | | **TC-1 results due** | |
-| **Sat 5 Dec** | | | **F2-M1** saved searches + follow | **TC-2:** carry-over cases (E3, E4, E30, A5) + retests | **DP-2** demo org and data ready |
-| **Mon 7 Dec** | | | | **TC-2 results due** (+ F2-M1) | |
+| **Fri 4 Dec** | | | | **TC-1 results due** | **DP-1** demo brief |
+| **Sat 5 Dec** | | | **F2-M1** saved searches + follow | **TC-2:** carry-over cases (E3, E4, E30, A5) + retests | |
+| **Mon 7 Dec** | | | | **TC-2 results due** (+ F2-M1) | **DP-2** demo org and data ready |
 | **Tue 8 Dec** | | **F1-M1** E10 confidence + explainability | | | |
 | **Wed 9 Dec** | | | | **TC-3:** E10 + retests | **DP-3** script v1, first timed run |
 | **Thu 10 Dec** | | | **F2-M2** watch notifications + topic hubs | **TC-3 results due** | |
@@ -145,7 +145,7 @@ Database rules from the plan §4.3 still apply: never `migrate reset`, never acc
 | Answer feedback stored on `OrgMessage.feedback` | already exists | — | E10.4 and E30 (#45) |
 | Personal home page and a small "My Home" summary component | F2-M3 | Mon 14 Dec | E1 landing page widget "My Home" (F1-M2). Until then the widget links to the page. |
 | Recommendations (E6), trending topics, My Tasks counts | existing | — | E1 widgets and E5 personal home both reuse them, without copying |
-| Demo org, data and personas | Demo prep DP-2 | Sat 5 Dec | Testers' demo-path run (TC-5) |
+| Demo org, data and personas | Demo prep DP-2 | Mon 7 Dec | Testers' demo-path run (TC-5) |
 
 ## 9. Rules for every Phase 3 feature
 

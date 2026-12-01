@@ -29,8 +29,8 @@ The demo is scored against the RFP's requirements, so every segment maps to requ
 
 | ID | Due | Owner | Deliverable | Done when |
 |---|---|---|---|---|
-| `DP-1` Demo brief | **Wed 2 Dec** | Tanzeela (Johurul checks feasibility) | One page: audience, length, format (live or remote), NYPA's stated demo expectations, the segment list (§1) with timing, what we won't show | Agreed by Tanzeela and Johurul; open questions sent to the NYPA contact |
-| `DP-2` Demo org and data | **Sat 5 Dec** | Johurul (environment), Tanzeela (content) | A dedicated **NYPA Demo** org on `dev` (§3) with personas, content, taxonomy, a SharePoint connection and a ServiceNow connection | Every demo step from Phase 1 and 2 can be clicked through on it |
+| `DP-1` Demo brief | **Fri 4 Dec** | Tanzeela (Johurul checks feasibility) | One page: audience, length, format (live or remote), NYPA's stated demo expectations, the segment list (§1) with timing, what we won't show | Agreed by Tanzeela and Johurul; open questions sent to the NYPA contact |
+| `DP-2` Demo org and data | **Mon 7 Dec** | Johurul (environment), Tanzeela (content) | A dedicated **NYPA Demo** org on `dev` (§3) with personas, content, taxonomy, a SharePoint connection and a ServiceNow connection | Every demo step from Phase 1 and 2 can be clicked through on it |
 | `DP-3` Script v1 + first run | **Wed 9 Dec** | Tanzeela | Click-by-click script per segment, with the exact question to type, who's signed in, and the line to say; timed first run | Run finished within the agreed length; a list of fixes and gaps |
 | `DP-4` Dress rehearsal | **Sat 12 Dec** | Tanzeela + Johurul, whole team as the NYPA panel | Full run with interruptions and questions; **backup screen recordings** of every segment; Q&A bank v1 | Every segment has a recording; the panel's questions are in the Q&A bank with answers |
 | `DP-5` Final rehearsal | **Tue 15 Dec** (before the freeze) | Tanzeela + Johurul | Run on the frozen build with Phase 3 segments in or switched to their fallbacks; final checklist (§4) | Clean run on time; checklist ticked |
