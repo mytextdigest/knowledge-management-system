@@ -356,3 +356,5 @@ The single status board. **Update it in the same PR that completes a requirement
 
 ### Workstream C integration evidence (pending acceptance)
 E3: C-M3 merged; measured nDCG and throughput pending. E4: full authorized corpus counts and pre-retrieval filtering implemented; live access parity pending. E15: taxonomy and classification implemented; throughput pending. E16: file import and source mapping merged; real tenant validation remains subject to permissions. No RTM status promoted without acceptance.
+
+**2026-11-27 · D-M4 candidate:** Search quality, linked gap job and reporting API/key UI implemented for review. E30/A5 remain partial pending authenticated role isolation, seeded metric verification and Power BI Desktop refresh. D-14 final RTM re-score and P2-INT pending. No schema changes.
