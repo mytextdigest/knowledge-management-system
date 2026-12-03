@@ -1,5 +1,6 @@
 'use client';
 
+import PowerBISettings from '@/components/settings/PowerBISettings';
 import GovernanceSettings from '@/components/governance/GovernanceSettings';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -1182,6 +1183,7 @@ export default function OrgSettingsPage() {
                 ))}
               </div>
             )}
+            {org?.role === 'super_admin' && <PowerBISettings orgId={orgId}/>}
           </motion.div>
         )}
 

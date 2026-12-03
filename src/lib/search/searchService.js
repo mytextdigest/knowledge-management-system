@@ -8,6 +8,7 @@ import { orgSearch } from "@/lib/vectorSearch";
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sourceSystemOf } from "@/lib/analytics/quality.mjs";
 
 // Analytics must never prevent a permitted retrieval from returning.
 function normalizeQuery(query) {
@@ -78,7 +79,7 @@ async function insertSearchEvent(id, { kind, query, options, resultCount, latenc
         kind,
         query: String(query).trim().slice(0, 2000),
         normalizedQuery,
-        filters: { scope: options.scope || "organization", departmentId: options.departmentId || null },
+        filters: { scope: options.scope || "organization", departmentId: options.departmentId || null, ...(sourceSystemOf(options) ? { sourceSystem: sourceSystemOf(options) } : {}) },
         resultCount,
         latencyMs: Math.max(0, Math.round(latencyMs)),
         departmentId: searcher.departmentId,
