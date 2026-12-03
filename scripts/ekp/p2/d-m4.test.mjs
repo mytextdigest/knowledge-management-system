@@ -14,3 +14,20 @@ test('reporting route uses key org and no content output',()=>{const s=readFileS
 import {metricScope,metricBreakdown} from '../../../src/lib/analytics/quality.mjs';
 test('drill-through preserves tenant and department scope for every metric',()=>{const where={orgId:'a',departmentId:{in:['d']},createdAt:{gte:new Date()}};for(const metric of ['total','noResults','ctr1','ctr3','ctr10','reformulationRate','averageDwellSeconds','dwellSamples','lowConfidenceRate','knownConfidenceAnswers']){const scope=metricScope(where,metric);for(const k of Object.keys(where))assert.deepEqual(scope[k],where[k]);}assert.equal(metricScope(where,'unknown'),null);});
 test('drill-through is bounded and aggregate only',async()=>{const db={searchEvent:{groupBy:async args=>{assert.equal(args.take,51);assert.equal(args.skip,50);assert.deepEqual(args.by,['normalizedQuery']);return Array.from({length:51},(_,i)=>({normalizedQuery:String(i),_count:{_all:1},userId:'private'}));}}};const r=await metricBreakdown(db,{orgId:'a'},'total',2);assert.equal(r.rows.length,50);assert.equal(r.hasMore,true);assert.deepEqual(Object.keys(r.rows[0]),['query','count']);});
+
+// 2026-12-03 review fixes
+import {sourceSystemOf} from '../../../src/lib/analytics/quality.mjs';
+import {dedupeGaps} from '../../../src/lib/analytics/gapScan.mjs';
+import {readdirSync,statSync} from 'node:fs';
+import {join} from 'node:path';
+test('source system read from repository option and search-page filters, unknown values dropped',()=>{assert.equal(sourceSystemOf({sourceProvider:'sharepoint'}),'sharepoint');assert.equal(sourceSystemOf({filters:{sourceProvider:'servicenow'}}),'servicenow');assert.equal(sourceSystemOf({filters:{sourceProvider:'evil'}}),null);assert.equal(sourceSystemOf({}),null);assert.match(readFileSync('src/lib/search/searchService.js','utf8'),/sourceSystemOf\(options\)/);});
+test('knowledge gaps deduplicated by topic, highest score kept',()=>{const g=[{topic:'Pumps',gapScore:9,id:'linked'},{topic:' pumps ',gapScore:5,id:'legacy'},{topic:'valves',gapScore:4}];assert.deepEqual(dedupeGaps(g).map(x=>x.id??x.topic),['linked','valves']);assert.equal(dedupeGaps(g,1).length,1);assert.match(readFileSync('src/app/api/org/[orgId]/health/route.js','utf8'),/dedupeGaps\(topGaps, TOP_GAPS\)/);});
+test('every analytics and reporting endpoint is gated (D-12 static guard)',()=>{
+  const files=[];const walk=d=>{for(const f of readdirSync(d)){const p=join(d,f);if(statSync(p).isDirectory())walk(p);else if(f==='route.js')files.push(p);}};
+  for(const d of ['src/app/api/org/[orgId]/analytics','src/app/api/reporting'])walk(d);
+  files.push('src/app/api/org/[orgId]/health/route.js','src/app/api/org/[orgId]/reporting-keys/route.js');
+  assert.ok(files.length>=7);
+  for(const f of files){const s=readFileSync(f,'utf8');
+    if(f.includes('api/reporting/'))assert.match(s,/authenticateReporting\(/,f);
+    else{assert.match(s,/getServerSession\(/,f);assert.match(s,/resolveOrgRole\(/,f);assert.match(s,/super_admin|isSuperAdmin/,f);assert.match(s,/403/,f);}}
+});

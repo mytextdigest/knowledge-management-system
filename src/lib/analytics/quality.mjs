@@ -66,3 +66,12 @@ async function feedbackCounts(db,answers){
  for(;;){const rows=await db.searchEvent.findMany({where:{...answers,orgMessage:{is:{feedback:{not:null}}}},orderBy:{id:'asc'},take:500,...(cursor?{cursor:{id:cursor},skip:1}:{}),select:{id:true,orgMessage:{select:{feedback:true}}}});for(const r of rows){const k=r.orgMessage?.feedback;if(k)votes[k]=(votes[k]||0)+1;}if(rows.length<500)break;cursor=rows.at(-1).id;}
  return votes;
 }
+
+// Source system a search was narrowed to, recorded on SearchEvent.filters for
+// the Search quality source filter. The repository passes `sourceProvider`;
+// the knowledge search page (C-M4) sends it inside `filters`.
+const SOURCE_SYSTEMS = new Set(['manual', 'sharepoint', 'servicenow']);
+export function sourceSystemOf(options = {}) {
+  const value = options.sourceProvider ?? options.filters?.sourceProvider;
+  return SOURCE_SYSTEMS.has(value) ? value : null;
+}

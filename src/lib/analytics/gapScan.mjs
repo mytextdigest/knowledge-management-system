@@ -10,3 +10,19 @@ export async function scanSearchGaps(db,{orgId,now=new Date()}) {
   await db.$transaction(async tx=>{await tx.knowledgeGap.deleteMany({where:{orgId,NOT:{queryIds:{isEmpty:true}}}});if(data.length)await tx.knowledgeGap.createMany({data});});
   return {gaps:data.length};
 }
+
+// The legacy script (unlinked rows) and the gap-scan job (rows linked to their
+// queries) keep separate snapshots, so one topic can appear twice. Readers
+// keep the highest-scoring row per topic; input must be sorted by gapScore desc.
+export function dedupeGaps(gaps, limit = Infinity) {
+  const seen = new Set();
+  const out = [];
+  for (const g of gaps) {
+    const key = String(g.topic || '').trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(g);
+    if (out.length >= limit) break;
+  }
+  return out;
+}

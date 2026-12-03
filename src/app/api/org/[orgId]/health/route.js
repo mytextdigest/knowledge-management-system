@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
+import { dedupeGaps } from "@/lib/analytics/gapScan.mjs";
 
 const CONFIDENCE_WEIGHT = { high: 1, medium: 0.5, low: 0 };
 const CONFIDENCE_SAMPLE_SIZE = 200;
@@ -42,7 +43,7 @@ export async function GET(req, { params }) {
     prisma.knowledgeGap.findMany({
       where: { orgId },
       orderBy: { gapScore: "desc" },
-      take: TOP_GAPS,
+      take: TOP_GAPS * 3, // deduplicated by topic below
       select: {
         topic: true,
         gapScore: true,
@@ -77,6 +78,6 @@ export async function GET(req, { params }) {
         documentB: c.documentB,
       })),
     },
-    gaps: topGaps,
+    gaps: dedupeGaps(topGaps, TOP_GAPS),
   });
 }

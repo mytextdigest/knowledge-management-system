@@ -193,3 +193,11 @@ Candidate limitations: source-system filtering requires recorded sourceSystem te
 
 ### D-M4 corrective validation notes
 Repository filters now submit search text explicitly (Enter or Search); historical partial-query telemetry is retained, not rewritten. Search-quality cards offer paginated query-level aggregate drill-through with CSV per page. Department choices are restricted to the authorized scope. Source selection still excludes historical events without explicit source metadata; mixed-source attribution and daily source rollups remain unresolved. Full authenticated role matrix, seeded positive metrics, scheduled gap execution, Power BI connection, scale testing and P2-INT/RTM sign-off remain pending.
+
+### D-M4 review fixes (2026-12-03)
+
+- **Source filter now has data:** searches record `filters.sourceSystem` from either the repository's `sourceProvider` option or the knowledge search page's `filters.sourceProvider` (C-M4), limited to `manual`, `sharepoint`, `servicenow` (`sourceSystemOf` in `quality.mjs`). Events from before this change still have no source, so the tab explains that when a source is picked.
+- **Duplicate gaps:** the legacy script keeps unlinked gap rows and the `analytics.gap-scan` job keeps linked ones. The health endpoint now keeps the highest-scoring row per topic (`dedupeGaps`).
+- **UI consistency:** the Search quality tab now uses the Content health tab's controls, metric cards (percent and seconds units, selected state), query tables, pagination buttons and expandable gap list. The Power BI card moved below the connectors and matches their card style (status pills, last-used date, one-time key banner, copy feedback). The repository Search button is a primary button.
+- **`POWER_BI_SETUP.md` rewritten:** parameters, a paging Power Query, dataset columns, Service refresh steps and troubleshooting.
+- **D-12:** added a static guard that every analytics, health, reporting-key and reporting route checks the session and role or the reporting key. The live role matrix (member, guest, other-department admin, revoked key) and a Power BI Desktop connection are still to run on the M3 fixture org.

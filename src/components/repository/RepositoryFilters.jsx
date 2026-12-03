@@ -47,7 +47,7 @@ export default function RepositoryFilters({
           title="Semantic search — finds documents by meaning, not just exact keyword matches"
           className={`${FIELD_CLASS} w-full pl-9`}
         />
-        <button type="submit" className="rounded-md border px-4">Search</button>
+        <button type="submit" className="rounded-md bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700">Search</button>
       </form>
 
       {hideDepartmentFilter ? null : (
