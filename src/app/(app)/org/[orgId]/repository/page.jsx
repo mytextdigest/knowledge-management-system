@@ -154,6 +154,8 @@ export default function RepositoryPage({ params }) {
     filters.dateFrom,
     filters.dateTo,
     filters.search,
+    filters.sourceProvider,
+    filters.ownerId,
   ]);
 
   useEffect(() => {
@@ -169,7 +171,8 @@ export default function RepositoryPage({ params }) {
             Knowledge Repository
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Browse, filter, and upload organization knowledge documents, or write one from a template.
+            Browse, filter, and upload organization knowledge documents, or write one from a template.{" "}
+            <Link className="text-blue-600 hover:underline dark:text-blue-400" href={`/org/${orgId}/search`}>Open Knowledge Search</Link>
           </p>
         </div>
 
@@ -188,14 +191,13 @@ export default function RepositoryPage({ params }) {
         ) : null}
       </div>
 
-      <Link className="underline" href={`/org/${orgId}/search`}>Open hybrid knowledge search</Link>
       <RepositoryFilters
         filters={filters}
         departments={departments}
         onChange={setFilters}
       />
 
-      <CorpusFilterInputs value={filters} onChange={setFilters}/>
+      <CorpusFilterInputs value={filters} onChange={setFilters} userId={userId} />
       <FacetPanel facets={facets} selected={selectedFacets} onChange={next=>{setSelectedFacets(next);setPage(1);}} />
       {error ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">

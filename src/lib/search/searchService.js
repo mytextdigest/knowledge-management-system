@@ -149,11 +149,23 @@ export async function search({ kind = "search", query, queryEmbedding, ...option
   let facets;
   if(kind === "search") {
     const selection=await facetSelection(prisma,options.orgId,options.facetSelections??{});
-    const corpus = await authorizedSearchCorpus(options);
-    const counted=await corpusFacets(prisma,selection.fields,corpus,[...corpusFilters(options.filters),...selection.filters]);
-    const {eligibleDocumentIds}=counted;
-    facets=counted.facets;
-    results=eligibleDocumentIds.length ? await hybridOrgSearch({...options,eligibleDocumentIds}) : [];
+    const narrowing=[...corpusFilters(options.filters),...selection.filters];
+    if (!narrowing.length && !selection.fields.length) {
+      // No facet fields and nothing to narrow: plain hybrid search.
+      facets=[];
+      results=await hybridOrgSearch(options);
+    } else {
+      const corpus = await authorizedSearchCorpus(options);
+      const counted=await corpusFacets(prisma,selection.fields,corpus,narrowing);
+      const {eligibleDocumentIds}=counted;
+      facets=counted.facets;
+      // Constrain retrieval only when a filter or facet narrows the corpus.
+      // Otherwise the access predicate already in every retrieval query gives
+      // the same set, and sending every visible document ID into ~6 queries
+      // is pure overhead on a large corpus.
+      if (!narrowing.length) results=await hybridOrgSearch(options);
+      else results=eligibleDocumentIds.length ? await hybridOrgSearch({...options,eligibleDocumentIds}) : [];
+    }
   } else {
     results=await hybridOrgSearch(options);
   }

@@ -150,7 +150,14 @@ export async function GET(req, { params }) {
           isSuperAdmin: isSuperAdmin(role),
           scope: deptFilter ? "department" : "organization",
           departmentId: deptFilter,
-          eligibleDocumentIds: (await prisma.document.findMany({where:corpusWhere,select:{id:true}})).map(d=>d.id),
+          // Pre-limit constraint only when a filter or facet narrows the
+          // listing beyond the two access conditions; otherwise the access
+          // SQL inside orgSearch already gives the same set.
+          eligibleDocumentIds: andConditions.length > 2
+            ? (await prisma.document.findMany({ where: corpusWhere, select: { id: true } })).map((d) => d.id)
+            : null,
+          // D-M4 search-quality source filter reads this from the event.
+          sourceProvider: searchParams.get("sourceProvider") || null,
         });
 
         searchEventId = eventId;

@@ -258,7 +258,7 @@ function MetadataFields({ fields, sets, canEdit, busy, onCreate, onRename, onFac
                 {f.termSet?.name} · {f.multi ? "Multiple terms" : "One term"} · {f.required ? "Required" : "Optional"} · {f.facet ? "Search facet" : "Not a facet"} · {f._count?.documentTerms || 0} tags
               </p>
             </div>
-            {canEdit ? <div className="flex gap-2"><button type="button" className={secondaryBtn} disabled={busy} onClick={() => onRename(f)}>Rename</button><button type="button" className={secondaryBtn} disabled={busy} onClick={()=>onFacet(f,{facet:!f.facet})}>{f.facet?"Disable facet":"Enable facet"}</button><input aria-label="Facet order" type="number" min="0" max="10000" defaultValue={f.facetOrder} onBlur={e=>{if(e.target.value!==String(f.facetOrder))onFacet(f,{facetOrder:Number(e.target.value)});}} className="w-20 border rounded"/></div> : null}
+            {canEdit ? <div className="flex items-center gap-2"><button type="button" className={secondaryBtn} disabled={busy} onClick={() => onRename(f)}>Rename</button><button type="button" className={secondaryBtn} disabled={busy} onClick={()=>onFacet(f,{facet:!f.facet})}>{f.facet?"Disable facet":"Enable facet"}</button><label className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">Order<input aria-label="Facet order" type="number" min="0" max="10000" defaultValue={f.facetOrder} disabled={busy} onBlur={e=>{if(e.target.value!==String(f.facetOrder))onFacet(f,{facetOrder:Number(e.target.value)});}} className="w-16 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"/></label></div> : null}
           </div>
         ))}
         {!fields.length ? <p className="py-3 text-sm text-gray-500">No metadata fields yet.</p> : null}
@@ -634,7 +634,20 @@ export default function TaxonomyPage() {
                 onReimport={(set) => { setImportTarget(set); document.getElementById("taxonomy-import")?.scrollIntoView({ behavior: "smooth" }); }}
               />
             ))}
-            {canEdit&&sets.map(s=><div key={`export-${s.id}`} className="flex gap-3 text-sm"><span>{s.name}</span>{["ttl","csv"].map(format=><a key={format} className="underline" href={`${base}/export?id=${encodeURIComponent(s.id)}&format=${format}`}>Export {format.toUpperCase()}</a>)}</div>)}
+            {canEdit&&sets.length ? (
+              <div className={`${card} p-4`}>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Export term sets</h3>
+                <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">Download a term set as SKOS Turtle or CSV, for backup or another taxonomy tool.</p>
+                <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {sets.map(s=>(
+                    <div key={`export-${s.id}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="truncate text-gray-700 dark:text-gray-300">{s.name}</span>
+                      <div className="flex gap-2">{["ttl","csv"].map(format=><a key={format} className={secondaryBtn} href={`${base}/export?id=${encodeURIComponent(s.id)}&format=${format}`}>Export {format.toUpperCase()}</a>)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {!sets.length ? <p className={`${card} p-6 text-center text-sm text-gray-500`}>No term sets yet.</p> : null}
             <MetadataFields
               fields={fields}

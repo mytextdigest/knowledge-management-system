@@ -204,7 +204,7 @@ Add a dated note when a task changes the design (e.g. `2026-11-05 · C-4: tree l
   - **CQ-3 no longer drops tags.** When a document gains a SharePoint tag, its earlier auto-accepted tags become suggestions and are kept. Before, they were demoted and then deleted in the same step. Covered by a test in `c10-c11.test.mjs`.
   - **Shared fixture rebuilt** (`scripts/ekp/p2/fixtures/m3-corpus/`, same files on the D branch). Per topic, `m3-0NN` names the topic, `m3-1NN` only its narrower term, `m3-2NN` neither. No synonym (SKOS `altLabel`) appears in any document, so the 10 synonym and 5 narrower-synonym queries test what the ontology adds; the 10 label queries are the control. `m3-seed-corpus.mjs` builds the term set from `terms.ttl` with the C-M2 SKOS parser (one source of truth), as a local editable set, and adds two fixture departments, an inactive review policy with due and overdue reviews, two stale documents and a near-duplicate (`m3-030` of `m3-010`). `--remove` deletes all of it.
 
-- C-M4 implementation candidate: repository facet rollups use distinct accepted document IDs and the existing repository access predicate; F7 search facets are bounded to returned candidates. Search weights use F5 and preserve defaults. Export supports CSV and TTL. Live member/guest parity, full search candidate filtering, performance and integration acceptance remain pending.
+- C-M4 implementation candidate: repository facet rollups use distinct accepted document IDs and the existing repository access predicate; F7 search facets count the authorized corpus under the active filters and facets (not only the returned candidates; see the corrective note below). Search weights use F5 and preserve defaults. Export supports CSV and TTL. Live member/guest parity, full search candidate filtering, performance and integration acceptance remain pending.
 
 
 ### C-M4 corrective handoff / C-15 (2026-11-27)
@@ -216,3 +216,13 @@ Add a dated note when a task changes the design (e.g. `2026-11-05 · C-4: tree l
 - P2-INT: run the corrective suite and existing C suites; cross-test with A/B/D/E owners without modifying their branches. No live DB writes or migrations performed in this handoff.
 
 Live acceptance checklist: compare counts against independently queried authorized documents for member, department admin and super admin; include ACL-denied, cross-org, deleted, retired and superseded fixtures; verify department scope with and without explicit department; test matching document outside old top-K, no matches, multiple fields, pagination, graph/exact fallback; check both UIs, reset persistence/audit/cache, export permissions and downloaded content; record measured latency and corpus size. Use an approved test environment only.
+
+### C-M4 review fixes (2026-12-03)
+
+- **Performance:** search no longer sends every visible document ID into the retrieval queries unless a filter or facet narrows the corpus; with no facet fields and no filters it skips the corpus scan entirely. The repository does the same (ID list only when a filter beyond the access rules is active).
+- **Filters:** `CorpusFilterInputs` is pickers only: source system (Uploaded in KMS, SharePoint, ServiceNow), owner (Anyone, Owned by me), and on the search page department, file type, lifecycle and dates. No raw ID boxes.
+- **Navigation:** Knowledge Search is in the sidebar under Knowledge Repository; each page links to the other in its description line.
+- **UI consistency:** search page, facet panel (expand/collapse, count pills, removable chips), filter bar, taxonomy facet order and export card, and the weights reset button now use the app's card, field and button styles with dark-mode borders. The facet panel is hidden when the org has no facet fields.
+- **Search page:** results link to the document viewer and record clicks (CTR@k for D-M4). Export downloads are named after the term set.
+- **Open (product decision):** facet counts describe the filtered authorized corpus, so they change with filters and facets but not with the query text.
+
