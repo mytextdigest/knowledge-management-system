@@ -181,8 +181,21 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 - **Done when:** no-result queries are listed, CTR@k and dwell are tracked, and knowledge gaps link to the queries that caused them.
 - **Today:** knowledge-gap detection from chat. Dwell is recorded.
 
-**A5: Integration with Tableau or Power BI** ❌
+**A5: Integration with Tableau or Power BI** 🟡 (built; validation deferred until after award)
 - **Done when:** analytics data is exportable to Power BI (a read-only reporting API or scheduled dataset export), with a documented setup.
+- **Today (D-M4, PR #45):** read-only reporting API (`/api/reporting/v1/{metrics,searches,documents,health}`, JSON or CSV), revocable organization reporting keys under Settings → Integrations, and `phase2/POWER_BI_SETUP.md`. Not yet connected to Power BI.
+- **Decision (2026-12-04):** we keep the code, and validate the Power BI connection together with NYPA after award, not before.
+- **Why we defer it:**
+  - **Licences.** Power BI Desktop is free, but it runs only on Windows and builds reports on one machine. Sharing reports and refreshing them in shared workspaces, the way an organization uses Power BI, needs a paid Power BI licence (Pro, about US$14 per user per month; Premium Per User; or a Fabric capacity). NGI has Microsoft 365 Business Basic, which does not include Power BI Pro. Its work account can get the free Power BI (Fabric Free) licence, which works only in a personal workspace, and a 30-day Pro trial. That is enough for a short technical smoke test, not for an organization-style setup, which would mean buying Pro licences for a test only.
+  - **NYPA's own environment.** NYPA's Microsoft 365 is GCC, so they would use Power BI for US Government (GCC), not the commercial Power BI we could test against. A test in our own tenant would not prove that the connection works in theirs.
+  - **Design choices that are NYPA's to make.** Our proposal leaves these to NYPA's analytics and architecture teams:
+    - **BI tool:** Power BI or Tableau.
+    - **Hosting:** where KMS runs. If KMS is inside NYPA's network, Power BI needs NYPA's on-premises data gateway to reach it.
+    - **Sign-in:** whether a KMS reporting key is acceptable, or reports must sign in with NYPA's Entra ID accounts. Entra sign-in would need an app registration in NYPA's tenant and an API change on our side.
+    - **Data:** which fields and datasets, and how often to refresh.
+
+    The connection method may change with these answers, so testing it now could mean doing it twice.
+- **What we can show before award:** create a reporting key and download a dataset as CSV or JSON. The data opens in any spreadsheet or BI tool, which shows that KMS analytics can be pulled out. The Power BI connection itself is validated with NYPA after award.
 
 ### Workstream E: Content Coverage (Johurul, Phase 2)
 
