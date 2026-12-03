@@ -240,7 +240,7 @@ function TermSetCard({ set, canEdit, busy, actions, onReimport }) {
   );
 }
 
-function MetadataFields({ fields, sets, canEdit, busy, onCreate, onRename }) {
+function MetadataFields({ fields, sets, canEdit, busy, onCreate, onRename, onFacet }) {
   const [form, setForm] = useState({ name: "", key: "", termSetId: "", multi: false, required: false, facet: false });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   return (
@@ -258,7 +258,7 @@ function MetadataFields({ fields, sets, canEdit, busy, onCreate, onRename }) {
                 {f.termSet?.name} · {f.multi ? "Multiple terms" : "One term"} · {f.required ? "Required" : "Optional"} · {f.facet ? "Search facet" : "Not a facet"} · {f._count?.documentTerms || 0} tags
               </p>
             </div>
-            {canEdit ? <button type="button" className={secondaryBtn} disabled={busy} onClick={() => onRename(f)}>Rename</button> : null}
+            {canEdit ? <div className="flex items-center gap-2"><button type="button" className={secondaryBtn} disabled={busy} onClick={() => onRename(f)}>Rename</button><button type="button" className={secondaryBtn} disabled={busy} onClick={()=>onFacet(f,{facet:!f.facet})}>{f.facet?"Disable facet":"Enable facet"}</button><label className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">Order<input aria-label="Facet order" type="number" min="0" max="10000" defaultValue={f.facetOrder} disabled={busy} onBlur={e=>{if(e.target.value!==String(f.facetOrder))onFacet(f,{facetOrder:Number(e.target.value)});}} className="w-16 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"/></label></div> : null}
           </div>
         ))}
         {!fields.length ? <p className="py-3 text-sm text-gray-500">No metadata fields yet.</p> : null}
@@ -634,6 +634,20 @@ export default function TaxonomyPage() {
                 onReimport={(set) => { setImportTarget(set); document.getElementById("taxonomy-import")?.scrollIntoView({ behavior: "smooth" }); }}
               />
             ))}
+            {canEdit&&sets.length ? (
+              <div className={`${card} p-4`}>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Export term sets</h3>
+                <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">Download a term set as SKOS Turtle or CSV, for backup or another taxonomy tool.</p>
+                <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {sets.map(s=>(
+                    <div key={`export-${s.id}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="truncate text-gray-700 dark:text-gray-300">{s.name}</span>
+                      <div className="flex gap-2">{["ttl","csv"].map(format=><a key={format} className={secondaryBtn} href={`${base}/export?id=${encodeURIComponent(s.id)}&format=${format}`}>Export {format.toUpperCase()}</a>)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {!sets.length ? <p className={`${card} p-6 text-center text-sm text-gray-500`}>No term sets yet.</p> : null}
             <MetadataFields
               fields={fields}
@@ -641,6 +655,7 @@ export default function TaxonomyPage() {
               canEdit={canEdit}
               busy={busy}
               onCreate={(f) => run(`${base}/fields`, "POST", f, `Field "${f.name}" created.`)}
+              onFacet={(f,patch)=>run(`${base}/fields`,"PATCH",{id:f.id,...patch},"Facet updated.")}
               onRename={(f) => {
                 const name = window.prompt("Field name", f.name);
                 if (name === null || name.trim() === f.name) return;
