@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { restoreFacetSelection } from "@/lib/discovery/filters.mjs";
+import { SavedMenu } from "@/components/discovery/Discovery";
 import RepositoryDocumentCard from "@/components/repository/RepositoryDocumentCard";
 import CorpusFilterInputs from "@/components/taxonomy/CorpusFilterInputs";
 import FacetPanel from "@/components/taxonomy/FacetPanel";
@@ -8,7 +10,7 @@ import RepositoryFilters from "@/components/repository/RepositoryFilters";
 import UploadToRepositoryModal from "@/components/repository/UploadToRepositoryModal";
 import NewFromTemplateButton from "@/components/assets/NewFromTemplateButton";
 import Layout from "@/components/layout/Layout";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 
 // Keys here are RepositoryFilters' own field names; values are the query
@@ -40,6 +42,7 @@ export default function RepositoryPage({ params }) {
 
   const [facets,setFacets] = useState([]);
   const [selectedFacets,setSelectedFacets] = useState({});
+  const [restored,setRestored] = useState(false);
   const [documents, setDocuments] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [filters, setFilters] = useState(initialFilters);
@@ -66,7 +69,16 @@ export default function RepositoryPage({ params }) {
     return search.toString();
   }, [filters, page, selectedFacets]);
 
-  async function loadRepository() {
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const next = {...initialFilters};
+    for (const key of [...Object.keys(initialFilters), "sourceProvider", "ownerId"]) next[key] = p.get(key) || p.get(FILTER_PARAM_MAP[key] || key) || "";
+    setFilters(next);
+    try { setSelectedFacets(restoreFacetSelection(p)); } catch (e) { setError(e.message); setLoading(false); return; }
+    setRestored(true);
+  }, [orgId]);
+
+  const loadRepository = useCallback(async () => {
     if (!orgId) return;
 
     // Changing a filter resets the page to 1 in a separate effect, which can
@@ -107,9 +119,9 @@ export default function RepositoryPage({ params }) {
     } finally {
       if (requestId === latestRequestId.current) setLoading(false);
     }
-  }
+  }, [orgId, queryString]);
 
-  async function loadOrgRole() {
+  const loadOrgRole = useCallback(async () => {
     if (!orgId) return;
 
     try {
@@ -121,9 +133,9 @@ export default function RepositoryPage({ params }) {
     } catch {
       setOrgRole(null);
     }
-  }
+  }, [orgId]);
 
-  async function loadDepartments() {
+  const loadDepartments = useCallback(async () => {
     if (!orgId) return;
 
     try {
@@ -136,12 +148,12 @@ export default function RepositoryPage({ params }) {
     } catch {
       setDepartments([]);
     }
-  }
+  }, [orgId]);
 
   useEffect(() => {
     loadDepartments();
     loadOrgRole();
-  }, [orgId]);
+  }, [loadDepartments, loadOrgRole]);
 
   // Any filter change should reset back to page 1
   useEffect(() => {
@@ -159,8 +171,8 @@ export default function RepositoryPage({ params }) {
   ]);
 
   useEffect(() => {
-    loadRepository();
-  }, [orgId, queryString]);
+    if (restored) loadRepository();
+  }, [loadRepository, restored]);
 
   return (
     <Layout orgId={orgId}>
@@ -191,6 +203,7 @@ export default function RepositoryPage({ params }) {
         ) : null}
       </div>
 
+      <SavedMenu orgId={orgId} filters={filters} facets={selectedFacets} orgRole={orgRole} />
       <RepositoryFilters
         filters={filters}
         departments={departments}

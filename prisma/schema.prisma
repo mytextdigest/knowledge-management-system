@@ -255,6 +255,8 @@ model OrgConversation {
 }
 
 model OrgMessage {
+  confidenceScore Float?
+  explanation Json?
   id             String   @id @default(cuid())
   conversationId String
   role           String
@@ -1660,4 +1662,31 @@ model AssetTemplateVersion {
   documents Document[]
 
   @@unique([templateId, version])
+}
+
+model SavedSearch {
+  id         String    @id @default(cuid())
+  orgId      String
+  userId     String
+  name       String
+  query      String    @default("")
+  filters    Json      // department, type, lifecycle, date, facets { fieldId: [termId] }
+  notify     Boolean   @default(true)
+  lastRunAt  DateTime? @map("last_run_at")   // last scan for new results
+  lastSeenAt DateTime? @map("last_seen_at")  // user last opened it (for "N new")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  @@unique([userId, name])
+  @@index([orgId, notify])
+}
+
+model Watch {
+  id             String    @id @default(cuid())
+  orgId          String
+  userId         String
+  targetType     String    // "document" | "topic" | "term" | "saved_search"
+  targetId       String
+  lastNotifiedAt DateTime? @map("last_notified_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  @@unique([userId, targetType, targetId])
+  @@index([targetType, targetId])
 }
