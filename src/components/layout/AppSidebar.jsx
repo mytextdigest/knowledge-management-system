@@ -188,6 +188,7 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
           : []),
         { label: "Knowledge Repository", href: `/org/${orgId}/repository`, icon: Library },
         { label: "Knowledge Search", href: `/org/${orgId}/search`, icon: SearchIcon },
+        { label: "Personal Discovery", href: `/org/${orgId}/discovery`, icon: Library },
         { label: "Experts", href: `/org/${orgId}/experts`, icon: Users },
         { label: "Recommendations", href: `/org/${orgId}/recommendations`, icon: Sparkles },
         { label: "Decisions", href: `/org/${orgId}/decisions`, icon: Scale, badge: pendingDecisionCount },

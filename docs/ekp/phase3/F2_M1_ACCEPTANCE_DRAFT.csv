@@ -1,0 +1,17 @@
+Case,Scenario,Expected,Execution status
+E5-01,Save query and facets,Owner sees saved search,Not run - authenticated acceptance
+E5-02,Run saved search,URL restores filters and current permissions,Not run - authenticated acceptance
+E5-03,Rename and delete,Only owner can change,Not run - authenticated acceptance
+E5-04,Duplicate name,Confirmation before replace,Not run - authenticated acceptance
+E5-05,Follow document and saved search,Following list and unfollow work,Not run - authenticated acceptance
+E5-06,Access revoked,No restricted title or link,Not run - authenticated acceptance
+E5-07,Guest saves search,Allowed without email delivery,Not run - authenticated acceptance
+E5-08,Merged or deprecated facet,Replacement or removal notice,Not run - authenticated acceptance
+E5-09,Cross organization access,Denied,Not run - authenticated acceptance
+E5-10,Follow topic,Only accessible topic allowed,Not run - authenticated acceptance
+E5-11,Rename another user search,Denied,Not run - authenticated acceptance
+E5-12,Toggle notification as guest,Cannot enable,Not run - authenticated acceptance
+E5-13,Follow inaccessible document or term,Denied,Not run - authenticated acceptance
+E5-14,Unfollow,Removed from Following,Not run - authenticated acceptance
+E5-15,Member and guest browse same repository,Only authorized documents visible,Not run - authenticated acceptance
+E5-16,Replace duplicate name in another organization,Denied,Not run - authenticated acceptance
