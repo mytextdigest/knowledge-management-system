@@ -6,17 +6,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  Bot, Check, FileText, History, Lightbulb, Loader2, MessageSquarePlus, Pencil, Scale, Send, ThumbsDown, ThumbsUp, Trash2, User, Users, X,
+  Bot, Check, FileQuestion, FileText, History, Lightbulb, Loader2, MessageSquarePlus, Pencil, Scale, Send, Trash2, User, Users, X,
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import { cn } from '@/lib/utils';
 import OpenInSourceLink from '@/components/documents/OpenInSourceLink';
-
-const CONFIDENCE_STYLES = {
-  high: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
-  medium: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-  low: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
-};
+import { AnswerFeedback, ConfidenceChip, LowConfidenceBanner, WhyThisAnswer } from '@/components/chat/AnswerTrust';
 
 const markdownComponents = {
   h1: ({ children }) => <h3 className="mt-2 text-sm font-semibold first:mt-0 text-gray-900 dark:text-gray-100">{children}</h3>,
@@ -37,7 +32,7 @@ const markdownComponents = {
   ),
 };
 
-async function streamChatResponse({ orgId, question, conversationId, scope, departmentId, onMeta, onToken, onTitle, onDone, onError }) {
+async function streamChatResponse({ orgId, question, conversationId, scope, departmentId, onMeta, onToken, onTitle, onSuggestions, onDone, onError }) {
   const res = await fetch(`/api/org/${orgId}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -82,6 +77,7 @@ async function streamChatResponse({ orgId, question, conversationId, scope, depa
       if (eventType === 'meta') onMeta(data);
       else if (eventType === 'token') onToken(data.text);
       else if (eventType === 'title') onTitle(data.title);
+      else if (eventType === 'suggestions') onSuggestions?.(data.suggestions);
       else if (eventType === 'done') onDone(data);
       else if (eventType === 'error') onError(data.message);
     }
@@ -212,6 +208,7 @@ export default function OrgChatPage() {
   const [suggestedExperts, setSuggestedExperts] = useState([]);
   const [expertsLoading, setExpertsLoading] = useState(false);
   const messagesEndRef = useRef(null);
+  const lastAssistantId = [...messages].reverse().find((m) => m.role === 'assistant')?.id;
 
   const loadConversations = async () => {
     try {
@@ -236,7 +233,10 @@ export default function OrgChatPage() {
           content: m.content,
           sources: m.sources || [],
           confidence: m.confidence,
+          confidenceScore: m.confidenceScore ?? null,
+          explanation: m.explanation || null,
           feedback: m.feedback || null,
+          feedbackReason: m.explanation?.feedbackReason || null,
         }))
       );
       setConversationId(id);
@@ -319,40 +319,47 @@ export default function OrgChatPage() {
     }
   };
 
-  const submitFeedback = async (messageId, feedback) => {
+  // E10.4: Helpful / Not helpful, with an optional reason for Not helpful.
+  const submitFeedback = async (messageId, feedback, reason = null) => {
     if (!conversationId || !messageId || String(messageId).startsWith('assistant-')) return;
-    const current = messages.find((message) => message.id === messageId)?.feedback || null;
-    const nextFeedback = current === feedback ? null : feedback;
-
-    setMessages((prev) =>
-      prev.map((message) =>
-        message.id === messageId ? { ...message, feedback: nextFeedback } : message
-      )
-    );
+    const message = messages.find((m) => m.id === messageId);
+    const previous = { feedback: message?.feedback || null, feedbackReason: message?.feedbackReason || null };
+    const next = { feedback, feedbackReason: feedback === 'down' ? reason : null };
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, ...next } : m)));
 
     try {
-      const res = await fetch(
-        `/api/org/${orgId}/chat/${conversationId}/message/${messageId}`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ feedback: nextFeedback }),
-        }
-      );
+      const res = await fetch(`/api/org/${orgId}/chat/${conversationId}/message/${messageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback: next.feedback, reason: next.feedbackReason }),
+      });
       if (!res.ok) throw new Error('Unable to save feedback');
     } catch {
-      setMessages((prev) =>
-        prev.map((message) =>
-          message.id === messageId ? { ...message, feedback: current } : message
-        )
-      );
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, ...previous } : m)));
       setError('Unable to save feedback. Please try again.');
     }
   };
 
-  const sendMessage = async (e) => {
+  // E10.3: "Report a knowledge gap" from a Low answer.
+  const reportGap = async (messageId) => {
+    if (!conversationId || !messageId || String(messageId).startsWith('assistant-')) return;
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, gapState: 'busy' } : m)));
+    try {
+      const res = await fetch(`/api/org/${orgId}/chat/${conversationId}/message/${messageId}/gap`, { method: 'POST' });
+      if (!res.ok) throw new Error('Unable to report');
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, gapState: 'done' } : m)));
+    } catch {
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, gapState: 'error' } : m)));
+    }
+  };
+
+  const sendMessage = (e) => {
     e.preventDefault();
-    const question = input.trim();
+    askQuestion(input);
+  };
+
+  const askQuestion = async (text) => {
+    const question = String(text || '').trim();
     if (!question || sending) return;
 
     setInput('');
@@ -366,7 +373,7 @@ export default function OrgChatPage() {
     setMessages((prev) => [
       ...prev,
       { id: `local-${Date.now()}`, role: 'user', content: question },
-      { id: assistantMsgId, role: 'assistant', content: '', sources: [], confidence: null, streaming: true },
+      { id: assistantMsgId, role: 'assistant', content: '', sources: [], confidence: null, confidenceScore: null, explanation: null, streaming: true },
     ]);
     setSending(true);
 
@@ -377,11 +384,11 @@ export default function OrgChatPage() {
         conversationId,
         scope,
         departmentId: scope === 'department' ? departmentId : null,
-        onMeta: ({ conversationId: newConvId, sources, confidence, searchEventId }) => {
+        onMeta: ({ conversationId: newConvId, sources, confidence, confidenceScore, explanation, searchEventId }) => {
           activeConvId = newConvId;
           setConversationId(newConvId);
           setMessages((prev) =>
-            prev.map((m) => (m.id === assistantMsgId ? { ...m, sources, confidence, searchEventId } : m))
+            prev.map((m) => (m.id === assistantMsgId ? { ...m, sources, confidence, confidenceScore, explanation, searchEventId } : m))
           );
           if (wasNewConversation) loadConversations();
         },
@@ -389,6 +396,9 @@ export default function OrgChatPage() {
           setMessages((prev) =>
             prev.map((m) => (m.id === assistantMsgId ? { ...m, content: m.content + text } : m))
           );
+        },
+        onSuggestions: (suggestions) => {
+          setMessages((prev) => prev.map((m) => (m.id === assistantMsgId ? { ...m, suggestions } : m)));
         },
         onTitle: (title) => {
           setConversations((prev) =>
@@ -399,7 +409,7 @@ export default function OrgChatPage() {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantMsgId
-                ? { ...m, id: messageId || m.id, streaming: false, feedback: null }
+                ? { ...m, id: messageId || m.id, streaming: false, feedback: null, feedbackReason: null }
                 : m
             )
           );
@@ -552,52 +562,45 @@ export default function OrgChatPage() {
                       </div>
 
                       {m.role === 'assistant' && m.confidence && (
-                        <span
-                          className={cn(
-                            'inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-medium capitalize',
-                            CONFIDENCE_STYLES[m.confidence] || CONFIDENCE_STYLES.low
-                          )}
-                        >
-                          {m.confidence} confidence
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <ConfidenceChip band={m.confidence} score={m.confidenceScore} />
+                        </div>
                       )}
 
+                      {/* E10.3: a Low answer gets next steps, once it has finished. */}
+                      {m.role === 'assistant' && !m.streaming && m.confidence === 'low' && m.explanation?.method && (
+                        <LowConfidenceBanner
+                          orgId={orgId}
+                          explanation={m.explanation}
+                          suggestions={m.suggestions}
+                          experts={m.id === lastAssistantId ? suggestedExperts : []}
+                          onAsk={askQuestion}
+                          onReportGap={() => reportGap(m.id)}
+                          gapState={m.gapState}
+                        />
+                      )}
+
+                      {m.role === 'assistant' && !m.streaming && <WhyThisAnswer explanation={m.explanation} />}
+
                       {m.role === 'assistant' && !m.streaming && (
-                        <div className="flex items-center gap-1" aria-label="Rate this answer">
-                          <button
-                            type="button"
-                            onClick={() => submitFeedback(m.id, 'up')}
-                            className={cn(
-                              'rounded-md p-1.5 transition',
-                              m.feedback === 'up'
-                                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
-                                : 'text-gray-400 hover:bg-gray-100 hover:text-green-600 dark:hover:bg-gray-800'
-                            )}
-                            title="Helpful"
-                            aria-pressed={m.feedback === 'up'}
-                          >
-                            <ThumbsUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => submitFeedback(m.id, 'down')}
-                            className={cn(
-                              'rounded-md p-1.5 transition',
-                              m.feedback === 'down'
-                                ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-                                : 'text-gray-400 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800'
-                            )}
-                            title="Not helpful"
-                            aria-pressed={m.feedback === 'down'}
-                          >
-                            <ThumbsDown className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        <AnswerFeedback
+                          feedback={m.feedback}
+                          reason={m.feedbackReason}
+                          onFeedback={(feedback, reason) => submitFeedback(m.id, feedback, reason)}
+                        />
                       )}
 
                       {m.sources?.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                           {m.sources.map((s, i) => {
+                            if (s.unavailable) {
+                              return (
+                                <span key={`gone-${i}`} className="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-300 px-2.5 py-1 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                  <FileQuestion className="h-3 w-3 flex-shrink-0" />
+                                  No longer available
+                                </span>
+                              );
+                            }
                             const isDecision = s.type === 'decision';
                             const isLesson = s.type === 'lesson';
                             const label = isDecision

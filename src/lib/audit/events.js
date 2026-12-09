@@ -40,4 +40,6 @@ export const AUDIT_EVENTS = Object.freeze({
   TEMPLATE_RESTORED: "template.restored",
   ASSET_CREATED: "asset.created",
   ASSET_EDITED: "asset.edited",
+  // E10.3 (F1-M1): a user reported a knowledge gap from a low-confidence answer.
+  KNOWLEDGE_GAP_REPORTED: "knowledge_gap.reported",
 });
