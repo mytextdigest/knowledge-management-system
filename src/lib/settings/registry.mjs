@@ -1,4 +1,5 @@
 import { DEFAULT_SEARCH_WEIGHTS, validSearchWeights } from "../search/weights.mjs";
+import { DEFAULT_CONFIDENCE_SETTINGS, validConfidenceSettings } from "../answers/confidence.mjs";
 // Shared, framework-independent registry: safe to import from workers.
 const nonNegativeInt = (x) => Number.isInteger(x) && x >= 0;
 const positiveInt = (x) => Number.isInteger(x) && x > 0;
@@ -23,6 +24,8 @@ export const SETTINGS_REGISTRY = Object.freeze({
  'sharepoint.syncIntervalMinutes': { label:'SharePoint sync interval (minutes)', default:60, validate:positiveInt },
  // EKP E11.3 (E-10): transcribe recordings that have no transcript, automatically (decided on by default, 2026-11-13).
  'media.transcription.auto': { label:'Transcribe recordings that have no transcript', default:true, validate:boolean },
+ // EKP E10.1 (F1-M1): answer confidence weights (0–1 each) and band edges (0–100, medium < high).
+ 'answers.confidence': { label:'Answer confidence weights and bands', default:DEFAULT_CONFIDENCE_SETTINGS, validate:validConfidenceSettings },
 });
 export function validateSetting(key, value) {
  const entry=SETTINGS_REGISTRY[key];
