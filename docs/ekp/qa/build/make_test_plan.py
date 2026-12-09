@@ -59,10 +59,10 @@ rows = [
  ("gap", ""),
  ("h", "Tests that need the shared NGI org"),
  ("kv", "Which", "E12-01, E12-02, E16-04, E23-06 and E32-01 to E32-04 need the Microsoft test tenant, SharePoint sites and the ServiceNow test instance. They change shared sharing settings, so book a slot with Johurul and run them one person at a time. Full instructions: docs/ekp/phase1/WS_A_TEST_MANUAL.md."),
- ("kv", "Multi-day tests", "E25-01, E25-02, E25-03 and E26-01 need documents or reviews at least a day old. Start them on day 1 and finish them later."),
+ ("kv", "Multi-day tests", "E25-01, E25-02, E25-03, E26-01 and E10-03 need documents or reviews at least a day old. Start them on day 1 and finish them later."),
  ("gap", ""),
  ("h", "Not in this round"),
- ("kv", "Still being built", "E3, E4, E30 and A5 (PRs #44 and #45) are added in TC-2. E5, E10 and E1 (Phase 3) are added as each milestone merges. E2 Content Server connector waits for the award."),
+ ("kv", "Still being built", "E3, E4, E30 and A5 (PRs #44 and #45) are added in TC-2. E10 (F1-M1) is in this workbook for TC-3. E5 and E1 (Phase 3) are added as each milestone merges. E2 Content Server connector waits for the award."),
 ]
 r = 1
 for row in rows:

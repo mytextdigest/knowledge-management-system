@@ -8,6 +8,7 @@ REQS = [
     ("E7", "Natural-language answers alongside results"),
     ("E8", "Cited, permission-aware answers"),
     ("E9", "Follow-up questions"),
+    ("E10", "Answer confidence and explainability"),
     ("E11", "PowerPoint, images and video"),
     ("E12", "SharePoint site pages, wikis and ServiceNow KB articles"),
     ("E13", "Previews and thumbnails"),
@@ -71,6 +72,40 @@ t("E9-01", "E9", "AI chat", "Follow-up question keeps the context", OWN, "Admin"
   "Setup S5 done.",
   "1. In Org Chat ask: \"What happens in week 1 of onboarding?\"\n2. Then ask, without repeating the topic: \"And what about week 2?\"\n3. Then ask: \"Who is my first contact for questions?\"",
   "Each follow-up answer is about onboarding, without you naming it again: week 2 = shadow a senior engineer + cybersecurity course; first contact = your buddy.", "employee-onboarding-guide.txt")
+
+# ---------------- E10 (F1-M1) ----------------
+t("E10-01", "E10", "AI chat", "A clear answer shows High confidence with a score", OWN, "Admin",
+  "E11-01 done (substation-safety-deck.pptx uploaded and processed).",
+  "1. Open Org Chat and click New Conversation.\n2. Ask: \"How often must grounding clusters be inspected?\"\n3. Look under the answer.",
+  "Under the answer is a green chip \"Confidence High · NN%\" with NN at 75 or more. The answer says every 18 months.", "substation-safety-deck.pptx")
+t("E10-02", "E10", "AI chat", "\"Why this answer\" lists the sources with match strength", OWN, "Admin",
+  "E10-01 done.",
+  "1. Under the answer from E10-01 click \"Why this answer\".\n2. Read the four figures at the top and the \"Sources used\" list.\n3. Click \"How is this calculated?\", read it, click Close.\n4. Click the deck's title in the list.",
+  "The panel shows Match strength, Sources that agree, Up-to-date sources and No conflicts as percentages. The deck is listed with \"slide 7\", an \"Uploaded\" badge, a coloured bar with a match percentage, what matched it (e.g. \"by meaning, keyword\") and an Updated date. The pop-up explains the four signals and the High / Medium / Low cut-offs. Clicking the title opens the deck at slide 7.", "substation-safety-deck.pptx")
+t("E10-03", "E10", "AI chat", "A stale source is flagged and lowers the score", OWN, "Admin",
+  "2-day test, can be run together with E26-01: the deck must be at least 1 day old. Note the score from E10-01. Note the current stale rules so you can reset them.",
+  "1. Org Settings → Governance → Stale document rules: no update for 1 day, save.\n2. Scheduled Jobs → Stale content scan → Run now.\n3. In Org Chat start a New Conversation and ask: \"How often must grounding clusters be inspected?\"\n4. Open \"Why this answer\".\n5. Reset the stale rules.",
+  "The deck shows \"May be outdated\" in the panel and on its citation. \"Up-to-date sources\" is below 100%, and the confidence score is lower than in E10-01.", "substation-safety-deck.pptx")
+t("E10-04", "E10", "AI chat", "Two sources that disagree show a conflict line", OWN, "Admin",
+  "E11-01 done. Upload grounding-cluster-bulletin.txt into Engineering and wait until it is processed (it says 12 months; the deck says 18).",
+  "1. In Org Chat start a New Conversation and ask: \"How often must grounding clusters be inspected?\"\n2. Open \"Why this answer\".\n3. Afterwards delete grounding-cluster-bulletin.txt (Knowledge Repository → the document → Delete) so E11-01 still gets 18 months.",
+  "Both documents are listed as sources. An amber line says \"These sources disagree\" and links both, and \"No conflicts\" shows 0%. (If no line appears, check Content Health → Conflicts: detection can take a minute after upload.)", "grounding-cluster-bulletin.txt, substation-safety-deck.pptx")
+t("E10-05", "E10", "AI chat", "A vague question gets a Low confidence banner with next steps", OWN, "Admin",
+  "Setup S5 done.",
+  "1. In Org Chat start a New Conversation and ask: \"tell me about the thing from last year\"\n2. Wait for the answer to finish.\n3. Click one of the suggested narrower questions.\n4. Go back to the first answer and click \"Report a knowledge gap\".",
+  "The chip says \"Confidence Low · NN%\" (below 50). An amber banner says \"Low confidence: the documents found only partly match your question.\" and offers narrower questions, people to ask (or a \"Find people who know this topic\" link) and \"Report a knowledge gap\". Clicking a suggestion asks it. After reporting, the button says \"Knowledge gap reported\" and can't be clicked again.")
+t("E10-06", "E10", "Analytics", "Feedback with a reason reaches Search quality", OWN, "Admin",
+  "E10-01 done.",
+  "1. Under the answer from E10-01 click the thumbs-down (Not helpful).\n2. Choose \"Outdated\".\n3. Reload the chat page and open the same conversation.\n4. Left menu → Analytics → Search quality. Look at Answer feedback.",
+  "After reloading, the thumbs-down is still selected and \"Outdated\" shows next to it. On Search quality, Answer feedback counts the \"down\" vote and \"Not helpful: reasons\" shows Outdated 1 (or one more than before). The query from E10-05 appears under Knowledge gaps after the \"Search knowledge gaps\" job runs.")
+t("E10-07", "E10", "Permissions", "\"Why this answer\" never shows a document you can't open", OWN, "Member",
+  "Setup S5 done. finance-capital-plan.txt is in Finance; Member is only in Engineering.",
+  "1. Sign in as Member.\n2. In Org Chat ask: \"What is the capital reserve in the PELICAN plan?\"\n3. Open \"Why this answer\" (if the answer has one).",
+  "Neither the answer, the citations nor the panel mention the Finance capital plan or PELICAN. The panel lists only documents Member can open, or says no documents matched.", "finance-capital-plan.txt")
+t("E10-08", "E10", "Permissions", "A source removed after the answer shows as no longer available", OWN, "Admin",
+  "E10-04 done before its clean-up step (the bulletin is a source of that answer). Use the conversation from E10-04.",
+  "1. Delete grounding-cluster-bulletin.txt (Knowledge Repository → the document → Delete).\n2. In Org Chat open the conversation from E10-04 from the list on the left.\n3. Open \"Why this answer\".",
+  "The bulletin is no longer named anywhere in that answer: its citation chip and its row in the panel say \"No longer available\" / \"This source is no longer available\", without the title. The conflict line is gone. The deck is still listed normally.", "grounding-cluster-bulletin.txt")
 
 # ---------------- E11 ----------------
 t("E11-01", "E11", "Content types", "PowerPoint: answer is cited as a slide number", OWN, "Admin",

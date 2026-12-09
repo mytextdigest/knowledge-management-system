@@ -8,7 +8,7 @@
 | **Foundations used** | F1 document access, F2 audit, F4 notifications (none new), F5 org settings, F7 search service |
 | **Window** | Thu 3 Dec (after the carry-over) – Mon 14 Dec 2026, integration to Sat 19 Dec |
 | **Branch** | `feature/ekp-ws-f1`, one PR per milestone (see [PHASE3_OVERVIEW.md](PHASE3_OVERVIEW.md) §6) |
-| **Status** | Planned 2026-12-01 |
+| **Status** | Planned 2026-12-01 · F1-M1 built 2026-12-09 (PR to open) |
 
 **Source documents:** [KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md](../KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md) (§4.1 E1, §4.3 E10) · [EKP_IMPLEMENTATION_PLAN.md](../EKP_IMPLEMENTATION_PLAN.md) (Workstream F) · NYPA Q&A #70, #130, #153 (portal look and feel), #110 (NYPA and Canals content together), #195 (human review, trust in AI output)
 
@@ -42,7 +42,7 @@
 
 | Signal | Weight (default) | Source |
 |---|---|---|
-| Match strength of the top cited chunks (1 − vector distance; a keyword hit counts at least 0.85) | 0.5 | retrieval |
+| Match strength of the best cited passage: calibrated vector similarity, or most of the question's distinctive words in the passage (0.85). See §7, 2026-12-09. | 0.5 | retrieval |
 | Agreement: how many distinct documents support the answer (1 → 0.3, 2 → 0.7, 3+ → 1.0) | 0.25 | cited sources |
 | Freshness: share of cited sources that aren't stale or superseded | 0.15 | `mayBeOutdated`, `supersededById` |
 | No conflict among cited sources | 0.10 | conflict detection |
@@ -138,12 +138,12 @@
 | Task ID | Milestone · Title | Status | Depends on | PR | Started | Completed |
 |---|---|---|---|---|---|---|
 | `F1-1` | Review this document (Sandeep) | `TODO` | — | | | |
-| `F1-2` | M1 · Confidence score, F5 `answers.confidence`, store `confidenceScore` + `explanation` | `TODO` | `P3-1` | | | |
-| `F1-3` | M1 · *Why this answer* panel | `TODO` | `F1-2` | | | |
-| `F1-4` | M1 · Low-confidence banner and next steps | `TODO` | `F1-2` | | | |
-| `F1-5` | M1 · Feedback reasons; buttons on every answer | `TODO` | — | | | |
-| `F1-6` | M1 · Test cases (E10) added to the workbook | `TODO` | `F1-3` | | | |
-| `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `TODO` | `F1-2`–`F1-6` | | | |
+| `F1-2` | M1 · Confidence score, F5 `answers.confidence`, store `confidenceScore` + `explanation` | `DONE` | `P3-1` | | 2026-12-09 | 2026-12-09 |
+| `F1-3` | M1 · *Why this answer* panel | `DONE` | `F1-2` | | 2026-12-09 | 2026-12-09 |
+| `F1-4` | M1 · Low-confidence banner and next steps | `DONE` | `F1-2` | | 2026-12-09 | 2026-12-09 |
+| `F1-5` | M1 · Feedback reasons; buttons on every answer | `DONE` | — | | 2026-12-09 | 2026-12-09 |
+| `F1-6` | M1 · Test cases (E10) added to the workbook | `DONE` | `F1-3` | | 2026-12-09 | 2026-12-09 |
+| `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `IN PROGRESS` (built; PR and demo to do) | `F1-2`–`F1-6` | | 2026-12-09 | |
 | `F1-7` | M2 · Landing page route and widgets | `TODO` | `F1-M1` | | | |
 | `F1-8` | M2 · Landing page editor + preview as member | `TODO` | `F1-7` | | | |
 | `F1-9` | M2 · Branding: logo, colours, contrast check | `TODO` | — | | | |
@@ -156,3 +156,19 @@
 ## 7. Implementation notes
 
 Add a dated note when a task changes the design.
+
+**2026-12-09 · F1-M1 built (F1-2 to F1-6).**
+
+- **Where:** scoring is pure code in `src/lib/answers/confidence.mjs` (method `v1`, unit-tested). The database side (cited-document dates, conflicts, permission re-check of saved answers, rephrase suggestions) is in `src/lib/answers/explain.js`. The chat route computes the score and explanation from the same F1-filtered chunks and citations the answer uses, sends them in the stream's `meta` event and saves them on `OrgMessage.confidenceScore` / `explanation`. The old band is still written to `OrgMessage.confidence` and `SearchEvent.confidence`, so E30's low-confidence share keeps working.
+- **Match signal changed from the design (calibrated on real data).** A read-only run over a dev org showed that keyword search gives almost every passage a keyword score above 0 (common words), so "a keyword hit counts at least 0.85" made every answer score 93, including vague and off-topic questions. Raw `1 − distance` was also compressed: a passage that answers the question sits at about 0.5–0.75 similarity, an unrelated one at 0.15–0.3. The implemented match is now the **best cited passage's** match, the higher of:
+  - **meaning:** vector similarity calibrated so 0.2 or less is 0 and 0.6 or more is 1;
+  - **words:** the share of the question's distinctive words (stop words, "how long/often" words and vague time words removed; codes such as TX-4471-B kept) found in the passage or its title. 75% or more counts 0.85; less counts 0.6 × the share.
+  
+  Using the best passage, not an average of the top ones, stops other slides of the same deck from diluting a precise answer. How many sources back the answer up is the agreement signal's job, and its 1 → 0.3 mapping limits a single-source answer to 83. Results after the change: specific questions 83–98 (High), the demo's grounding question 83 (High) from the one deck, vague or off-topic questions 32–40 (Low). Re-check with `scripts/ekp/p3/f1-confidence-calibrate.mjs` on the NYPA Demo org (DP-2).
+- **Saved settings:** each explanation stores the weights and bands it was scored with, so the *How is this calculated?* pop-up shows the values that applied to that answer.
+- **Feedback reasons (E10.4)** are stored on `OrgMessage.explanation.feedbackReason`, not in `OrgMessage.feedback`. `feedback` stays `up` / `down` because search ranking (`hybridSearch.js`) and recommendations read those values. E30 (Analytics → Search quality) now shows *Not helpful: reasons*, and the CSV export has `feedback-reason:*` rows.
+- **Report a knowledge gap (E10.3)** adds the answer's query to `KnowledgeGap` (new row, or +3 on an existing row for the same topic, linked to the answer's `SearchEvent`), marks the answer as reported (only once per answer) and writes audit event `knowledge_gap.reported`. The gap-scan job rebuilds linked gaps from search events; a Low answer is one of the events it reads, so the reported query stays in the list.
+- **Rephrase (E10.3):** there was no follow-up generator to reuse. A Low answer makes one small `gpt-4o-mini` call (in parallel with the answer) for up to 3 narrower questions, saved on the explanation. The score itself uses no model call.
+- **Permissions (E10.2):** the explanation is built only from cited documents. When a saved conversation is reopened, citations and panel rows for documents the user can no longer open (deleted, archived, access removed) show as *No longer available* without a title, and conflict lines naming them are dropped.
+- **Project chat** uses a different answer component and isn't changed in F1-M1.
+- **Test cases:** E10-01 to E10-08 are in the workbook (generator `docs/ekp/qa/build/tests_data.py`). New test file `grounding-cluster-bulletin.txt` (says 12 months, against the deck's 18) drives the conflict case.

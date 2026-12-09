@@ -64,6 +64,13 @@ This report summarises interruption counts and feeder performance for the quarte
 Reference standard (working link): https://www.example.com/
 Old vendor bulletin (this link is deliberately broken for testing): https://example.com/kms-qa-link-that-does-not-exist-2026
 Reliability targets are unchanged from last year.""")
+# E10 (F1-M1): disagrees with slide 7 of the substation deck (18 months), so
+# conflict detection flags the pair and the answer's "Why this answer" shows it.
+w("grounding-cluster-bulletin.txt", """Field Bulletin: Grounding Cluster Inspections
+
+Effective immediately, grounding clusters must be inspected every 12 months, not every 18 months.
+Replace any cluster with a cracked clamp before the next switching order.
+Questions go to the substation safety team.""")
 w("not-supported.exe", "This is not a real program. It is a text file named .exe to test that KMS refuses unsupported file types.")
 
 # --- PPTX (10 slides, fact on slide 7)
