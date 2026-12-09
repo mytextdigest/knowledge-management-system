@@ -36,6 +36,7 @@
     "ekp:e:test": "node --import ./scripts/task-12/register-alias-hook.mjs --test scripts/ekp/e*-*.test.mjs",
     "ekp:a12:test": "node --import ./scripts/task-12/register-alias-hook.mjs --test scripts/ekp/a12-*.test.mjs",
     "ekp:migration:diff": "node scripts/ekp/migration-diff.mjs",
+    "ekp:p3:test": "node --import ./scripts/task-12/register-alias-hook.mjs --test scripts/ekp/p3/*.test.mjs",
     "ekp:chat:test": "node --import ./scripts/task-12/register-alias-hook.mjs --test scripts/ekp/chat-*.test.mjs",
     "ekp:b:test": "node --import ./scripts/ekp/b/kms-alias-loader.mjs --test scripts/ekp/b/*.test.mjs",
     "ekp:b:e2e": "node --import ./scripts/ekp/b/route-harness/register.mjs --test scripts/ekp/b/*.e2e.test.mjs",
