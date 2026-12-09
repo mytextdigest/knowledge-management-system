@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { resolveOrgRole } from "@/lib/orgGuard";
+import { redactMessagesForViewer } from "@/lib/answers/explain";
 
 export async function GET(req, { params }) {
   const session = await getServerSession();
@@ -25,13 +26,18 @@ export async function GET(req, { params }) {
     orderBy: { createdAt: "asc" },
   });
 
+  // E10.2: citations and explanations list only documents the user can still open.
+  const visible = await redactMessagesForViewer(messages, { userId: user.id, orgId, role });
+
   return NextResponse.json({
-    messages: messages.map((m) => ({
+    messages: visible.map((m) => ({
       id: m.id,
       role: m.role,
       content: m.content,
       sources: m.sources || [],
       confidence: m.confidence || null,
+      confidenceScore: m.confidenceScore ?? null,
+      explanation: m.explanation || null,
       feedback: m.feedback || null,
       createdAt: m.createdAt,
     })),

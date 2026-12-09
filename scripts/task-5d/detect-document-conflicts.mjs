@@ -1,16 +1,16 @@
 import "dotenv/config";
 import OpenAI from "openai";
 import { PrismaClient } from "@prisma/client";
-import { findConflictCandidatesForOrg, verifyAndRecordConflict } from "../../worker/detectConflicts.js";
+import { findConflictCandidatesForOrg, verifyAndRecordConflict, CONFLICT_CANDIDATE_DISTANCE } from "../../worker/detectConflicts.js";
 
 const prisma = new PrismaClient();
 const orgIdArg = process.argv.find((arg) => arg.startsWith("--org="));
 const orgId = orgIdArg?.split("=")[1];
 const thresholdArg = process.argv.find((arg) => arg.startsWith("--distance="));
-const distanceThreshold = Number(thresholdArg?.split("=")[1] || 0.22);
+const distanceThreshold = Number(thresholdArg?.split("=")[1] || CONFLICT_CANDIDATE_DISTANCE);
 
 if (!orgId) {
-  console.error("Usage: npm run task5d:conflicts -- --org=<ORG_ID> [--distance=0.22]");
+  console.error("Usage: npm run task5d:conflicts -- --org=<ORG_ID> [--distance=0.35]");
   process.exit(1);
 }
 

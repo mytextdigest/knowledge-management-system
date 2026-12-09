@@ -181,12 +181,25 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 - **Done when:** no-result queries are listed, CTR@k and dwell are tracked, and knowledge gaps link to the queries that caused them.
 - **Today:** knowledge-gap detection from chat. Dwell is recorded.
 
-**A5: Integration with Tableau or Power BI** ❌
+**A5: Integration with Tableau or Power BI** 🟡 (built; validation deferred until after award)
 - **Done when:** analytics data is exportable to Power BI (a read-only reporting API or scheduled dataset export), with a documented setup.
+- **Today (D-M4, PR #45):** read-only reporting API (`/api/reporting/v1/{metrics,searches,documents,health}`, JSON or CSV), revocable organization reporting keys under Settings → Integrations, and `phase2/POWER_BI_SETUP.md`. Not yet connected to Power BI.
+- **Decision (2026-12-04):** we keep the code, and validate the Power BI connection together with NYPA after award, not before.
+- **Why we defer it:**
+  - **Licences.** Power BI Desktop is free, but it runs only on Windows and builds reports on one machine. Sharing reports and refreshing them in shared workspaces, the way an organization uses Power BI, needs a paid Power BI licence (Pro, about US$14 per user per month; Premium Per User; or a Fabric capacity). NGI has Microsoft 365 Business Basic, which does not include Power BI Pro. Its work account can get the free Power BI (Fabric Free) licence, which works only in a personal workspace, and a 30-day Pro trial. That is enough for a short technical smoke test, not for an organization-style setup, which would mean buying Pro licences for a test only.
+  - **NYPA's own environment.** NYPA's Microsoft 365 is GCC, so they would use Power BI for US Government (GCC), not the commercial Power BI we could test against. A test in our own tenant would not prove that the connection works in theirs.
+  - **Design choices that are NYPA's to make.** Our proposal leaves these to NYPA's analytics and architecture teams:
+    - **BI tool:** Power BI or Tableau.
+    - **Hosting:** where KMS runs. If KMS is inside NYPA's network, Power BI needs NYPA's on-premises data gateway to reach it.
+    - **Sign-in:** whether a KMS reporting key is acceptable, or reports must sign in with NYPA's Entra ID accounts. Entra sign-in would need an app registration in NYPA's tenant and an API change on our side.
+    - **Data:** which fields and datasets, and how often to refresh.
+
+    The connection method may change with these answers, so testing it now could mean doing it twice.
+- **What we can show before award:** create a reporting key and download a dataset as CSV or JSON. The data opens in any spreadsheet or BI tool, which shows that KMS analytics can be pulled out. The Power BI connection itself is validated with NYPA after award.
 
 ### Workstream E: Content Coverage (Johurul, Phase 2)
 
-**E11: Supports documents, PPTs, PDFs, videos, images, etc.** 🟡
+**E11: Supports documents, PPTs, PDFs, videos, images, etc.** ✅
 - **Done when:** PPTX, images (OCR + caption) and video (transcribed) are ingested, searchable and citable, with the timestamp for video.
 - **Today:** PDF (+OCR), DOCX, XLSX/XLS/CSV, TXT (`worker/index.js`). PPTX, MP4, MP3 and VTT produce no text.
 - **Phase 2 (PowerPoint and video), in this order:**
@@ -195,13 +208,16 @@ The owner details these entries in their workstream document under `docs/ekp/pha
   3. **Video and audio:** use the transcript when there is one, otherwise transcribe. Citations link to the timestamp (E11.3). Topic segments with start and end times are NYPA's accepted form of segmentation (E11.7, Q&A #18).
   4. **Large files:** stream up to 8 GB; never load a whole video into memory (E11.6, Q&A #188). This replaces Phase 1's size guard (`A-24`).
 - **Part 2 (also Phase 2):** images (OCR + caption, E11.2), previews and thumbnails (E13), templates (E14). See `phase2/WS_E_CONTENT_COVERAGE.md`.
+- **Status (27 Nov 2026):** all of E11 is on `dev`: PPTX in E-M1 (#36), recordings, transcripts and transcription in E-M2/E-M3 (#39), images (OCR + AI description) in E-M4 (#43).
 - **NYPA volumes:** ~1,500 SharePoint files (mostly PPT, PDF, MP4); ~300 hours of recordings today, +120 hours a year (Q&A #62, #132).
 
-**E13: Indexing and previews of common file types, thumbnails for visual content** 🟡
+**E13: Indexing and previews of common file types, thumbnails for visual content** ✅
 - **Done when:** repository and search cards show thumbnails for PDFs, slides and images. Images and video preview in-app.
+- **Status (27 Nov 2026):** done in E-M4 (#43): thumbnails for PDF, PPTX, image and video (SharePoint's own for no-copy files); in-app preview of PDF, slides, images, video and audio.
 
-**E14: Configurable templates for common knowledge asset types** ❌
+**E14: Configurable templates for common knowledge asset types** ✅
 - **Done when:** admins define templates (e.g. How-To, FAQ, SOP) with sections and required fields. Users create content from a template, and it enters the E22 publishing workflow.
+- **Status (27 Nov 2026):** done in E-M4 (#43): versioned templates (starter How-To, FAQ, SOP, Key Takeaways), a Markdown editor, drafts through the E22 workflow, assets keep their template version.
 - **Depends on:** E22.
 
 ### Workstream F: Personalization & Experience (owner TBD)
@@ -320,10 +336,10 @@ The single status board. **Update it in the same PR that completes a requirement
 | E8 | Cited, permission-aware answers | — | — | — | ✅ |
 | E9 | Follow-up questions | — | — | — | ✅ |
 | E10 | Confidence & explainability | F | TBD | TBD | 🟡 |
-| E11 | PPT, images, video | E | Johurul | 2 (part 1: PPTX, video, VTT · part 2: images) | 🟡 PPTX (E11.1) + format allow-list (E11.4) ✅ in E-M1; recordings streamed (E11.6), VTT/Teams Word transcripts with timestamp citations and player (E11.5), transcription when there is no transcript (E11.3) and chapters (E11.7) ✅ in E-M2/E-M3; images (E11.2) to come |
+| E11 | PPT, images, video | E | Johurul | 2 (part 1: PPTX, video, VTT · part 2: images) | ✅ PPTX (E11.1) + format allow-list (E11.4) ✅ in E-M1; recordings streamed (E11.6), VTT/Teams Word transcripts with timestamp citations and player (E11.5), transcription when there is no transcript (E11.3) and chapters (E11.7) ✅ in E-M2/E-M3; images (E11.2, OCR + AI description) ✅ in E-M4 (#43) |
 | E12 | Site pages, wikis, KB articles | A | Johurul | 1 | ✅ |
-| E13 | Previews & thumbnails | E | Johurul | 2 | 🟡 |
-| E14 | Asset templates | E | Johurul | 2 | ❌ |
+| E13 | Previews & thumbnails | E | Johurul | 2 | ✅ thumbnails (PDF, PPTX, image, video) and in-app previews in E-M4 (#43) |
+| E14 | Asset templates | E | Johurul | 2 | ✅ versioned templates, editor, E22 publishing in E-M4 (#43) |
 | E15 | Managed metadata (hierarchy, synonyms) | C | Sandeep | 2 | 🟡 Implementation evidence in WS-C; live classification/merge/audit acceptance pending |
 | E16 | NYPA taxonomy-tool integration | C | Sandeep (E16.5 capture: Johurul, `A-23`) | 2 | ❌ SharePoint tags captured (`A-23`, E-M1); term mapping is C-M2; C-M4 TTL/CSV parser tests pass; tenant acceptance pending |
 | E17 | Graph-enriched search/navigation/chat | — | — | — | ✅ |

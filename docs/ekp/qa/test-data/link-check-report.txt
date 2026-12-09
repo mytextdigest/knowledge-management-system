@@ -1,0 +1,6 @@
+Grid Reliability Quarterly Report
+
+This report summarises interruption counts and feeder performance for the quarter.
+Reference standard (working link): https://www.example.com/
+Old vendor bulletin (this link is deliberately broken for testing): https://example.com/kms-qa-link-that-does-not-exist-2026
+Reliability targets are unchanged from last year.

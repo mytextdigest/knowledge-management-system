@@ -1,0 +1,7 @@
+path,synonyms,definition
+Asset Type,,Kinds of physical assets
+Asset Type > Transformer,xfmr,Equipment that changes voltage
+Asset Type > Transformer > Power Transformer,GSU;step-up transformer,Large transformer at a generating station
+Asset Type > Transformer > Distribution Transformer,pole-top transformer,Transformer on the distribution network
+Asset Type > Breaker,circuit breaker,Switching device that interrupts fault current
+Asset Type > Breaker > SF6 Breaker,gas breaker,Breaker insulated with SF6 gas
