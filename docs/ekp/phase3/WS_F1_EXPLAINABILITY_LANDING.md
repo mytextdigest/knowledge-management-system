@@ -8,7 +8,7 @@
 | **Foundations used** | F1 document access, F2 audit, F4 notifications (none new), F5 org settings, F7 search service |
 | **Window** | Thu 3 Dec (after the carry-over) – Mon 14 Dec 2026, integration to Sat 19 Dec |
 | **Branch** | `feature/ekp-ws-f1`, one PR per milestone (see [PHASE3_OVERVIEW.md](PHASE3_OVERVIEW.md) §6) |
-| **Status** | Planned 2026-12-01 · F1-M1 built 2026-12-09 (PR to open) |
+| **Status** | Planned 2026-12-01 · F1-M1 merged to `dev` (PR #48, 2026-12-09) · F1-M2 next |
 
 **Source documents:** [KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md](../KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md) (§4.1 E1, §4.3 E10) · [EKP_IMPLEMENTATION_PLAN.md](../EKP_IMPLEMENTATION_PLAN.md) (Workstream F) · NYPA Q&A #70, #130, #153 (portal look and feel), #110 (NYPA and Canals content together), #195 (human review, trust in AI output)
 
@@ -138,12 +138,12 @@
 | Task ID | Milestone · Title | Status | Depends on | PR | Started | Completed |
 |---|---|---|---|---|---|---|
 | `F1-1` | Review this document (Sandeep) | `TODO` | — | | | |
-| `F1-2` | M1 · Confidence score, F5 `answers.confidence`, store `confidenceScore` + `explanation` | `DONE` | `P3-1` | | 2026-12-09 | 2026-12-09 |
-| `F1-3` | M1 · *Why this answer* panel | `DONE` | `F1-2` | | 2026-12-09 | 2026-12-09 |
-| `F1-4` | M1 · Low-confidence banner and next steps | `DONE` | `F1-2` | | 2026-12-09 | 2026-12-09 |
-| `F1-5` | M1 · Feedback reasons; buttons on every answer | `DONE` | — | | 2026-12-09 | 2026-12-09 |
-| `F1-6` | M1 · Test cases (E10) added to the workbook | `DONE` | `F1-3` | | 2026-12-09 | 2026-12-09 |
-| `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `IN PROGRESS` (built; PR and demo to do) | `F1-2`–`F1-6` | | 2026-12-09 | |
+| `F1-2` | M1 · Confidence score, F5 `answers.confidence`, store `confidenceScore` + `explanation` | `DONE` | `P3-1` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-3` | M1 · *Why this answer* panel | `DONE` | `F1-2` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-4` | M1 · Low-confidence banner and next steps | `DONE` | `F1-2` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-5` | M1 · Feedback reasons; buttons on every answer | `DONE` | — | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-6` | M1 · Test cases (E10) added to the workbook | `DONE` | `F1-3` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `DONE` (merged Wed 9 Dec, a day after the due date) | `F1-2`–`F1-6` | #48 | 2026-12-09 | 2026-12-09 |
 | `F1-7` | M2 · Landing page route and widgets | `TODO` | `F1-M1` | | | |
 | `F1-8` | M2 · Landing page editor + preview as member | `TODO` | `F1-7` | | | |
 | `F1-9` | M2 · Branding: logo, colours, contrast check | `TODO` | — | | | |
@@ -171,4 +171,6 @@ Add a dated note when a task changes the design.
 - **Rephrase (E10.3):** there was no follow-up generator to reuse. A Low answer makes one small `gpt-4o-mini` call (in parallel with the answer) for up to 3 narrower questions, saved on the explanation. The score itself uses no model call.
 - **Permissions (E10.2):** the explanation is built only from cited documents. When a saved conversation is reopened, citations and panel rows for documents the user can no longer open (deleted, archived, access removed) show as *No longer available* without a title, and conflict lines naming them are dropped.
 - **Project chat** uses a different answer component and isn't changed in F1-M1.
+- **Conflict shortlist widened (found in local E2E).** The deck and the bulletin say 18 vs 12 months but their chunks sit at cosine distance 0.277, outside the old 0.22 shortlist, so no conflict was raised and the answer scored 93. `worker/detectConflicts.js` now uses `CONFLICT_CANDIDATE_DISTANCE = 0.35`; gpt-4o-mini verification (confidence ≥ 0.7) still decides. The EC2 worker runs it from 2026-12-09.
+- **Merged:** PR #48 into `dev` on 2026-12-09 (merge `c788e5e`); the EC2 worker was pulled and restarted the same day.
 - **Test cases:** E10-01 to E10-08 are in the workbook (generator `docs/ekp/qa/build/tests_data.py`). New test file `grounding-cluster-bulletin.txt` (says 12 months, against the deck's 18) drives the conflict case.

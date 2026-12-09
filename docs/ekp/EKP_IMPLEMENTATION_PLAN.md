@@ -232,9 +232,9 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 **E7: Natural-language answers alongside traditional search results** ✅ (UX alignment)
 - **Done when:** the search results page shows an AI answer box with citations above the result list.
 
-**E10: Confidence scores and explainability for AI-generated answers** 🟡
+**E10: Confidence scores and explainability for AI-generated answers** ✅
 - **Done when:** each answer shows a numeric confidence, plus a "why this answer" panel (which sources, how strongly they matched, any conflicts).
-- **Today:** high/medium/low in `src/app/api/org/[orgId]/chat/route.js` (`computeConfidence`).
+- **Status (9 Dec 2026):** done in F1-M1 (#48). Each chat answer shows a 0–100 confidence (match, agreement, freshness, no-conflict; weights and bands set per org in `answers.confidence`) and a *Why this answer* panel listing each cited source with its match strength and any stale or conflicting source. Low answers show next steps (rephrase, ask an expert, report a knowledge gap). *Not helpful* takes a reason, and the reasons show in E30. See `phase3/WS_F1_EXPLAINABILITY_LANDING.md`. Testers run E10-01 to E10-08 in TC-3.
 
 ### Workstream G: Platform & Security, RFP §6 (owner TBD)
 
@@ -335,7 +335,7 @@ The single status board. **Update it in the same PR that completes a requirement
 | E7 | NL answers alongside results | F | TBD | TBD | ✅ (UX polish) |
 | E8 | Cited, permission-aware answers | — | — | — | ✅ |
 | E9 | Follow-up questions | — | — | — | ✅ |
-| E10 | Confidence & explainability | F | TBD | TBD | 🟡 |
+| E10 | Confidence & explainability | F | Johurul | 3 | ✅ numeric confidence, *Why this answer* panel, low-confidence next steps, feedback reasons in F1-M1 (#48) |
 | E11 | PPT, images, video | E | Johurul | 2 (part 1: PPTX, video, VTT · part 2: images) | ✅ PPTX (E11.1) + format allow-list (E11.4) ✅ in E-M1; recordings streamed (E11.6), VTT/Teams Word transcripts with timestamp citations and player (E11.5), transcription when there is no transcript (E11.3) and chapters (E11.7) ✅ in E-M2/E-M3; images (E11.2, OCR + AI description) ✅ in E-M4 (#43) |
 | E12 | Site pages, wikis, KB articles | A | Johurul | 1 | ✅ |
 | E13 | Previews & thumbnails | E | Johurul | 2 | ✅ thumbnails (PDF, PPTX, image, video) and in-app previews in E-M4 (#43) |
