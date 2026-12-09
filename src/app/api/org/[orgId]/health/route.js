@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
-import { resolveOrgRole, isOrgAdmin } from "@/lib/orgGuard";
+import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
+import { dedupeGaps } from "@/lib/analytics/gapScan.mjs";
 
 const CONFIDENCE_WEIGHT = { high: 1, medium: 0.5, low: 0 };
 const CONFIDENCE_SAMPLE_SIZE = 200;
@@ -19,7 +20,7 @@ export async function GET(req, { params }) {
   const { user, role } = await resolveOrgRole(session.user.email, orgId);
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
   if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (!isOrgAdmin(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isSuperAdmin(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const [recentMessages, openConflicts, topGaps] = await Promise.all([
     prisma.orgMessage.findMany({
@@ -42,7 +43,7 @@ export async function GET(req, { params }) {
     prisma.knowledgeGap.findMany({
       where: { orgId },
       orderBy: { gapScore: "desc" },
-      take: TOP_GAPS,
+      take: TOP_GAPS * 3, // deduplicated by topic below
       select: {
         topic: true,
         gapScore: true,
@@ -77,6 +78,6 @@ export async function GET(req, { params }) {
         documentB: c.documentB,
       })),
     },
-    gaps: topGaps,
+    gaps: dedupeGaps(topGaps, TOP_GAPS),
   });
 }

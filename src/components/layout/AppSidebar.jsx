@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Search as SearchIcon,
   Building2,
   ChevronDown,
   ChevronUp,
@@ -186,6 +187,7 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
           ? [{ label: "Dashboard", href: `/org/${orgId}/dashboard`, icon: LayoutDashboard }]
           : []),
         { label: "Knowledge Repository", href: `/org/${orgId}/repository`, icon: Library },
+        { label: "Knowledge Search", href: `/org/${orgId}/search`, icon: SearchIcon },
         { label: "Experts", href: `/org/${orgId}/experts`, icon: Users },
         { label: "Recommendations", href: `/org/${orgId}/recommendations`, icon: Sparkles },
         { label: "Decisions", href: `/org/${orgId}/decisions`, icon: Scale, badge: pendingDecisionCount },
