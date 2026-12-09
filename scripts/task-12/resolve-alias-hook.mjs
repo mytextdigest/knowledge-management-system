@@ -6,7 +6,7 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier.startsWith("@/")) {
     const base = `../../src/${specifier.slice(2)}`;
     const hasExtension = /\.[a-z]+$/i.test(specifier);
-    const candidates = hasExtension ? [base] : [`${base}.js`, `${base}.mjs`];
+    const candidates = hasExtension ? [base] : [`${base}.js`, `${base}.mjs`, `${base}/index.js`];
     let lastError;
     for (const candidate of candidates) {
       try {

@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { ChevronDown, ChevronRight, Download, Loader2, X } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import AnalyticsTabs from '@/components/analytics/AnalyticsTabs';
+import { FEEDBACK_REASONS } from '@/lib/answers/confidence.mjs';
 
 // Same styles as the Content health tab.
 const control = 'rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100';
@@ -100,6 +101,7 @@ export default function SearchQuality() {
   const reset = setter => e => { setter(e.target.value); setPage(1); };
   const detailReady = detail && detail.url === detailUrl;
   const feedback = data ? Object.entries(data.metrics.feedback) : [];
+  const feedbackReasons = data ? Object.entries(data.metrics.feedbackReasons || {}) : [];
 
   return <Layout orgId={orgId}><main className="mx-auto max-w-6xl space-y-6 p-6 text-gray-900 dark:text-gray-100">
     <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Analytics</h1>
@@ -167,6 +169,10 @@ export default function SearchQuality() {
           <div className={card}>
             {feedback.length ? <div className="flex flex-wrap gap-6">{feedback.map(([k, v]) => <div key={k}><span className={eyebrow}>{k}</span><strong className="mt-1 block text-2xl font-bold">{v}</strong></div>)}</div>
               : <p className="text-sm text-gray-500 dark:text-gray-400">No feedback recorded.</p>}
+            {feedbackReasons.length > 0 && <div className="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700">
+              <span className={eyebrow}>Not helpful: reasons</span>
+              <div className="mt-2 flex flex-wrap gap-6">{feedbackReasons.map(([k, v]) => <div key={k}><span className="block text-sm text-gray-600 dark:text-gray-300">{FEEDBACK_REASONS[k] || k}</span><strong className="mt-1 block text-xl font-bold">{v}</strong></div>)}</div>
+            </div>}
           </div>
           <h2 className="pt-2 text-lg font-semibold">Knowledge gaps</h2>
           {data.gaps.length

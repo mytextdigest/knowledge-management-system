@@ -19,6 +19,7 @@ import { timeOf, timeCitation } from "@/lib/transcripts";
 import { linkedRecordings } from "@/lib/recordingCitations";
 import { isDocumentListingQuestion } from "@/lib/keywordSearch";
 import { LISTING_INSTRUCTION, buildListing, sourceLabel, ACCESS_NOTE, needsAccessNote } from "@/lib/documentListing";
+import { explainAnswer, rephraseSuggestions } from "@/lib/answers/explain";
 
 
 const SYSTEM_PROMPT = `
@@ -72,25 +73,6 @@ function shouldDiversifyAcrossProjects(question, scope) {
     /\bcommon themes?\b/,
   ];
   return crossProjectSignals.some((pattern) => pattern.test(normalized));
-}
-
-function computeConfidence(chunks) {
-  if (!chunks.length) return "low";
-  const top = chunks.slice(0, 5);
-  const avgDistance = top.reduce((sum, c) => {
-    const vectorDistance = Number(c.distance ?? 1);
-    // Chunks surfaced only by keyword search carry a placeholder distance
-    // of 1 (no cosine distance exists for a keyword-only hit), which would
-    // otherwise score a genuine keyword match as if it were unrelated. A
-    // real keyword hit (keywordScore > 0) is treated as at least as strong
-    // as a solid vector match instead.
-    const hasKeywordMatch = Number(c.keywordScore ?? c.keyword_score ?? 0) > 0;
-    const effectiveDistance = hasKeywordMatch ? Math.min(vectorDistance, 0.15) : vectorDistance;
-    return sum + effectiveDistance;
-  }, 0) / top.length;
-  if (avgDistance <= 0.18 && chunks.length >= 3) return "high";
-  if (avgDistance <= 0.3) return "medium";
-  return "low";
 }
 
 async function generateTitle(openai, question) {
@@ -417,7 +399,7 @@ export async function POST(req, { params }) {
       if (cited.size >= 12) break;
       if (cited.has(row.document_id)) continue;
       cited.add(row.document_id);
-      chunks.push(row);
+      chunks.push({ ...row, listing: true }); // E10: a literal listing match
     }
   }
 
@@ -427,8 +409,6 @@ export async function POST(req, { params }) {
   const crossProjectSynthesis =
     scope === "organization" &&
     new Set(chunks.map((c) => c.projectId || c.departmentId || c.document_id)).size >= 2;
-
-  const confidence = computeConfidence(chunks);
 
   const grouped = chunks.reduce((acc, c) => {
     const key = c.document_id;
@@ -525,6 +505,20 @@ export async function POST(req, { params }) {
 
   const sources = [...decisionSources, ...lessonSources, ...documentSources];
 
+  // E10.1–E10.2: confidence score and "Why this answer", from the same
+  // F1-filtered chunks and citations the answer uses. No model call.
+  const explanation = await explainAnswer({
+    orgId,
+    question,
+    chunks,
+    citations: Object.values(grouped).map((g) => {
+      const cited = documentSources.find((s) => s.documentId === g.documentId) || {};
+      return { ...cited, contentType: g.contentType };
+    }),
+  });
+  const confidence = explanation.band;
+  const confidenceScore = explanation.score;
+
   const contextBlocks = Object.values(grouped).map(
     (g) => `Document: ${g.filename}${g.recording ? ` (transcript of the recording ${g.recording.filename})` : ""}${g.label ? ` (${g.label})` : ""}${g.department ? ` (Department: ${g.department})` : ""}${g.project ? ` (Project: ${g.project})` : ""}\n${g.texts.map((t) => `- ${t}`).join("\n")}`
   );
@@ -562,9 +556,12 @@ export async function POST(req, { params }) {
       };
 
       try {
-        send("meta", { conversationId, sources, confidence, crossProjectSynthesis, searchEventId });
+        send("meta", { conversationId, sources, confidence, confidenceScore, explanation, crossProjectSynthesis, searchEventId });
 
         const titlePromise = isNewConversation ? generateTitle(openai, question) : null;
+        // E10.3: a Low answer offers narrower questions to ask instead.
+        const rephrasePromise =
+          confidence === "low" ? rephraseSuggestions(openai, question, documentSources.map((s) => s.filename).filter(Boolean)) : null;
 
         const completionStream = await openai.chat.completions.create({
           model: "gpt-4o-mini",
@@ -592,8 +589,13 @@ export async function POST(req, { params }) {
           send("token", { text: note });
         }
 
+        if (rephrasePromise) {
+          explanation.suggestions = await rephrasePromise;
+          if (explanation.suggestions.length) send("suggestions", { suggestions: explanation.suggestions });
+        }
+
         const assistantMessage = await prisma.orgMessage.create({
-          data: { conversationId, role: "assistant", content: answer, sources, confidence },
+          data: { conversationId, role: "assistant", content: answer, sources, confidence, confidenceScore, explanation },
         });
         await completeSearchEvent(searchEventId, {
           firstTokenMs: firstTokenMs ?? Date.now() - requestStartedAt,

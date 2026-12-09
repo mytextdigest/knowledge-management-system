@@ -29,8 +29,8 @@ export async function qualityMetrics(db, where) {
     db.searchEvent.groupBy({by:['normalizedQuery'],where:{...search,resultCount:0},_count:{_all:true},orderBy:{_count:{normalizedQuery:'desc'}},take:100})
   ]);
   const rate=(n,d)=>d?100*n/d:null;
-  const votes=feedback;
-  return {total,noResults,ctr1:rate(c1,total),ctr3:rate(c3,total),ctr10:rate(c10,total),reformulationRate:rate(reformed,total),averageDwellSeconds:dwell._avg.dwellSeconds,dwellSamples:dwell._count.dwellSeconds,lowConfidenceRate:rate(low,known),knownConfidenceAnswers:known,feedback:votes,noResultQueries:queries.map(r=>({query:r.normalizedQuery,count:r._count._all}))};
+  const {votes,reasons:feedbackReasons}=feedback;
+  return {total,noResults,ctr1:rate(c1,total),ctr3:rate(c3,total),ctr10:rate(c10,total),reformulationRate:rate(reformed,total),averageDwellSeconds:dwell._avg.dwellSeconds,dwellSamples:dwell._count.dwellSeconds,lowConfidenceRate:rate(low,known),knownConfidenceAnswers:known,feedback:votes,feedbackReasons,noResultQueries:queries.map(r=>({query:r.normalizedQuery,count:r._count._all}))};
 }
 export async function linkedGaps(db, where) {
   const gaps=await db.knowledgeGap.findMany({where:{orgId:where.orgId},orderBy:{gapScore:'desc'},take:100});
@@ -61,10 +61,12 @@ export async function metricBreakdown(db,where,metric,page=1){
   return {rows:rows.slice(0,50).map(r=>({query:r.normalizedQuery,count:r._count._all})),hasMore:rows.length>50,page};
 }
 
+// Votes by value ("up"/"down"), and Not-helpful reasons (E10.4), which are
+// kept on OrgMessage.explanation.feedbackReason.
 async function feedbackCounts(db,answers){
- const votes=Object.create(null);let cursor;
- for(;;){const rows=await db.searchEvent.findMany({where:{...answers,orgMessage:{is:{feedback:{not:null}}}},orderBy:{id:'asc'},take:500,...(cursor?{cursor:{id:cursor},skip:1}:{}),select:{id:true,orgMessage:{select:{feedback:true}}}});for(const r of rows){const k=r.orgMessage?.feedback;if(k)votes[k]=(votes[k]||0)+1;}if(rows.length<500)break;cursor=rows.at(-1).id;}
- return votes;
+ const votes=Object.create(null);const reasons=Object.create(null);let cursor;
+ for(;;){const rows=await db.searchEvent.findMany({where:{...answers,orgMessage:{is:{feedback:{not:null}}}},orderBy:{id:'asc'},take:500,...(cursor?{cursor:{id:cursor},skip:1}:{}),select:{id:true,orgMessage:{select:{feedback:true,explanation:true}}}});for(const r of rows){const k=r.orgMessage?.feedback;if(k)votes[k]=(votes[k]||0)+1;const why=k==='down'&&r.orgMessage?.explanation?.feedbackReason;if(why)reasons[why]=(reasons[why]||0)+1;}if(rows.length<500)break;cursor=rows.at(-1).id;}
+ return {votes,reasons};
 }
 
 // Source system a search was narrowed to, recorded on SearchEvent.filters for

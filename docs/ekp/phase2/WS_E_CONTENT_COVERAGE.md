@@ -8,7 +8,7 @@
 | **Foundations used**  | F1 document access, F2 audit, F3 scheduled jobs, F5 org settings, F6 workflow engine (E14) |
 | **Phase 2 window**    | Mon 2 Nov – Thu 26 Nov 2026 (code-complete), integration to Mon 30 Nov                 |
 | **Branch**            | `feature/ekp-ws-e` (one branch for the phase, one PR per milestone; see [PHASE2_OVERVIEW.md](PHASE2_OVERVIEW.md) §3) |
-| **Status**            | E-M1 merged to `dev` (PR #36, 2026-11-07). E-M2 (E-6 to E-9) and E-10, E-11 of E-M3 (transcription, chapters) merged to `dev` (PR #39, 2026-11-14). E-12 (SAML) merged to `dev` (PR #40, 2026-11-19), completing E-M3. E-M4 (E-14 images, E-15 thumbnails and previews, E-16 templates) built on `feature/ekp-ws-e` 2026-11-26, in end-to-end testing. |
+| **Status**            | E-M1 merged to `dev` (PR #36, 2026-11-07). E-M2 (E-6 to E-9) and E-10, E-11 of E-M3 (transcription, chapters) merged to `dev` (PR #39, 2026-11-14). E-12 (SAML) merged to `dev` (PR #40, 2026-11-19), completing E-M3. E-M4 (E-14 images, E-15 thumbnails and previews, E-16 templates) and the E-12 SAML-only follow-up merged to `dev` (PR #43, 2026-11-27). All four milestones are done; `E-17` (RTM update, `P2-INT` cross-testing) is next. |
 
 **Source documents (don't copy from them, link to them):**
 
@@ -171,10 +171,10 @@ Each milestone ends with a PR from `feature/ekp-ws-e` into `dev`, opened one wor
 | `E-12` | E-M3 · **`A-16`**: SAML 2.0 via embedded SAML Jackson + `BoxyHQSAMLProvider` (RFP §6 S2) | `DONE` | Johurul | `E-1` | #40 | 2026-11-18 | 2026-11-19 |
 | `E-M3` | **Milestone PR + demo: Transcription, chapters, SAML** (due Fri 20 Nov) | `DONE` | Johurul | `E-10`–`E-12` | #39, #40 | 2026-11-13 | 2026-11-19 |
 | `E-13` | E-M4 · Schema: `thumbnailPath`, `AssetTemplate`, `AssetTemplateVersion`, `Document.templateVersionId`, `assetData` | `DONE` | Johurul | — | `P2-1` (`20261029070816_ekp_p2_schema`) | 2026-10-29 | 2026-10-29 |
-| `E-14` | E-M4 · E11.2: images, OCR + vision caption | `IN_PROGRESS` | Johurul | `E-M3` | | 2026-11-26 | |
-| `E-15` | E-M4 · E13: thumbnails (PDF, PPTX, image, video) + in-app previews | `IN_PROGRESS` | Johurul | `E-13` | | 2026-11-26 | |
-| `E-16` | E-M4 · E14: templates, editor, F6 publishing, versioning (first to move to Phase 3 if late) | `IN_PROGRESS` | Johurul | `E-13` | | 2026-11-26 | |
-| `E-M4` | **Milestone PR + demo: Images, previews, templates** (due Thu 26 Nov) | `IN_PROGRESS` | Johurul | `E-14`–`E-16` | | 2026-11-26 | |
+| `E-14` | E-M4 · E11.2: images, OCR + vision caption | `DONE` | Johurul | `E-M3` | #43 | 2026-11-26 | 2026-11-27 |
+| `E-15` | E-M4 · E13: thumbnails (PDF, PPTX, image, video) + in-app previews | `DONE` | Johurul | `E-13` | #43 | 2026-11-26 | 2026-11-27 |
+| `E-16` | E-M4 · E14: templates, editor, F6 publishing, versioning (first to move to Phase 3 if late) | `DONE` | Johurul | `E-13` | #43 | 2026-11-26 | 2026-11-27 |
+| `E-M4` | **Milestone PR + demo: Images, previews, templates** (due Thu 26 Nov) | `DONE` | Johurul | `E-14`–`E-16` | #43 | 2026-11-26 | 2026-11-27 |
 | `E-17` | Update RTM for E11, E13, E14 (and E16.5, S2); run `P2-INT` cross-testing (27–30 Nov) | `TODO` | Johurul | `E-M4`, `C-M4`, `D-M4` | | | |
 
 ## 7. Implementation notes
@@ -232,6 +232,7 @@ Add a dated note when a task changes the design (e.g. `2026-11-03 · E-5: hidden
   - **Assets:** "New from template" in the repository (any member but a guest) opens `/org/[orgId]/assets/new?template=…`. Each section's guidance appears under its heading, with a Markdown text box and a preview. Saving creates a repository `Document` with `contentType: "asset"`, no file, `lifecycle: "draft"`, `templateVersionId` set to the latest version, `assetData = { format: "markdown", sections }`, and `content` = title plus each filled section under its heading. The worker reads `content` like a SharePoint page, so the asset is chunked, embedded, summarized and searched like any document. An edit that makes it shorter drops its extra chunks (assets only).
   - **Publishing (E14.3):** the author submits it from the Workflow tab (E22). Without a workflow covering it, a dept_admin or super admin publishes it directly. The author never publishes their own asset.
   - **Editing (E14.4):** only a draft can be edited (author, super admin, or an admin of its department; `PUT /api/documents/[id]/asset`), always in the template version it was written from. The document page shows the asset section by section, with "Edit draft". Audit: `asset.created`, `asset.edited`. No schema change (`P2-1` had it all).
+  - **Merged** to `dev` in PR #43 (2026-11-27), with the E-12 SAML-only follow-up.
   - **Tests:** `e14-images`, `e15-thumbnails` (real `sharp`, `pdftoppm` and `ffmpeg` on generated files) and `e16-templates`, which includes a database test inside a rolled-back transaction. `ekp:e` 127 pass, 2 skipped.
 - `2026-11-20 · E-12 follow-up (SAML only):` Raised by Johurul after the demo: setting up SAML needed "Connect Microsoft" first, which is admin consent to KMS's multi-tenant OIDC app. A SAML-first customer like NYPA may not approve an outside vendor's app.
   - **SAML-only setup:** an org with nothing connected can now set up SAML directly. In Settings → Microsoft sign-in, the admin copies the Identifier and Reply URL, uploads the Federation Metadata XML and types the email domains. The tenant comes from the metadata; a tenant already used by another org is refused. The org is created with `protocol: "saml"`, and the audit entry is `sso.connected` with `method: "saml_metadata"`. No migration.

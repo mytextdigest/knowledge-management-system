@@ -1,0 +1,7 @@
+Employee Onboarding Guide (code word MARIGOLD)
+
+Week 1: collect your badge from Security at the main gate, complete the safety induction video and meet your buddy.
+Week 2: shadow a senior engineer on two site visits and finish the cybersecurity awareness course.
+Week 3: present a short summary of what you learned to your team lead.
+The buddy program lasts 90 days. Your buddy is your first contact for questions about tools, systems and people.
+IT accounts: request access to the asset management system through the service desk on day 1.
