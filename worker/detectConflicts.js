@@ -45,10 +45,17 @@ const CANDIDATE_SHARED_FILTERS = `
       )
 `;
 
+// Passages this close in meaning (cosine distance) are sent to the model to
+// check for a contradiction. 0.22 missed real ones: a short bulletin saying
+// "every 12 months" and a slide saying "every 18 months" sit at about 0.25–0.28
+// (found in F1-M1 testing, 2026-12-09). The model check still decides, so a
+// looser shortlist only costs a few more small calls per upload.
+export const CONFLICT_CANDIDATE_DISTANCE = 0.35;
+
 export async function findConflictCandidatesForOrg(
   prisma,
   orgId,
-  { distanceThreshold = 0.22, limit = 60 } = {}
+  { distanceThreshold = CONFLICT_CANDIDATE_DISTANCE, limit = 60 } = {}
 ) {
   return prisma.$queryRawUnsafe(
     `
@@ -72,7 +79,7 @@ export async function findConflictCandidatesForOrg(
 export async function findConflictCandidatesForDocument(
   prisma,
   docId,
-  { distanceThreshold = 0.22, limit = 20 } = {}
+  { distanceThreshold = CONFLICT_CANDIDATE_DISTANCE, limit = 20 } = {}
 ) {
   return prisma.$queryRawUnsafe(
     `
