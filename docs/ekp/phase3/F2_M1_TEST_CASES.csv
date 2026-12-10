@@ -8,4 +8,4 @@ E5-06,Access revoked,No restricted title or link
 E5-07,Guest saves search,Allowed without email delivery
 E5-08,Merged or deprecated facet,Replacement or removal notice
 E5-09,Cross organization access,Denied
-E5-10,Follow topic,Only accessible topic allowed
+E5-10,Follow topic,Organization-scope topic allowed without existing readable documents

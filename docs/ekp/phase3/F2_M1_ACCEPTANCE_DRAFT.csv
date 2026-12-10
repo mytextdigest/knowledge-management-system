@@ -8,10 +8,10 @@ E5-06,Access revoked,No restricted title or link,Not run - authenticated accepta
 E5-07,Guest saves search,Allowed without email delivery,Not run - authenticated acceptance
 E5-08,Merged or deprecated facet,Replacement or removal notice,Not run - authenticated acceptance
 E5-09,Cross organization access,Denied,Not run - authenticated acceptance
-E5-10,Follow topic,Only accessible topic allowed,Not run - authenticated acceptance
+E5-10,Follow topic,Organization-scope topic allowed without existing readable documents,Not run - authenticated acceptance
 E5-11,Rename another user search,Denied,Not run - authenticated acceptance
 E5-12,Toggle notification as guest,Cannot enable,Not run - authenticated acceptance
-E5-13,Follow inaccessible document or term,Denied,Not run - authenticated acceptance
+E5-13,Follow inaccessible document or foreign/inactive term,Denied,Not run - authenticated acceptance
 E5-14,Unfollow,Removed from Following,Not run - authenticated acceptance
 E5-15,Member and guest browse same repository,Only authorized documents visible,Not run - authenticated acceptance
 E5-16,Replace duplicate name in another organization,Denied,Not run - authenticated acceptance

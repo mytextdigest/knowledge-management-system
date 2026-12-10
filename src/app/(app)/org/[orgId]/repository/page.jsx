@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { restoreFacetSelection } from "@/lib/discovery/filters.mjs";
-import { SavedMenu } from "@/components/discovery/Discovery";
+import { SavedMenu, WatchProvider } from "@/components/discovery/Discovery";
 import RepositoryDocumentCard from "@/components/repository/RepositoryDocumentCard";
 import CorpusFilterInputs from "@/components/taxonomy/CorpusFilterInputs";
 import FacetPanel from "@/components/taxonomy/FacetPanel";
@@ -175,7 +175,7 @@ export default function RepositoryPage({ params }) {
   }, [loadRepository, restored]);
 
   return (
-    <Layout orgId={orgId}>
+    <Layout orgId={orgId}><WatchProvider key={orgId} orgId={orgId}>
     <main className="space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
@@ -203,10 +203,10 @@ export default function RepositoryPage({ params }) {
         ) : null}
       </div>
 
-      <SavedMenu orgId={orgId} filters={filters} facets={selectedFacets} orgRole={orgRole} />
       <RepositoryFilters
         filters={filters}
         departments={departments}
+        searchActions={<SavedMenu orgId={orgId} filters={filters} facets={selectedFacets} orgRole={orgRole} />}
         onChange={setFilters}
       />
 
@@ -305,6 +305,6 @@ export default function RepositoryPage({ params }) {
         onUploaded={loadRepository}
       />
     </main>
-    </Layout>
+    </WatchProvider></Layout>
   );
 }

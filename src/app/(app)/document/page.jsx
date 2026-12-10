@@ -1260,6 +1260,7 @@ function DocumentContent() {
             {formatTimestamp(doc.media.durationSeconds)}
           </span>
         ) : null}
+        {doc?.orgId && <Follow orgId={doc.orgId} targetType="document" targetId={doc.id} />}
         <div ref={setToolbarHost} className="shrink-0 flex items-center" />
         {!isRecording && <button
           type="button"
@@ -1272,7 +1273,6 @@ function DocumentContent() {
         </button>}
       </div>
 
-      {doc?.orgId && <div className="px-3"><Follow orgId={doc.orgId} targetType="document" targetId={doc.id} /></div>}
       {isRepositoryDoc && (
         <div className="shrink-0 px-3 pt-3 empty:hidden">
           <DocumentReviewPrompt orgId={doc.orgId} documentId={doc.id} />
