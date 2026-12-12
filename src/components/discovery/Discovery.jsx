@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellRing } from "lucide-react";
 import { Modal, ModalHeader, ModalTitle, ModalContent, ModalFooter } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 
@@ -60,11 +60,13 @@ export function WatchProvider({ orgId, children }) {
 function FollowControl({ targetType, targetId, label, compact }) {
   const { rows, ready, pending, toggle } = useContext(WatchContext);
   const following = rows.some(w => w.targetType === targetType && w.targetId === targetId);
-  const Icon = following ? BellOff : Bell;
+  const Icon = following ? BellRing : Bell;
+  const text = `${following ? "Following" : "Follow"}${label ? ` ${label}` : ""}`;
   return <button type="button" aria-pressed={following} disabled={!ready || pending[`${targetType}:${targetId}`]}
     onClick={() => toggle(targetType, targetId)}
-    className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-300 font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700 ${compact ? "px-2.5 py-1.5 text-xs" : "h-8 px-2 text-xs"}`}>
-    <Icon className="h-4 w-4" />{following ? "Following" : "Follow"}{label ? ` ${label}` : ""}
+    title={text}
+    className={`inline-flex min-w-0 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-white font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 ${compact ? "px-2.5 py-1.5 text-xs" : "h-8 px-2 text-xs"}`}>
+    <Icon className={`${compact ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0`} /><span className="truncate">{text}</span>
   </button>;
 }
 
@@ -170,8 +172,8 @@ export function DiscoveryLists({ orgId }) {
         <a href={`/org/${orgId}/repository`} className="font-medium text-blue-600 hover:underline dark:text-blue-400" onClick={e => { e.preventDefault(); run(s.id).catch(x => toast.error(x.message)); }}>{s.name}</a>
         <span className="text-sm text-gray-500 dark:text-gray-400">{s.query}</span>
         <button className={cls} disabled={busy} onClick={() => { setName(s.name); setDialog({ type: "rename", id: s.id }); }}>Rename</button>
-        <label className="flex gap-1 text-sm"><input type="checkbox" disabled={busy} checked={s.notify} onChange={e => action(() => api(orgId, "saved-searches", "PATCH", { id: s.id, notify: e.target.checked }))} /> Notify</label>
-        <button className={cls} disabled={busy} onClick={() => action(async () => {
+        <label className="flex gap-1 text-sm" title="Get a notification when new documents match this search"><input type="checkbox" disabled={busy} checked={s.notify} onChange={e => action(() => api(orgId, "saved-searches", "PATCH", { id: s.id, notify: e.target.checked }))} /> Notify</label>
+        <button className={cls} disabled={busy} title="Show this search in your Following list" onClick={() => action(async () => {
           const w = watches.find(w => w.targetType === "saved_search" && w.targetId === s.id);
           if (w) await api(orgId, `watches?id=${encodeURIComponent(w.id)}`, "DELETE");
           else await api(orgId, "watches", "POST", { targetType: "saved_search", targetId: s.id });

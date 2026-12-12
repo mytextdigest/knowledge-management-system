@@ -163,13 +163,13 @@ Export a compact `MyHomeSummary` component for F1's landing-page widget (F1-M2 u
 | Task ID | Milestone · Title | Status | Depends on | PR | Started | Completed |
 |---|---|---|---|---|---|---|
 | `F2-1` | Review this document (Johurul); agree sidebar order with F1 | `TODO` | — | | | |
-| `P3-1` | Schema-only PR: `SavedSearch`, `Watch`, `OrgMessage` fields; deploy to shared DB | `TODO` | `F2-1` | | | |
+| `P3-1` | Schema-only PR: `SavedSearch`, `Watch`, `OrgMessage` fields; deploy to shared DB | `DONE` | `F2-1` | #46 | | 2026-12-07 |
 | `F2-2` | M1 · Saved-search API + Save search button (with facets) | `DONE` | `P3-1`, `CO-2` | #47 | | 2026-12-09 |
 | `F2-3` | M1 · Re-run a saved search from the URL | `DONE` | `F2-2` | #47 | | 2026-12-09 |
 | `F2-4` | M1 · Watches API + Follow on document and saved search | `DONE` | `P3-1` | #47 | | 2026-12-09 |
 | `F2-5` | M1 · Following and Saved searches lists | `DONE` | `F2-2`, `F2-4` | #47 | | 2026-12-09 |
 | `F2-6` | M1 · Test cases added to the workbook | `DONE` | `F2-5` | #47 | | 2026-12-09 |
-| `F2-M1` | **Milestone PR + demo: Save and follow** (Sat 5 Dec) | `IN REVIEW` | `F2-2`–`F2-6` | #47 | | |
+| `F2-M1` | **Milestone PR + demo: Save and follow** (Sat 5 Dec) | `DONE` | `F2-2`–`F2-6` | #47 | | 2026-12-12 |
 | `F2-7` | M2 · `emitDocumentEvent` hooks + `watch.document_changed` | `TODO` | `F2-M1` | | | |
 | `F2-8` | M2 · `watch.new_match` on publish and tag acceptance | `TODO` | `F2-7` | | | |
 | `F2-9` | M2 · `watch.saved-search-scan` job | `TODO` | `F2-M1` | | | |
