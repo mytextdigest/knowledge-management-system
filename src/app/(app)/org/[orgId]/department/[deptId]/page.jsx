@@ -3,6 +3,7 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FolderKanban, Plus, Pencil, Trash2, Users, X, Shield, Clock } from "lucide-react";
+import { WatchProvider } from "@/components/discovery/Discovery";
 import RepositoryDocumentCard from "@/components/repository/RepositoryDocumentCard";
 import RepositoryFilters from "@/components/repository/RepositoryFilters";
 import UploadToRepositoryModal from "@/components/repository/UploadToRepositoryModal";
@@ -341,7 +342,7 @@ export default function DepartmentPage({ params }) {
   };
 
   return (
-    <Layout orgId={orgId}>
+    <Layout orgId={orgId}><WatchProvider key={orgId} orgId={orgId}>
     <main className="space-y-6">
       <div>
         <div className="flex items-center justify-between">
@@ -771,6 +772,6 @@ export default function DepartmentPage({ params }) {
         onAdded={loadMembers}
       />
     </main>
-    </Layout>
+    </WatchProvider></Layout>
   );
 }

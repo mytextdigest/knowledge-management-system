@@ -1,0 +1,11 @@
+Case,Scenario,Expected
+E5-01,Save query and facets,Owner sees saved search
+E5-02,Run saved search,URL restores filters and current permissions
+E5-03,Rename and delete,Only owner can change
+E5-04,Duplicate name,Confirmation before replace
+E5-05,Follow document and saved search,Following list and unfollow work
+E5-06,Access revoked,No restricted title or link
+E5-07,Guest saves search,Allowed without email delivery
+E5-08,Merged or deprecated facet,Replacement or removal notice
+E5-09,Cross organization access,Denied
+E5-10,Follow topic,Organization-scope topic allowed without existing readable documents

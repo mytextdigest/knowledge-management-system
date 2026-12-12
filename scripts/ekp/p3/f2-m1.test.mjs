@@ -1,0 +1,9 @@
+import test from "node:test";import assert from "node:assert/strict";import {normalize,searchUrl,resolveFacets,restoreFacetSelection} from "../../../src/lib/discovery/filters.mjs";
+test("round trip query and facets",()=>{const s=normalize("maintenance & safety",{departmentId:"d",facets:{asset:"transformer"}});const u=new URL(searchUrl("o",s.query,s.filters),"https://example.test");assert.equal(u.searchParams.get("search"),s.query);assert.equal(u.searchParams.get("facet"),"asset:transformer");});
+test("reject multiple values unsupported by current facet picker",()=>assert.throws(()=>normalize("",{facets:{a:["b","c"]}})));
+test("resolve merged and deprecated terms",async()=>{const db={metadataField:{findFirst:async()=>({termSetId:"s"})},term:{findFirst:async({where})=>({old:{id:"old",mergedIntoId:"new"},new:{id:"new",status:"active"},dead:{id:"dead",status:"deprecated"}}[where.id])}};const r=await resolveFacets(db,"o",{facets:{a:["old"],b:["dead"]}});assert.deepEqual(r.filters.facets,{a:["new"]});assert.equal(r.notes.length,2);});
+
+test("restore distinct facet fields",()=>assert.deepEqual({...restoreFacetSelection(new URLSearchParams("facet=a:b&facet=c:d"))},{a:"b",c:"d"}));
+test("reject duplicate facet field",()=>assert.throws(()=>restoreFacetSelection(new URLSearchParams("facet=a:b&facet=a:c"))));
+test("reject malformed facet",()=>assert.throws(()=>restoreFacetSelection(new URLSearchParams("facet=a:b:c"))));
+test("all repository filters round trip",()=>{const f={departmentId:"d",category:"c",lifecycle:"published",fileType:"pdf",dateFrom:"2026-01-01",dateTo:"2026-12-01",sourceProvider:"sharepoint",ownerId:"u",facets:{a:["b"]}};const u=new URL(searchUrl("o","x",normalize("x",f).filters),"https://example.test");for(const [k,v] of Object.entries(f))if(k!=="facets")assert.equal(u.searchParams.get(k),v);});

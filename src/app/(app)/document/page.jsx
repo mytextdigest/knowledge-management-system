@@ -1,4 +1,5 @@
 "use client";
+import { Follow } from "@/components/discovery/Discovery";
 import { useEffect, useState, useRef, useCallback, useMemo, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from 'framer-motion';
@@ -424,7 +425,7 @@ function DocumentContent() {
     };
 
     loadDoc();
-  }, [id, fetchDocument]);
+  }, [id, fetchDocument, applyFreshDoc]);
 
   // Track genuine reading time (dwell time) as an expertise signal - only
   // counts time the tab is actually visible/focused, so an idle open tab
@@ -1259,6 +1260,7 @@ function DocumentContent() {
             {formatTimestamp(doc.media.durationSeconds)}
           </span>
         ) : null}
+        {doc?.orgId && <Follow orgId={doc.orgId} targetType="document" targetId={doc.id} />}
         <div ref={setToolbarHost} className="shrink-0 flex items-center" />
         {!isRecording && <button
           type="button"
@@ -1951,5 +1953,3 @@ export default function DocumentPage() {
     </ToastProvider>
   );
 }
-
-
