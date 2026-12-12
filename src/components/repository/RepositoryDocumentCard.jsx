@@ -1,4 +1,5 @@
 "use client";
+import { Follow } from "@/components/discovery/Discovery";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -413,7 +414,7 @@ export default function RepositoryDocumentCard({
       {document?.status === "skipped_too_large" ? (
         <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Larger than the SharePoint file size limit: not searchable by content. Open it in SharePoint.</p>
       ) : document?.status === "password_protected" ? (
-        <p className="mt-3 text-xs text-red-600 dark:text-red-400">Password-protected: KMS can't read it. Remove the password, save it as .pptx and upload it again.</p>
+        <p className="mt-3 text-xs text-red-600 dark:text-red-400">Password-protected: KMS can&apos;t read it. Remove the password, save it as .pptx and upload it again.</p>
       ) : document?.status === "unreadable_file" ? (
         <p className="mt-3 text-xs text-red-600 dark:text-red-400">{isImageFile(lowerFilename) ? "KMS couldn't read this file: it isn't a valid PNG or JPG image." : mediaKind(lowerFilename) ? "KMS couldn't read this recording." : "KMS couldn't read this file: it isn't a valid PowerPoint (.pptx) file."}</p>
       ) : document?.status === "no_text_found" ? (
@@ -440,6 +441,7 @@ export default function RepositoryDocumentCard({
         ) : null}
         <button type="button" onClick={() => { onSearchResultOpen?.(); router.push(`/document?id=${document.id}`); }} title="Open the full document viewer to read, chat with, and summarize this document" className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"><Info className="h-3.5 w-3.5" /> View</button>
         <button type="button" onClick={() => setTaggingOpen((v) => !v)} aria-expanded={taggingOpen} className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"><Tag className="h-3.5 w-3.5" /> Tags</button>
+        {orgId && document?.topic?.scope === "org" && document?.topic?.id && <Follow orgId={orgId} targetType="topic" targetId={document.topic.id} label={`topic: ${document.topic.name || "Topic"}`} compact />}
         <OpenInSourceLink url={document?.externalUrl} sourceProvider={document?.sourceProvider} />
       </div>
       {taggingOpen && orgId ? <div className="mt-3"><DocumentTaggingPanel orgId={orgId} documentId={document.id}/></div> : null}

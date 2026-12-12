@@ -21,6 +21,7 @@ export default function RepositoryFilters({
   departments = [],
   hideDepartmentFilter = false,
   onChange,
+  searchActions,
 }) {
   const [searchInput, setSearchInput] = useState(filters.search || "");
 
@@ -37,7 +38,8 @@ export default function RepositoryFilters({
 
   return (
     <div className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 md:grid-cols-4">
-      <form onSubmit={submitSearch} className="relative flex gap-2 md:col-span-4">
+      <div className="flex flex-wrap items-center gap-2 md:col-span-4">
+      <form onSubmit={submitSearch} className="relative flex flex-1 min-w-0 gap-2">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
         <input
           type="text"
@@ -49,6 +51,8 @@ export default function RepositoryFilters({
         />
         <button type="submit" className="rounded-md bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700">Search</button>
       </form>
+      {searchActions}
+      </div>
 
       {hideDepartmentFilter ? null : (
         <select

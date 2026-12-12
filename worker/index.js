@@ -305,13 +305,21 @@ async function processChunkJob(job) {
 
   let text = forceValidUTF8(sanitizeText(rawText));
 
-  // An image's OCR text can be a short label; it was checked above.
-  if (!text || (text.length < 50 && !isImageFile(filename))) {
+  // Text written in KMS (pages, articles, E14 assets) can be short and still
+  // real, and an image's OCR text can be a short label (checked above): only
+  // empty text fails. A file needs 50 characters, so a scan whose OCR found
+  // nothing, or a file that yields junk, isn't indexed as if it had been read.
+  const minTextLength = isPage || isImageFile(filename) ? 1 : 50;
+  if (!text || text.length < minTextLength) {
     await prisma.document.update({
       where: { id: docId },
       data: { status: "chunk_failed" },
     });
-    throw new Error(`Extracted text empty or invalid for doc ${docId}`);
+    // A retry reads the same bytes and gets the same text. Stop here rather
+    // than throw: the queue has no dead-letter queue, so SQS would retry the
+    // job every 10 minutes until the message expires.
+    console.warn(`⚠️ CHUNK JOB stopped: ${docId} has ${text ? `only ${text.length} characters of` : "no"} text`);
+    return;
   }
 
   await prisma.document.update({
@@ -1237,7 +1245,7 @@ async function recordTooLargeFile({ change, existing, integration, site, connect
   return { skipped: false, tooLarge: true, docId };
 }
 
-const MIN_PAGE_TEXT = 50; // same floor as processChunkJob
+const MIN_PAGE_TEXT = 50; // same floor processChunkJob uses for files
 
 // EKP A-15: one changed page of one of a site's page libraries. Same rules
 // as syncOneFile: permissions are read before anything is stored, and an
@@ -1278,7 +1286,7 @@ async function syncOnePage({ item, modernPage, library, site, integration, conne
   }
   title = title || item.name.replace(/\.aspx$/i, "");
   // Pages with (almost) no text, like an empty site home page, aren't
-  // worth a document; the pipeline would reject them anyway.
+  // worth a document.
   if (content.length < MIN_PAGE_TEXT && !existing) return { skipped: true };
   const aclRows = aclResolver ? await readAcl() : null;
 
