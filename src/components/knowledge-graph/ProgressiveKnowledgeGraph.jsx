@@ -11,6 +11,8 @@ import {
   UserRound,
   BookOpenCheck,
   ExternalLink,
+  Maximize2,
+  Minimize2,
   Network,
   Sparkles,
 } from "lucide-react";
@@ -75,6 +77,9 @@ export default function ProgressiveKnowledgeGraph({
   onSelect,
   onExplore,
   onOpenDocument,
+  isFullscreen = false,
+  onToggleFullscreen,
+  scopeLabel = null,
 }) {
   const selected = nodes.find((n) => n.id === selectedNodeId) || nodes[0] || null;
   const selectedId = selected?.id || null;
@@ -103,24 +108,36 @@ export default function ProgressiveKnowledgeGraph({
   if (!nodes.length) return null;
 
   return (
-    <div className="grid min-h-[650px] gap-4 xl:grid-cols-[minmax(0,1fr)_330px]">
+    <div className={`grid gap-4 xl:grid-cols-[minmax(0,1fr)_330px] ${isFullscreen ? "h-full" : "min-h-[650px]"}`}>
       <section className="overflow-hidden rounded-2xl border bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 dark:border-gray-700">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Network className="h-4 w-4 text-primary-600" />
             Knowledge connections
+            {isFullscreen && scopeLabel ? <span className="font-normal text-gray-500">· {scopeLabel}</span> : null}
           </div>
-          <div className="flex flex-wrap gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
             {Object.entries(counts).map(([type, count]) => (
               <span key={type} className="rounded-full border px-2 py-1 dark:border-gray-700">
                 {count} {type}
               </span>
             ))}
+            {onToggleFullscreen && (
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                className="ml-1 flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium hover:border-primary-400 dark:border-gray-700"
+                title={isFullscreen ? "Exit full screen (Esc)" : "Full screen"}
+              >
+                {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                {isFullscreen ? "Exit full screen" : "Full screen"}
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="relative min-h-[600px] overflow-auto bg-slate-50/70 dark:bg-slate-950/40">
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-[600px] min-w-[760px] w-full" role="img" aria-label="Interactive organizational knowledge graph">
+        <div className={`relative overflow-auto bg-slate-50/70 dark:bg-slate-950/40 ${isFullscreen ? "" : "min-h-[600px]"}`}>
+          <svg viewBox={`0 0 ${width} ${height}`} className={`min-w-[760px] w-full ${isFullscreen ? "h-[calc(100vh-6.5rem)]" : "h-[600px]"}`} role="img" aria-label="Interactive organizational knowledge graph">
             <defs>
               <marker id="kg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
                 <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
@@ -181,7 +198,7 @@ export default function ProgressiveKnowledgeGraph({
         </div>
       </section>
 
-      <aside className="rounded-2xl border bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
+      <aside className={`rounded-2xl border bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900 ${isFullscreen ? "max-h-[calc(100vh-2rem)] overflow-y-auto" : ""}`}>
         <div className="border-b px-4 py-3 dark:border-gray-700">
           <div className="flex items-center gap-2 font-semibold">
             <Sparkles className="h-4 w-4 text-primary-600" />
