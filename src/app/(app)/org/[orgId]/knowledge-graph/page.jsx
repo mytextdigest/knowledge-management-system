@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Network, RefreshCw, Search, Sparkles } from "lucide-react";
 import Layout from "@/components/layout/Layout";
@@ -21,9 +21,14 @@ export default function KnowledgeGraphPage() {
   const [includeSuggested, setIncludeSuggested] = useState(false);
   const [relationshipType, setRelationshipType] = useState("");
   const [knowledgeChanged, setKnowledgeChanged] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const graphAreaRef = useRef(null);
+  const skipScopeEffect = useRef(true);
 
+  // Same list the sidebar shows. The graph API still filters every document
+  // by the viewer's access, so a department name never exposes its content.
   useEffect(() => {
-    fetch(`/api/org/${orgId}/department?mine=1`)
+    fetch(`/api/org/${orgId}/department`)
       .then((r) => (r.ok ? r.json() : []))
       .then((rows) => setDepartments(Array.isArray(rows) ? rows : []))
       .catch(() => setDepartments([]));
@@ -97,6 +102,42 @@ export default function KnowledgeGraphPage() {
     return () => window.clearInterval(id);
   }, [generated, data.sourceVersion, orgId]);
 
+  // Changing scope or a filter after the first generate reloads the graph, so
+  // the canvas never shows the previous scope's graph under the new controls.
+  useEffect(() => {
+    if (skipScopeEffect.current) {
+      skipScopeEffect.current = false;
+      return;
+    }
+    if (!generated) return;
+    if (scope === "department" && !departmentId) {
+      setData({ nodes: [], edges: [], sourceVersion: null });
+      setSelectedNodeId(null);
+      setError("");
+      return;
+    }
+    generateGraph();
+  }, [scope, departmentId, includeSuggested, relationshipType]);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement === graphAreaRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await graphAreaRef.current?.requestFullscreen();
+    } catch {
+      // Browser refused full screen; the normal view keeps working.
+    }
+  }
+
+  const departmentName = departments.find((d) => d.id === departmentId)?.name;
+  const scopeLabel = scope === "org" ? "Org-wide" : departmentName ? `Department: ${departmentName}` : null;
+  const awaitingDepartment = scope === "department" && !departmentId;
+
   function selectNode(node) {
     setSelectedNodeId(node.id);
   }
@@ -127,7 +168,7 @@ export default function KnowledgeGraphPage() {
 
             {scope === "department" && (
               <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="min-w-56 rounded-lg border bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900">
-                <option value="">Choose department</option>
+                <option value="">{departments.length ? "Choose department" : "No departments yet"}</option>
                 {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             )}
@@ -178,9 +219,15 @@ export default function KnowledgeGraphPage() {
 
             {error && <p className="text-sm text-red-600">{error}</p>}
             {loading && <p className="text-sm text-gray-500">Refreshing graph…</p>}
-            {!loading && visibleNodes.length === 0 ? (
+            {scopeLabel && !loading && (
+              <p className="text-sm text-gray-600 dark:text-gray-300">Showing: <span className="font-semibold">{scopeLabel}</span></p>
+            )}
+            {awaitingDepartment ? (
+              <div className="rounded-2xl border bg-white p-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900">Choose a department above to see its knowledge graph.</div>
+            ) : !loading && visibleNodes.length === 0 ? (
               <div className="rounded-2xl border bg-white p-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900">No graph nodes match the current scope and filters.</div>
             ) : (
+              <div ref={graphAreaRef} className={isFullscreen ? "h-full overflow-auto bg-gray-50 p-4 dark:bg-gray-950" : ""}>
               <ProgressiveKnowledgeGraph
                 nodes={visibleNodes}
                 edges={visibleEdges}
@@ -188,7 +235,11 @@ export default function KnowledgeGraphPage() {
                 onSelect={selectNode}
                 onExplore={(node) => generateGraph({ start: node.id })}
                 onOpenDocument={(node) => router.push(`/document?id=${node.entityId}`)}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={toggleFullscreen}
+                scopeLabel={scopeLabel}
               />
+              </div>
             )}
 
             <div className="flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-3 text-xs text-gray-500 dark:bg-slate-900">
