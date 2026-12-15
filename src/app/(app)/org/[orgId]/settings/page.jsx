@@ -2,6 +2,8 @@
 
 import PowerBISettings from '@/components/settings/PowerBISettings';
 import GovernanceSettings from '@/components/governance/GovernanceSettings';
+import LandingSettings from '@/components/settings/LandingSettings';
+import BrandingSettings from '@/components/settings/BrandingSettings';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -10,7 +12,7 @@ import {
   Building2, Users, Key, Eye, EyeOff, Loader2,
   CheckCircle2, ArrowLeft, Mail, Shield, Layers,
   Plus, ChevronDown, ChevronUp, UserPlus, Trash2, ExternalLink,
-  ScrollText, Pencil, Check, X as XIcon, Plug, Unplug, Clock,
+  ScrollText, Pencil, Check, X as XIcon, Plug, Unplug, Clock, Home, Palette,
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import ScheduledJobsTab from '@/components/settings/ScheduledJobsTab';
@@ -134,8 +136,8 @@ export default function OrgSettingsPage() {
       }
 
       const validTabs = settingsData.role === 'super_admin'
-        ? ['general', 'members', 'departments', 'apikey', 'integrations', 'jobs', 'audit', 'governance']
-        : ['members', 'departments', 'governance'];
+        ? ['general', 'members', 'departments', 'apikey', 'integrations', 'jobs', 'audit', 'governance', 'landing', 'branding']
+        : ['members', 'departments', 'governance', ...(settingsData.role === 'dept_admin' ? ['landing'] : [])];
       setActiveTab(
         validTabs.includes(requestedTab)
           ? requestedTab
@@ -529,6 +531,9 @@ export default function OrgSettingsPage() {
     ...(org?.role === 'super_admin' ? [{ id: 'jobs', label: 'Scheduled Jobs', icon: Clock }] : []),
     ...(org?.role === 'super_admin' ? [{ id: 'audit', label: 'Audit Log', icon: ScrollText }] : []),
     ...(org?.role === 'super_admin' || org?.role === 'dept_admin' ? [{ id: 'governance', label: 'Governance', icon: Shield }] : []),
+    // EKP E1 (F1-M2): dept admin sees the landing page settings read-only.
+    ...(org?.role === 'super_admin' || org?.role === 'dept_admin' ? [{ id: 'landing', label: 'Landing page', icon: Home }] : []),
+    ...(org?.role === 'super_admin' ? [{ id: 'branding', label: 'Branding', icon: Palette }] : []),
   ];
 
   return (
@@ -574,6 +579,8 @@ export default function OrgSettingsPage() {
         </div>
 
         {activeTab === 'governance' && <GovernanceSettings orgId={orgId} canEdit={org?.role === 'super_admin'} />}
+        {activeTab === 'landing' && <LandingSettings orgId={orgId} />}
+        {activeTab === 'branding' && <BrandingSettings orgId={orgId} />}
 
         {/* General tab */}
         {activeTab === 'general' && (

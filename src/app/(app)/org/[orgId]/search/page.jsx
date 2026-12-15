@@ -31,6 +31,13 @@ export default function SearchPage({ params }) {
   const [busy, setBusy] = useState(false);
   const request = useRef(0);
 
+  // EKP E1 (F1-M2): Home's search box, trending topics and featured topics
+  // link here with ?q=; run that search on arrival.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (q) { setInput(q); setQuery(q); }
+  }, []);
+
   useEffect(() => {
     if (!orgId) return;
     fetch(`/api/org/${encodeURIComponent(orgId)}/department`, { cache: "no-store" })
