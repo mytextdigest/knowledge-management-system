@@ -1,3 +1,4 @@
+import { defaultEmail, discoveryTypes } from "../watch/policy.mjs";
 import { prisma } from '../prisma.mjs';
 import { transporter } from '../mailer.js';
 import { validateNotificationInput } from './types.mjs';
@@ -5,14 +6,14 @@ import { validateNotificationInput } from './types.mjs';
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 // Always call after the owning transaction commits. Delivery is best-effort.
-export async function notify({ orgId, userIds, type, title, body = null, link = null }) {
+export async function notify({ orgId, userIds, type, title, body = null, link = null, emailOnly = false }) {
   const issue = validateNotificationInput({ orgId, userIds, type, title, body, link });
   if (issue) { console.warn('Notification rejected:', issue); return { created: 0, emailed: 0 }; }
   const ids = [...new Set(userIds)];
   if (!ids.length) return { created: 0, emailed: 0 };
   try {
     const members = await prisma.organizationMember.findMany({
-      where: { orgId, userId: { in: ids } }, select: { userId: true },
+      where: { orgId, userId: { in: ids } }, select: { userId: true, role: true },
     });
     const recipients = members.map(m => m.userId);
     if (!recipients.length) return { created: 0, emailed: 0 };
@@ -24,7 +25,7 @@ export async function notify({ orgId, userIds, type, title, body = null, link = 
     const data = recipients.filter(id => prefMap.get(id)?.inApp !== false).map(userId => ({ orgId, userId, type, title, body, link }));
     let created = 0;
     try {
-      if (data.length) created = (await prisma.notification.createMany({ data })).count;
+      if (!emailOnly && data.length) created = (await prisma.notification.createMany({ data })).count;
     } catch (err) { console.error('In-app notification persistence failed:', err?.message); }
 
     // SMTP is opt-in at deployment level: avoid accidental delivery from dev.
@@ -35,7 +36,7 @@ export async function notify({ orgId, userIds, type, title, body = null, link = 
     const href = safeBase && link ? safeBase + link : null;
     let emailed = 0;
     for (const user of users) {
-      if (!user.email || prefMap.get(user.id)?.email === false) continue;
+      if (!user.email || !(prefMap.get(user.id)?.email ?? defaultEmail(type)) || (discoveryTypes.includes(type) && members.some(m=>m.userId===user.id && m.role==="guest"))) continue;
       try {
         await transporter.sendMail({
           from: `"KMS" <${process.env.EMAIL_USER}>`, to: user.email,

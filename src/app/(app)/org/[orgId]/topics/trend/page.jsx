@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { TrendingUp, Archive } from "lucide-react";
@@ -40,14 +41,12 @@ export default function TopicTrendsPage() {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {topics.map((topic) => (
-              <button
+              <div
                 key={topic.topicRef}
-                type="button"
-                onClick={() => setSelectedTopicRef(topic.topicRef)}
                 className="rounded-xl border border-gray-200 bg-white p-4 text-left hover:border-primary-300 dark:border-gray-700 dark:bg-gray-800"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold">{topic.topicName}</h2>
+                  <h2 className="font-semibold">{topic.topicId && !topic.retired ? <Link className="underline" href={`/org/${orgId}/topics/${topic.topicId}`}>{topic.topicName}</Link> : topic.topicName}</h2>
                   {topic.retired && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-300">
                       <Archive className="h-3 w-3" />Retired
@@ -55,7 +54,8 @@ export default function TopicTrendsPage() {
                   )}
                 </div>
                 <p className="mt-1 text-sm text-gray-500">{topic.documentCount} docs · {topic.expertCount} experts</p>
-              </button>
+                <button type="button" className="mt-2 text-sm underline" onClick={() => setSelectedTopicRef(topic.topicRef)}>View trend</button>
+              </div>
             ))}
           </div>
         )}

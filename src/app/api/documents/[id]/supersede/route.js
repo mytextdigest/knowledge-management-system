@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { prisma } from '@/lib/prisma';
@@ -84,7 +85,8 @@ export async function POST(req, { params }) {
       } });
       return { id, lifecycle: 'superseded', supersededById: successorId };
     });
-    return NextResponse.json(result);
+    await emitDocumentEvent({id},"superseded",user.id);
+  return NextResponse.json(result);
   } catch (error) {
     if (error.message === 'CONFLICT')
       return NextResponse.json({ error: 'Document state changed; refresh and retry' }, { status: 409 });

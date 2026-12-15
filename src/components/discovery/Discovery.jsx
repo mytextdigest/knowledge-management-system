@@ -108,7 +108,7 @@ export function SavedMenu({ orgId, filters, facets, orgRole }) {
     setError("");
     const { search, ...rest } = filters;
     try {
-      await api(orgId, "saved-searches", "POST", { name, query: search || "", filters: { ...rest, facets }, notify: orgRole !== "guest" && notify, replace });
+      await api(orgId, "saved-searches", "POST", { name, query: search || "", filters: { ...rest, facets }, notify: notify, replace });
       setRows(await api(orgId, "saved-searches"));
       setOpen(false); setName(""); setReplace(false);
       toast.success("Search saved");
@@ -129,7 +129,7 @@ export function SavedMenu({ orgId, filters, facets, orgRole }) {
       <ModalContent>
         {replace ? <p>A search with this name exists. Replace its query and filters?</p> : <div className="space-y-3">
           <input className={`${cls} w-full`} aria-label="Search name" value={name} onChange={e => setName(e.target.value)} />
-          <label className="flex gap-2"><input type="checkbox" checked={orgRole !== "guest" && notify} disabled={!orgRole || orgRole === "guest"} onChange={e => setNotify(e.target.checked)} /> Notify me about new results</label>
+          <label className="flex gap-2"><input type="checkbox" checked={notify} disabled={!orgRole} onChange={e => setNotify(e.target.checked)} /> Notify me about new results</label>
         </div>}
         {error && <div role="alert" className={errorClass}>{error}</div>}
       </ModalContent>

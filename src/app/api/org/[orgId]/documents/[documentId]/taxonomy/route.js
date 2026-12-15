@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -109,6 +110,7 @@ export async function PUT(req, { params }) {
     orgId, actorUserId: a.user.id, action: "taxonomy.document_tags.updated", entityType: "Document", entityId: documentId,
     before: { fieldId: field.id, tags: result.before }, after: { fieldId: field.id, termIds: ids },
   });
+  await emitDocumentEvent({id:documentId},"match",a.user.id);
   return NextResponse.json({ termIds: ids });
 }
 
@@ -146,5 +148,6 @@ export async function PATCH(req, { params }) {
     throw error;
   }
   await logAudit({ orgId, actorUserId: a.user.id, action: `taxonomy.suggestion.${body.action}`, entityType: 'DocumentTerm', entityId: tag.id, after: { documentId, fieldId: tag.fieldId, termId: tag.termId } });
+  if(body.action === "accept") await emitDocumentEvent({id:documentId},"match",a.user.id);
   return NextResponse.json({ reviewed: true });
 }

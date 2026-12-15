@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { S3Client, HeadObjectCommand } from "@aws-sdk/client-s3";
@@ -92,5 +93,6 @@ export async function POST(req, { params }) {
     }),
   }));
 
+  await emitDocumentEvent({id},"version replaced",doc.userId);
   return NextResponse.json({ success: true, id, status: "queued" });
 }

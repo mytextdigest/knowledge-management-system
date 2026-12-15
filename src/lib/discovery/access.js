@@ -83,7 +83,7 @@ export async function target(c, type, id) {
         if (!t)
             return null;
         return {
-            label: t.name || t.label
+            label: t.name || t.label, href: `/org/${encodeURIComponent(c.orgId)}/${type === "term" ? "terms" : "topics"}/${encodeURIComponent(id)}`
         };
     }
     return null;

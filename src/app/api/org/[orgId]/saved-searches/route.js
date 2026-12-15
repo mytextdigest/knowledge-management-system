@@ -17,6 +17,7 @@ export async function GET(req, { params }) {
                 error: "Not found"
             }, 404);
         const { filters, notes } = await resolveFacets(prisma, c.orgId, s.filters);
+        await prisma.savedSearch.updateMany({where:{...scope(c),id},data:{lastSeenAt:new Date()}});
         return reply({
             url: searchUrl(c.orgId, s.query, filters), notes
         });
@@ -48,7 +49,7 @@ export async function POST(req, { params }) {
     const name = b.name.trim();
     const existing = await prisma.savedSearch.findFirst({
         where: {
-            userId: c.userId, name
+            ...scope(c), name
         }
     });
     if (existing && (!b.replace || existing.orgId !== c.orgId))
@@ -60,11 +61,11 @@ export async function POST(req, { params }) {
             where: {
                 id: existing.id, ...scope(c)
             }, data: {
-                ...data, notify: c.role !== "guest" && b.notify !== false
+                ...data, notify: b.notify !== false
             }
         }) : await prisma.savedSearch.create({
             data: {
-                ...scope(c), ...data, name, notify: c.role !== "guest" && b.notify !== false
+                ...scope(c), ...data, name, notify: b.notify !== false
             }
         });
         return reply(row, existing ? 200 : 201);
@@ -95,7 +96,7 @@ export async function PATCH(req, { params }) {
         data.name = b.name.trim();
     }
     if (typeof b.notify === "boolean")
-        data.notify = c.role !== "guest" && b.notify;
+        data.notify = b.notify;
     if (!Object.keys(data).length)
         return reply({
             error: "No changes"

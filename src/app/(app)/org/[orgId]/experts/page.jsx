@@ -76,7 +76,7 @@ export default function ExpertsPage() {
                 <div>
                   <h2 className="font-semibold">{expert.name || expert.email}</h2>
                   <p className="text-sm text-gray-500">
-                    {expert.topic} ·{" "}
+                    {expert.topicScope === "org" ? <Link className="underline" href={`/org/${orgId}/topics/${expert.topicId}`}>{expert.topic}</Link> : expert.topic} ·{" "}
                     {expert.projectName ? `${expert.projectName} project` : expert.departmentName ? expert.departmentName : expert.topicScope}
                   </p>
                 </div>

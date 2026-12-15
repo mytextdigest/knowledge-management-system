@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
@@ -161,6 +162,10 @@ export async function POST(req, { params }) {
   }
   if (!updatedDoc) {
     return NextResponse.json({ error: "Document review already resolved or changed" }, { status: 409 });
+  }
+
+  if (updatedDoc.lifecycle === "published" && doc.lifecycle !== "published") {
+    await emitDocumentEvent(updatedDoc, "published", user.id);
   }
 
   // Safety net: FR-6 says confirming "kicks off chunk/embed/summarize for

@@ -1,5 +1,6 @@
+import { discoveryTypes } from "../watch/policy.mjs";
 export const NOTIFICATION_TYPES = Object.freeze([
-  'workflow.task_assigned', 'workflow.decided', 'review.due',
+  ...discoveryTypes, 'workflow.task_assigned', 'workflow.decided', 'review.due',
   'review.overdue', 'review.requested', 'content.stale', 'content.published', 'ownership.assigned', 'summary.pending_review',
 ]);
 export const isNotificationType = (type) => NOTIFICATION_TYPES.includes(type);

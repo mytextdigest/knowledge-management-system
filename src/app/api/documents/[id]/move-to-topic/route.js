@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
@@ -33,7 +34,9 @@ export async function POST(req, { params }) {
   });
   if (!topic) return NextResponse.json({ error: "Topic not found in this project" }, { status: 404 });
 
+  const actor = await prisma.user.findUnique({where:{email:session.user.email},select:{id:true}});
   await moveDocumentToTopic(docId, topicId);
+  await emitDocumentEvent({id:docId}, "match", actor?.id);
 
   return NextResponse.json({ success: true });
 }

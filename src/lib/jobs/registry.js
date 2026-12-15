@@ -1,3 +1,4 @@
+import { scanSavedSearches } from "../watch/scan.js";
 // EKP Workstream A, F3: the scheduled job registry. Each entry is one kind of
 // job; the worker's scheduler (worker/scheduler.js) runs it per org on its
 // interval, and Settings → Scheduled jobs lets a super admin turn it on, set
@@ -143,6 +144,7 @@ export const JOB_DEFINITIONS = {
 
   // B-18 (E25): start periodic reviews for documents that are due under a
   // review policy, and escalate overdue ones to the department admin.
+  "watch.saved-search-scan": {label:"Saved search scan",description:"Find new published matches",defaultIntervalMinutes:60,minIntervalMinutes:60,appliesTo:()=>true,run:scanSavedSearches},
   "reviews.due-scan": {
     label: "Periodic review scan",
     description: "Starts a review for each published document that is due under a review policy, notifies its reviewer, and escalates overdue reviews to the department admin.",
@@ -196,7 +198,7 @@ export async function ensureOrgJobs(prisma, orgId) {
         name,
         orgId,
         intervalMinutes: def.defaultIntervalMinutes,
-        enabled: false,
+        enabled: name === "watch.saved-search-scan",
         nextRunAt: new Date(Date.now() + def.defaultIntervalMinutes * 60_000),
       },
     });

@@ -211,7 +211,7 @@ export default function RepositoryPage({ params }) {
       />
 
       <CorpusFilterInputs value={filters} onChange={setFilters} userId={userId} />
-      <FacetPanel facets={facets} selected={selectedFacets} onChange={next=>{setSelectedFacets(next);setPage(1);}} />
+      <FacetPanel orgId={orgId} facets={facets} selected={selectedFacets} onChange={next=>{setSelectedFacets(next);setPage(1);}} />
       {error ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
           {error}

@@ -17,6 +17,7 @@ import { extractDecisionsV2 } from "./decisions.js";
 import { reconcileDecisions } from "./reconcileDecisions.js";
 import { getOpenAIForDocument } from "./openai.js";
 import { detectConflictsForDocument } from "./detectConflicts.js";
+import { emitDocumentEvent } from "../src/lib/watch/events.js";
 import { processClusterJobWorker } from "./cluster.js";
 import { classifyDocument, computeContentHash, detectDocumentDuplicates } from "./classify.js";
 import { processKnowledgeContext } from "./knowledgeContext.js";
@@ -1382,6 +1383,7 @@ function newDocumentFields(change, integration, site, connectedByUserId, ownerId
 // Hands a synced document to the regular pipeline (same "chunk" entrypoint
 // as a manual upload). s3Key is null in no-copy mode (A-14).
 async function enqueueChunk({ doc, s3Key, filename, connectedByUserId, orgId }) {
+  if (doc.lifecycle === "published") await emitDocumentEvent(doc, "source updated", connectedByUserId);
   await sqs.send(
     new SendMessageCommand({
       QueueUrl: QUEUE_URL,
@@ -1854,6 +1856,7 @@ async function processJob(job) {
   if (job.type === "segment") return mediaJobs.processSegmentJob(job);
   if (job.type === "cluster") {
     const result = await processClusterJobWorker(job.docId, job.projectId, job.recluster ?? false);
+    await emitDocumentEvent({id:job.docId}, "match", job.userId);
     try { await processKnowledgeContext(job.docId); } catch (error) { console.error("Knowledge context job failed", error); }
     return result;
   }

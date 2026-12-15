@@ -338,7 +338,7 @@ export default function RepositoryDocumentCard({
 
         {document?.topic?.name ? (
           <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">
-            Topic: {document.topic.name}
+            Topic: {orgId && document.topic.scope === "org" && document.topic.id ? <a className="underline" onClick={e=>e.stopPropagation()} href={`/org/${encodeURIComponent(orgId)}/topics/${encodeURIComponent(document.topic.id)}`}>{document.topic.name}</a> : document.topic.name}
           </span>
         ) : null}
 

@@ -1,7 +1,7 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "./prisma.mjs";
 import { Prisma } from "@prisma/client";
-import { computeBM25, exactQueryTerms, tokenize } from "@/lib/keywordSearch";
-import { searchAccessSql } from "@/lib/access/documentAccess";
+import { computeBM25, exactQueryTerms, tokenize } from "./keywordSearch.js";
+import { searchAccessSql } from "./access/documentAccess.js";
 
 export function scopeSql({ scope = "organization", departmentId = null, userId = null }) {
   if (scope === "department") {

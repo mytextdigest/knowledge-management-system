@@ -30,10 +30,10 @@
 // matching the user. super_admin and the uploader skip it.
 
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { isSuperAdmin } from "@/lib/orgGuard";
-import { documentAclSql, documentAclWhere, documentIdsPassingAcl, getUserPrincipals } from "@/lib/access/documentAcl";
-import { UNPUBLISHED_LIFECYCLES } from "@/lib/workflows/publishFlow";
+import { prisma } from "../prisma.mjs";
+import { isSuperAdmin } from "../orgGuard.js";
+import { documentAclSql, documentAclWhere, documentIdsPassingAcl, getUserPrincipals } from "./documentAcl.js";
+import { UNPUBLISHED_LIFECYCLES } from "../workflows/publishFlow.js";
 
 export { getUserPrincipals };
 

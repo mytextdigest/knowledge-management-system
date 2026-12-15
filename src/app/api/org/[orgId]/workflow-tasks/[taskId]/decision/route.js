@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { prisma } from '@/lib/prisma';
@@ -128,9 +129,10 @@ export async function POST(request, { params }) {
         orgId, actorUserId: user.id, action, entityType: 'document', entityId: instance.documentId,
         metadata: { workflowInstanceId: instance.id, taskId, stage: instance.currentPosition, kind },
       } });
-      return { status, waiting: settle.waiting, nextAssigneeIds, submitterId: instance.submittedById, documentId: instance.documentId, published };
+      return { status, waiting: settle.waiting, nextAssigneeIds, submitterId: instance.submittedById, documentId: instance.documentId, published, decommissioned: !settle.waiting && transition.instanceStatus === "approved" && kind === "decommission" ? instance.targetLifecycle : null };
     }, { isolationLevel: 'Serializable' });
 
+    if (result.published || result.decommissioned) await emitDocumentEvent({id:result.documentId}, result.published ? "published" : result.decommissioned, user.id);
     const link = `/document?id=${encodeURIComponent(result.documentId)}`;
     if (result.nextAssigneeIds.length) {
       await notify({ orgId, userIds: result.nextAssigneeIds, type: 'workflow.task_assigned', title: 'Document review assigned', body: 'A document is awaiting your review.', link });

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 const chip =
@@ -15,7 +16,7 @@ function findLabel(buckets, termId) {
   return null;
 }
 
-function Bucket({ bucket, selected, onSelect }) {
+function Bucket({ bucket, selected, onSelect, orgId }) {
   const [open, setOpen] = useState(true);
   const active = selected === bucket.termId;
   const hasChildren = bucket.children.length > 0;
@@ -35,10 +36,11 @@ function Bucket({ bucket, selected, onSelect }) {
           <span className="truncate">{bucket.label}</span>
           <span className="rounded-full bg-gray-100 px-2 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-300">{bucket.count}</span>
         </button>
+        {orgId && <Link className="text-xs underline" href={`/org/${orgId}/terms/${bucket.termId}`} aria-label={`Open ${bucket.label} hub`}>Hub</Link>}
       </div>
       {hasChildren && open ? (
         <ul className="ml-4 mt-0.5 space-y-0.5 border-l border-gray-200 pl-2 dark:border-gray-700">
-          {bucket.children.map((c) => <Bucket key={c.termId} bucket={c} selected={selected} onSelect={onSelect} />)}
+          {bucket.children.map((c) => <Bucket key={c.termId} bucket={c} orgId={orgId} selected={selected} onSelect={onSelect} />)}
         </ul>
       ) : null}
     </li>
@@ -47,7 +49,7 @@ function Bucket({ bucket, selected, onSelect }) {
 
 // Shared taxonomy facet panel (search page and repository). Hidden when the
 // org has no facet fields and nothing is selected.
-export default function FacetPanel({ facets = [], selected = {}, onChange }) {
+export default function FacetPanel({ orgId, facets = [], selected = {}, onChange }) {
   const selectedIds = Object.keys(selected);
   if (!facets.length && !selectedIds.length) return null;
   const toggle = (fieldId, termId) => {
@@ -84,7 +86,7 @@ export default function FacetPanel({ facets = [], selected = {}, onChange }) {
             <h3 className="mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{f.label}</h3>
             {f.buckets.length ? (
               <ul className="space-y-0.5">
-                {f.buckets.map((b) => <Bucket key={b.termId} bucket={b} selected={selected[f.fieldId]} onSelect={(id) => toggle(f.fieldId, id)} />)}
+                {f.buckets.map((b) => <Bucket key={b.termId} bucket={b} orgId={orgId} selected={selected[f.fieldId]} onSelect={(id) => toggle(f.fieldId, id)} />)}
               </ul>
             ) : <p className="text-xs text-gray-500 dark:text-gray-400">No tagged documents.</p>}
           </div>

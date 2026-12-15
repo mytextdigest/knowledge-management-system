@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -141,5 +142,6 @@ export async function PATCH(req, { params }) {
       link: `/document?id=${encodeURIComponent(id)}`,
     });
   }
+  await emitDocumentEvent({id},newState,user.id);
   return NextResponse.json(updated);
 }

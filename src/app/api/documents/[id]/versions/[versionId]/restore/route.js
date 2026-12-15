@@ -1,3 +1,4 @@
+import { emitDocumentEvent } from "@/lib/watch/events";
 export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -49,6 +50,7 @@ export async function POST(_req, { params }) {
     console.error("Version restore failed", error?.message);
     return NextResponse.json({ error: "Restore failed" }, { status: 500 });
   }
+  await emitDocumentEvent({id}, "version restored", actor?.id);
   try {
     const sqs = new SQSClient({ region: process.env.AWS_REGION });
     await sqs.send(new SendMessageCommand({ QueueUrl: process.env.SQS_QUEUE_URL,

@@ -107,7 +107,7 @@ export default function DocumentTaggingPanel({ orgId, documentId }) {
                 </button>
               </div>
             ) : (
-              <p className="text-xs text-gray-700 dark:text-gray-300">{field.documentTerms.filter((t) => t.status === "accepted").map((t) => t.term?.label).filter(Boolean).join(", ") || "—"}</p>
+              <p className="text-xs text-gray-700 dark:text-gray-300">{field.documentTerms.filter(t => t.status === "accepted" && t.term?.label).map(t => <a key={t.termId} className="mr-2 underline" href={`/org/${encodeURIComponent(orgId)}/terms/${encodeURIComponent(t.termId)}`}>{t.term.label}</a>)}</p>
             )}
             {suggestions.length ? (
               <div className="space-y-1 rounded border border-amber-200 bg-amber-50 p-2 text-xs dark:border-amber-800 dark:bg-amber-950/30">
