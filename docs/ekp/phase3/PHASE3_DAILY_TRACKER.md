@@ -186,7 +186,7 @@ Due today: **F1-M1**
 
 **Johurul**
 - [x] Merge F1-M1 (E10) after review; demo on dev *(merged Wed 9 Dec, #48, EC2 worker updated; demo on dev not given yet)*
-- [ ] F1-7 · Start E1: landing page route and widgets
+- [x] F1-7 · Start E1: landing page route and widgets *(done Tue 15 Dec; F1-M2 PR not opened yet)*
 - [ ] Daily bug triage
 
 **Sandeep**
@@ -212,7 +212,7 @@ Due today: **DP-3**
 
 **Johurul**
 - [ ] DP-3 · First timed run of the demo script with Tanzeela; log fixes
-- [ ] F1-8 · Landing page editor in Org Settings + preview as member
+- [x] F1-8 · Landing page editor in Org Settings + preview as member *(done Tue 15 Dec)*
 - [ ] Review Sandeep's F2-M2 PR (notifications + topic hubs)
 
 **Sandeep**
@@ -238,7 +238,7 @@ Due today: **F2-M2, TC-3**
 
 **Johurul**
 - [ ] Approve and merge F2-M2
-- [ ] F1-9 · Branding: logo upload, colours, contrast check
+- [x] F1-9 · Branding: logo upload, colours, contrast check *(done Tue 15 Dec)*
 - [ ] Daily bug triage; fix TC-3 (E10) bugs
 
 **Sandeep**
@@ -260,7 +260,7 @@ Due today: **F2-M2, TC-3**
 ## Fri 11 Dec
 
 **Johurul**
-- [ ] F1-10 · Permission filtering of featured items; E1 test cases
+- [x] F1-10 · Permission filtering of featured items; E1 test cases *(done Tue 15 Dec; E1-01 to E1-13 in the workbook)*
 - [ ] DP-4 · Prepare dress rehearsal (Sat 12): build, accounts, recording setup
 - [ ] Daily bug triage
 

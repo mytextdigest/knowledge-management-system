@@ -30,6 +30,7 @@ REQS = [
     ("E29", "Usage and adoption dashboard"),
     ("E31", "Governance metrics"),
     ("E32", "Microsoft 365 / SharePoint as single source of truth"),
+    ("E1", "Customizable landing page and branding"),
 ]
 
 T = []
@@ -429,3 +430,57 @@ t("E31-02", "E31", "Permissions", "Member can't see governance metrics", OWN, "M
   "None.",
   "1. As Member paste the Governance Metrics address.",
   "Access is refused.")
+
+# ---------------- E1 (F1-M2: landing page and branding) ----------------
+t('E1-01', 'E1', 'Landing', 'Home is the first page for everyone', OWN, 'Admin, Member',
+  'Setup S1–S3 done.',
+  '1. Sign in as Admin and open your org (or click Home at the top of the left menu).\n2. Sign in as Member in another browser and open the org.',
+  'Both land on Home (the landing page), not on a department. Home is the first item in the left menu. Engineering and Finance are still listed under Departments, one click away.')
+t('E1-02', 'E1', 'Landing', 'Admin changes the title and welcome text; everyone sees it', OWN, 'Admin, Member',
+  'E1-01 done.',
+  '1. As Admin: Org Settings → Landing page.\n2. Title: "NYPA Knowledge Hub". Welcome text: "Welcome! **Start here:**" then a new line "- Safety procedures" and "- Onboarding".\n3. Click Save, then open Home.\n4. As Member, reload Home.',
+  'Home shows the new title, the bold text and a two-item bullet list. Member sees the same after a reload. No deployment or restart was needed.')
+t('E1-03', 'E1', 'Permissions', "A featured item the member can't open is not shown to them", OWN, 'Admin, Member',
+  'Setup S5 done. Member is in Engineering only.',
+  '1. As Admin: Org Settings → Landing page → Featured content.\n2. Find and add finance-capital-plan.txt, lockout-tagout-procedure.txt, one topic, and a link (label "Safety portal", URL https://example.org). Save.\n3. Open Home as Admin.\n4. Open Home as Member.',
+  'Admin sees 4 featured items. Member sees 3: the Finance capital plan is missing, with no placeholder, no "restricted" card and no title anywhere on the page.', 'finance-capital-plan.txt, lockout-tagout-procedure.txt')
+t('E1-04', 'E1', 'Landing', 'Preview as a member before saving', OWN, 'Admin',
+  'E1-03 done.',
+  '1. Org Settings → Landing page. Change the title to "Preview test" but do NOT save.\n2. In "Preview as" pick Member, click Preview.\n3. Close the preview, then open Home in another tab.',
+  'The preview shows "Preview test" and only Member\'s 3 featured items (no Finance plan). Home in the other tab still shows the saved title: nothing changed until you click Save.')
+t('E1-05', 'E1', 'Landing', 'Quick links: only http(s) URLs are accepted', OWN, 'Admin, Member',
+  'E1-01 done.',
+  '1. Org Settings → Landing page → Add quick link: label "Bad", URL "javascript:alert(1)".\n2. Change the URL to "www.example.org".\n3. Change it to "https://www.example.org", pick the help icon, add a second link, Save.\n4. Open Home and click a quick link.',
+  'Steps 1–2: the URL box turns red, a message names the quick link, and Save stays disabled. Step 3 saves. On Home both links show with their icons and open in a new tab.')
+t('E1-06', 'E1', 'Landing', 'Widgets switch on and off and follow the chosen order', OWN, 'Admin',
+  'Setup S5 done.',
+  '1. Org Settings → Landing page → Widgets: turn Trending topics off, turn Recommendations on, move Announcements to the top. Save.\n2. Open Home.\n3. Type "lockout" in the Home search box and press Search.',
+  'Home has no Trending topics, does show Recommended for you, and the widget order matches the settings. The search opens Knowledge Search with "lockout" already searched and the lockout procedure in the results.', 'lockout-tagout-procedure.txt')
+t('E1-07', 'E1', 'Landing', 'Announcements disappear after their end date', OWN, 'Admin',
+  'E1-01 done.',
+  '1. Org Settings → Landing page → Add announcement "Old notice" with Show until = yesterday.\n2. Add "Storm drill Friday" with no end date. Make sure the Announcements widget is on. Save.\n3. Open Home.',
+  'Only "Storm drill Friday" shows under Announcements. "Old notice" is not on the page.')
+t('E1-08', 'E1', 'Branding', 'Brand colour applies across the app, light and dark mode', OWN, 'Admin, Member',
+  'E1-01 done.',
+  '1. Org Settings → Branding → Primary colour: #0a5c36. Save colours.\n2. Look at buttons, the active menu item and links on Home, Repository and Org Chat.\n3. Switch to dark mode (user menu at the bottom left).\n4. As Member, reload any page.',
+  'Buttons, links, badges and highlights turn dark green right after saving, in light and dark mode, for Admin and Member. Text on buttons stays readable. Set the colour back to default at the end (Use default → Save).')
+t('E1-09', 'E1', 'Branding', 'Contrast check warns about hard-to-read colours', OWN, 'Admin',
+  'E1-01 done.',
+  '1. Org Settings → Branding → Primary colour: #ffe066 (light yellow).\n2. Read the box under the colour.\n3. Click "Use #… instead".',
+  "A yellow warning says some text may be hard to read and lists the contrast ratios (white text fails). After step 3 the colour changes to a darker shade and the box turns green (Passes WCAG AA). Don't save; or set back to default after.")
+t('E1-10', 'E1', 'Branding', 'Logo upload: PNG/JPG up to 1 MB only', OWN, 'Admin, Member',
+  'E1-01 done.',
+  '1. Org Settings → Branding → Upload logo: test-logo.png.\n2. Look at the left menu, Home and the browser tab icon (reload).\n3. Upload test-logo-too-big.png.\n4. Upload test-logo.svg.\n5. As Member, reload Home.',
+  'Step 1–2: the logo shows at the top of the left menu, in the Home header and as the tab icon. Step 3 is refused: "… The limit is 1 MB". Step 4 is refused: PNG or JPG only. Member sees the new logo. Click Remove at the end to go back to the KMS logo.', 'test-logo.png, test-logo-too-big.png, test-logo.svg')
+t('E1-11', 'E1', 'Permissions', 'Only admins can change the landing page and branding', OWN, 'Member',
+  'Setup S3 done.',
+  '1. As Member open Org Settings (bottom of the left menu).\n2. Look at the tabs.',
+  'Member has no Landing page or Branding tab. (A department admin sees Landing page read-only, with the inputs greyed out and no Save button.)')
+t('E1-12', 'E1', 'Landing', 'A deleted featured document disappears from Home', OWN, 'Admin, Member',
+  'E1-03 done.',
+  '1. As Admin delete lockout-tagout-procedure.txt (document page → Delete).\n2. Open Home as Admin and as Member.\n3. Open Org Settings → Landing page.\n4. Restore it from Recently Deleted.',
+  'Step 2: the lockout procedure is no longer in Featured for either account. Step 3: the editor still lists it with the note "deleted". After restoring, it is back on Home.', 'lockout-tagout-procedure.txt')
+t('E1-13', 'E1', 'Governance', 'Landing page and branding changes are audited', OWN, 'Admin',
+  'E1-02 and E1-08 done.',
+  '1. Org Settings → Audit Log.\n2. Look for the latest config.changed entries.',
+  'There are config.changed entries for landing.config and branding, with your name, the time and the before/after values.')
