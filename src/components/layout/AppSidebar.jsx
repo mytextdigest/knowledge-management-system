@@ -187,6 +187,7 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
         ...(isOrgAdmin
           ? [{ label: "Dashboard", href: `/org/${orgId}/dashboard`, icon: LayoutDashboard }]
           : []),
+        { label: "My Home", href: `/org/${orgId}/home`, icon: LayoutDashboard },
         { label: "Knowledge Repository", href: `/org/${orgId}/repository`, icon: Library },
         { label: "Knowledge Search", href: `/org/${orgId}/search`, icon: SearchIcon },
         { label: "Personal Discovery", href: `/org/${orgId}/discovery`, icon: Compass },
