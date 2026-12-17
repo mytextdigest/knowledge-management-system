@@ -1,6 +1,18 @@
-import 'dotenv/config';
-import { SQSClient, ReceiveMessageCommand, DeleteMessageCommand, SendMessageCommand, ChangeMessageVisibilityCommand } from "@aws-sdk/client-sqs";
-import { S3Client, GetObjectCommand, PutObjectCommand, HeadObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import "dotenv/config";
+import {
+  SQSClient,
+  ReceiveMessageCommand,
+  DeleteMessageCommand,
+  SendMessageCommand,
+  ChangeMessageVisibilityCommand,
+} from "@aws-sdk/client-sqs";
+import {
+  S3Client,
+  GetObjectCommand,
+  PutObjectCommand,
+  HeadObjectCommand,
+  DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { join as joinPath } from "node:path";
 import { extractPdfText } from "./extractPdf.js";
@@ -12,17 +24,35 @@ import mammoth from "mammoth";
 import { PrismaClient } from "@prisma/client";
 import OpenAI from "openai";
 import nodemailer from "nodemailer";
-import { createStructuredSummary, summarizeChunks, extractEntities, isRetrospectiveShaped, extractLessons } from "./summarize.js";
+import {
+  createStructuredSummary,
+  summarizeChunks,
+  extractEntities,
+  isRetrospectiveShaped,
+  extractLessons,
+} from "./summarize.js";
 import { extractDecisionsV2 } from "./decisions.js";
 import { reconcileDecisions } from "./reconcileDecisions.js";
 import { getOpenAIForDocument } from "./openai.js";
 import { detectConflictsForDocument } from "./detectConflicts.js";
 import { emitDocumentEvent } from "../src/lib/watch/events.js";
 import { processClusterJobWorker } from "./cluster.js";
-import { classifyDocument, computeContentHash, detectDocumentDuplicates } from "./classify.js";
+import {
+  classifyDocument,
+  computeContentHash,
+  detectDocumentDuplicates,
+} from "./classify.js";
 import { processKnowledgeContext } from "./knowledgeContext.js";
 import { decrypt, encrypt } from "../src/lib/crypto.js";
-import { getAppOnlyToken, downloadDriveItemContent, fetchDriveItemContent, getDriveDelta, getDriveItemFields, getSitePage, listSitePages } from "../src/lib/msGraph.js";
+import {
+  getAppOnlyToken,
+  downloadDriveItemContent,
+  fetchDriveItemContent,
+  getDriveDelta,
+  getDriveItemFields,
+  getSitePage,
+  listSitePages,
+} from "../src/lib/msGraph.js";
 import {
   WIKI_LIBRARY,
   classicPageText,
@@ -32,17 +62,40 @@ import {
   pageToText,
 } from "../src/lib/connectors/sharepointPages.js";
 import { resolveDriveId } from "../src/lib/connectors/sharepointLocate.js";
-import { sharePointSettings, exceedsSizeLimit } from "../src/lib/connectors/sharepointSettings.js";
+import {
+  sharePointSettings,
+  exceedsSizeLimit,
+} from "../src/lib/connectors/sharepointSettings.js";
 import { getConnector } from "../src/lib/connectors/index.js";
-import { createAclResolver, aclWriteData } from "../src/lib/connectors/sharepointAcl.js";
-import { refreshSiteAcls, siteGroupFingerprint } from "../src/lib/connectors/sharepointAclRefresh.js";
+import {
+  createAclResolver,
+  aclWriteData,
+} from "../src/lib/connectors/sharepointAcl.js";
+import {
+  refreshSiteAcls,
+  siteGroupFingerprint,
+} from "../src/lib/connectors/sharepointAclRefresh.js";
 import { syncServiceNow } from "../src/lib/connectors/servicenowSync.js";
-import { tooLargeFileWrites, isTooLargeToIndex, TOO_LARGE } from "../src/lib/connectors/sharepointLargeFiles.js";
-import { pipelineState, firstMissingStage, STAGE_LABELS } from "../src/lib/documentPipeline.js";
+import {
+  tooLargeFileWrites,
+  isTooLargeToIndex,
+  TOO_LARGE,
+} from "../src/lib/connectors/sharepointLargeFiles.js";
+import {
+  pipelineState,
+  firstMissingStage,
+  STAGE_LABELS,
+} from "../src/lib/documentPipeline.js";
 import { slidePreviewKey, isSlideDeck } from "../src/lib/slidePreview.js";
 import { renderPptxToPdf, SlideRenderUnavailable } from "./renderSlides.js";
 import { thumbnailKey, thumbnailKind } from "../src/lib/thumbnails.js";
-import { imageThumbnail, pdfThumbnail, embeddedPptxThumbnail, videoThumbnail, ThumbnailToolUnavailable } from "./thumbnails.js";
+import {
+  imageThumbnail,
+  pdfThumbnail,
+  embeddedPptxThumbnail,
+  videoThumbnail,
+  ThumbnailToolUnavailable,
+} from "./thumbnails.js";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createSourceTagReader } from "../src/lib/connectors/sharepointSourceTags.js";
 import { createTaxonomyAwareSourceTagReader } from "../src/lib/taxonomy/import/sharepointWorkerBridge.mjs";
@@ -51,10 +104,34 @@ import { urlHash } from "../src/lib/analytics/linkHealth.mjs";
 import { sendSyncDigestEmail } from "../src/lib/mailer.js";
 import { startScheduler } from "./scheduler.js";
 import { defaultOwnerId } from "../src/lib/governance/defaultOwner.js";
-import { checkFileFormat, fileExtension, isImageFile, isMediaFile, playableContentType } from "../src/lib/fileFormats.js";
-import { parseVtt, parseWordTranscript, chunkTranscript, transcriptText } from "../src/lib/transcripts.js";
-import { refreshAutoLinks, mayBeTranscript, UPLOAD_WINDOW_DAYS } from "../src/lib/transcriptLinking.js";
-import { withTempDir, streamToFile, probeMedia, watchMemory, toNodeReadable, MediaToolsUnavailable, NotEnoughDiskSpace, removeStaleTempDirs } from "./media.js";
+import {
+  checkFileFormat,
+  fileExtension,
+  isImageFile,
+  isMediaFile,
+  playableContentType,
+} from "../src/lib/fileFormats.js";
+import {
+  parseVtt,
+  parseWordTranscript,
+  chunkTranscript,
+  transcriptText,
+} from "../src/lib/transcripts.js";
+import {
+  refreshAutoLinks,
+  mayBeTranscript,
+  UPLOAD_WINDOW_DAYS,
+} from "../src/lib/transcriptLinking.js";
+import {
+  withTempDir,
+  streamToFile,
+  probeMedia,
+  watchMemory,
+  toNodeReadable,
+  MediaToolsUnavailable,
+  NotEnoughDiskSpace,
+  removeStaleTempDirs,
+} from "./media.js";
 import { AUDIT_EVENTS } from "../src/lib/audit/events.js";
 import { createMediaJobs } from "./transcription.js";
 import { dropGeneratedTranscript } from "../src/lib/generatedTranscript.js";
@@ -67,7 +144,12 @@ const sqs = new SQSClient({});
 const s3 = new S3Client({});
 const prisma = new PrismaClient();
 // E-10/E-11: transcription and chapters (worker/transcription.js).
-const mediaJobs = createMediaJobs({ prisma, sqs, queueUrl: QUEUE_URL, openDocumentStream });
+const mediaJobs = createMediaJobs({
+  prisma,
+  sqs,
+  queueUrl: QUEUE_URL,
+  openDocumentStream,
+});
 // const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
 
 async function streamToBuffer(stream) {
@@ -103,19 +185,20 @@ function chunkText(text, size = 2000, overlap = 0) {
   return chunks;
 }
 
-
 function sanitizeText(input) {
   if (!input) return "";
 
-  return input
-    // Remove replacement chars
-    .replace(/\uFFFD/g, "")
-    // Remove control chars except newline + tab
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
-    // Neutralize orphaned backslashes (CRITICAL)
-    .replace(/\\(?![\\ntbrfux])/g, "")
-    // Normalize unicode
-    .normalize("NFC");
+  return (
+    input
+      // Remove replacement chars
+      .replace(/\uFFFD/g, "")
+      // Remove control chars except newline + tab
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      // Neutralize orphaned backslashes (CRITICAL)
+      .replace(/\\(?![\\ntbrfux])/g, "")
+      // Normalize unicode
+      .normalize("NFC")
+  );
 }
 
 function forceValidUTF8(input) {
@@ -138,13 +221,15 @@ function startTimer(label, meta = {}) {
 // Documents with no file: their text is the document (pages, articles, E14 assets).
 const TEXT_CONTENT_TYPES = new Set(["page", "article", "asset"]);
 
-const UNREADABLE_PPTX = { PPTX_PROTECTED: "password_protected", PPTX_INVALID: "unreadable_file" };
+const UNREADABLE_PPTX = {
+  PPTX_PROTECTED: "password_protected",
+  PPTX_INVALID: "unreadable_file",
+};
 
 async function processChunkJob(job) {
   const { docId, s3Key, filename, visibility = "private", projectId } = job;
   console.log(`🟦 CHUNK JOB: ${docId} (${visibility})`);
   const endTotal = startTimer("CHUNK JOB TOTAL", { docId });
-
 
   const chunkSize = visibility === "public" ? 2500 : 2000;
   const chunkOverlap = Math.round(chunkSize * CHUNK_OVERLAP_RATIO);
@@ -161,7 +246,8 @@ async function processChunkJob(job) {
     throw new Error(`Document ${docId} not found (aborting chunk job)`);
   }
   // E11.6: a recording is streamed to disk, never read into memory.
-  if (isMediaFile(filename)) return processRecording(existingDoc, s3Key, filename);
+  if (isMediaFile(filename))
+    return processRecording(existingDoc, s3Key, filename);
 
   // A-24: a file above the size limit is never downloaded, even on a reprocess.
   if (isTooLargeToIndex(existingDoc)) {
@@ -171,7 +257,10 @@ async function processChunkJob(job) {
 
   await prisma.document.update({
     where: { id: docId },
-    data: { status: "extracting", classificationStatus: "pending_classification" },
+    data: {
+      status: "extracting",
+      classificationStatus: "pending_classification",
+    },
   });
 
   // -----------------------------
@@ -202,7 +291,7 @@ async function processChunkJob(job) {
     const { chunks: extractedChunks, fullText } = extractSpreadsheetChunks(
       buffer,
       filename,
-      chunkSize
+      chunkSize,
     );
     sheetChunks = extractedChunks;
     rawText = fullText;
@@ -249,39 +338,62 @@ async function processChunkJob(job) {
       if (!UNREADABLE_PPTX[err.errorCode]) throw err;
       // Retrying can't help: stop with a status the document cards explain.
       console.warn(`⚠️ ${filename}: ${err.message}`);
-      await prisma.document.update({ where: { id: docId }, data: { status: UNREADABLE_PPTX[err.errorCode] } });
+      await prisma.document.update({
+        where: { id: docId },
+        data: { status: UNREADABLE_PPTX[err.errorCode] },
+      });
       return;
     }
     endExtract();
   } else if (isImageFile(filename)) {
     // E11.2: OCR text plus an AI description, one document text.
     endExtract();
-    await prisma.document.update({ where: { id: docId }, data: { status: "running_ocr" } });
+    await prisma.document.update({
+      where: { id: docId },
+      data: { status: "running_ocr" },
+    });
     const endImage = startTimer("IMAGE (OCR + description)", { docId });
     let image;
     try {
-      image = await extractImage(buffer, { filename, getOpenAI: () => getOpenAIForDocument(docId) });
+      image = await extractImage(buffer, {
+        filename,
+        getOpenAI: () => getOpenAIForDocument(docId),
+      });
     } catch (err) {
       endImage();
       if (!(err instanceof UnreadableImage)) throw err;
       // Retrying can't help: stop with a status the document cards explain.
       console.warn(`⚠️ ${filename}: ${err.message}`);
-      await prisma.document.update({ where: { id: docId }, data: { status: "unreadable_file" } });
+      await prisma.document.update({
+        where: { id: docId },
+        data: { status: "unreadable_file" },
+      });
       return;
     }
     endImage();
-    console.log(`🖼️ ${filename}: ${image.width}×${image.height}, OCR ${image.ocrText.length} chars, description ${image.description.length} chars`);
+    console.log(
+      `🖼️ ${filename}: ${image.width}×${image.height}, OCR ${image.ocrText.length} chars, description ${image.description.length} chars`,
+    );
     if (!image.text) {
       // No words in it and no description (no OpenAI key, or the call failed): nothing to search.
-      await prisma.document.update({ where: { id: docId }, data: { status: "no_text_found" } });
+      await prisma.document.update({
+        where: { id: docId },
+        data: { status: "no_text_found" },
+      });
       await queueThumbnail(docId);
       return;
     }
     rawText = image.text;
-    sheetChunks = chunkText(image.text, chunkSize, chunkOverlap).map((text) => ({
-      text,
-      metadata: { kind: "image", ocr: Boolean(image.ocrText), description: Boolean(image.description) },
-    }));
+    sheetChunks = chunkText(image.text, chunkSize, chunkOverlap).map(
+      (text) => ({
+        text,
+        metadata: {
+          kind: "image",
+          ocr: Boolean(image.ocrText),
+          description: Boolean(image.description),
+        },
+      }),
+    );
   } else if (ext === ".txt") {
     rawText = buffer.toString("utf8");
     endExtract();
@@ -319,7 +431,9 @@ async function processChunkJob(job) {
     // A retry reads the same bytes and gets the same text. Stop here rather
     // than throw: the queue has no dead-letter queue, so SQS would retry the
     // job every 10 minutes until the message expires.
-    console.warn(`⚠️ CHUNK JOB stopped: ${docId} has ${text ? `only ${text.length} characters of` : "no"} text`);
+    console.warn(
+      `⚠️ CHUNK JOB stopped: ${docId} has ${text ? `only ${text.length} characters of` : "no"} text`,
+    );
     return;
   }
 
@@ -333,17 +447,15 @@ async function processChunkJob(job) {
   // -----------------------------
   const chunks = sheetChunks
     ? sheetChunks
-        .map(c => ({
+        .map((c) => ({
           text: forceValidUTF8(sanitizeText(c.text)),
           metadata: c.metadata,
         }))
-        .filter(c => c.text.length > 0)
+        .filter((c) => c.text.length > 0)
     : chunkText(text, chunkSize, chunkOverlap)
-        .map(c => forceValidUTF8(sanitizeText(c)))
-        .filter(c => c.length > 0)
-        .map(c => ({ text: c, metadata: null }));
-
-
+        .map((c) => forceValidUTF8(sanitizeText(c)))
+        .filter((c) => c.length > 0)
+        .map((c) => ({ text: c, metadata: null }));
 
   if (chunks.length === 0) {
     await prisma.document.update({
@@ -353,7 +465,6 @@ async function processChunkJob(job) {
     throw new Error(`No valid chunks generated for doc ${docId}`);
   }
 
-
   // -----------------------------
   // 5. Insert chunks (atomic)
   // -----------------------------
@@ -362,49 +473,65 @@ async function processChunkJob(job) {
     // No composite unique constraint exists, so reject ambiguous legacy rows.
     // Serialize chunk writes for the same document across worker processes.
     // Transaction-scoped advisory lock requires no schema migration.
-    await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${docId}))`; // returns void: $queryRaw can't deserialize it
-      const existingChunks = await tx.chunk.findMany({
-        where: { documentId: docId },
-        select: { id: true, chunkIndex: true },
-      });
-      const byIndex = new Map();
-      for (const row of existingChunks) {
-        if (row.chunkIndex == null || byIndex.has(row.chunkIndex)) {
-          throw new Error(`Ambiguous existing chunks for document ${docId}; manual review required`);
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${docId}))`; // returns void: $queryRaw can't deserialize it
+        const existingChunks = await tx.chunk.findMany({
+          where: { documentId: docId },
+          select: { id: true, chunkIndex: true },
+        });
+        const byIndex = new Map();
+        for (const row of existingChunks) {
+          if (row.chunkIndex == null || byIndex.has(row.chunkIndex)) {
+            throw new Error(
+              `Ambiguous existing chunks for document ${docId}; manual review required`,
+            );
+          }
+          byIndex.set(row.chunkIndex, row.id);
         }
-        byIndex.set(row.chunkIndex, row.id);
-      }
-      // E14: an edited draft asset can get shorter; its extra chunks go
-      // (decision evidence pointing at them is set to null by the schema).
-      if (existingDoc.contentType === "asset") {
-        const extra = [...byIndex.entries()].filter(([index]) => index >= chunks.length).map(([, id]) => id);
-        if (extra.length) {
-          await tx.chunk.deleteMany({ where: { id: { in: extra } } });
-          for (const [index] of [...byIndex.entries()].filter(([index]) => index >= chunks.length)) byIndex.delete(index);
-        }
-      }
-      if ([...byIndex.keys()].some((index) => index >= chunks.length || index < 0)) {
-        throw new Error(`Document ${docId} has stale chunk indices; manual review required`);
-      }
-
-      for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
-        const batch = chunks.slice(i, i + BATCH_SIZE);
-        for (let j = 0; j < batch.length; j++) {
-          const index = i + j;
-          const data = { text: batch[j].text, metadata: batch[j].metadata };
-          const existingId = byIndex.get(index);
-          if (existingId) {
-            await tx.chunk.update({ where: { id: existingId }, data });
-          } else {
-            const created = await tx.chunk.create({
-              data: { documentId: docId, chunkIndex: index, ...data },
-            });
-            byIndex.set(index, created.id);
+        // E14: an edited draft asset can get shorter; its extra chunks go
+        // (decision evidence pointing at them is set to null by the schema).
+        if (existingDoc.contentType === "asset") {
+          const extra = [...byIndex.entries()]
+            .filter(([index]) => index >= chunks.length)
+            .map(([, id]) => id);
+          if (extra.length) {
+            await tx.chunk.deleteMany({ where: { id: { in: extra } } });
+            for (const [index] of [...byIndex.entries()].filter(
+              ([index]) => index >= chunks.length,
+            ))
+              byIndex.delete(index);
           }
         }
-      }
-    }, { maxWait: 10000, timeout: 120000 });
+        if (
+          [...byIndex.keys()].some(
+            (index) => index >= chunks.length || index < 0,
+          )
+        ) {
+          throw new Error(
+            `Document ${docId} has stale chunk indices; manual review required`,
+          );
+        }
+
+        for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
+          const batch = chunks.slice(i, i + BATCH_SIZE);
+          for (let j = 0; j < batch.length; j++) {
+            const index = i + j;
+            const data = { text: batch[j].text, metadata: batch[j].metadata };
+            const existingId = byIndex.get(index);
+            if (existingId) {
+              await tx.chunk.update({ where: { id: existingId }, data });
+            } else {
+              const created = await tx.chunk.create({
+                data: { documentId: docId, chunkIndex: index, ...data },
+              });
+              byIndex.set(index, created.id);
+            }
+          }
+        }
+      },
+      { maxWait: 10000, timeout: 120000 },
+    );
   } catch (err) {
     console.error("❌ Chunk insertion failed", {
       docId,
@@ -468,8 +595,13 @@ async function processChunkJob(job) {
   }
   // E13.3: the card's thumbnail, made again from the new content.
   const thumbKind = thumbnailKind(filename);
-  if ((thumbKind === "pdf" || thumbKind === "image") && (s3Key || existingDoc.filePath)) await queueThumbnail(docId);
-  else if (!thumbKind && existingDoc.thumbnailPath) await deleteThumbnail(docId);
+  if (
+    (thumbKind === "pdf" || thumbKind === "image") &&
+    (s3Key || existingDoc.filePath)
+  )
+    await queueThumbnail(docId);
+  else if (!thumbKind && existingDoc.thumbnailPath)
+    await deleteThumbnail(docId);
 
   // -----------------------------
   // 8. Enqueue embedding job
@@ -483,15 +615,12 @@ async function processChunkJob(job) {
         filename,
         projectId: projectId || existingDoc.projectId,
       }),
-    })
+    }),
   );
 
   console.log(`✅ Chunk job complete: ${docId}`);
   endTotal();
 }
-
-
-
 
 async function processEmbeddingJob(job) {
   const { docId, filename, projectId } = job;
@@ -513,8 +642,6 @@ async function processEmbeddingJob(job) {
 
   // Loop through & create embeddings
   for (const chunk of chunks) {
-    
-
     const emb = await openai.embeddings.create({
       model: "text-embedding-3-small",
       input: chunk.text.slice(0, MAX_EMBEDDING_INPUT_CHARS),
@@ -546,8 +673,13 @@ async function processEmbeddingJob(job) {
   // Duplicate detection is advisory and non-blocking. It uses existing embeddings,
   // so it adds no LLM call and cannot reject the upload.
   try {
-    const matches = await detectDocumentDuplicates({ prisma, documentId: docId });
-    console.log(`🟨 Duplicate scan for ${docId}: ${matches.length} possible match(es)`);
+    const matches = await detectDocumentDuplicates({
+      prisma,
+      documentId: docId,
+    });
+    console.log(
+      `🟨 Duplicate scan for ${docId}: ${matches.length} possible match(es)`,
+    );
   } catch (err) {
     console.error("⚠️ Duplicate detection failed (non-fatal):", err.message);
   }
@@ -562,13 +694,12 @@ async function processEmbeddingJob(job) {
         filename,
         projectId,
       }),
-    })
+    }),
   );
 
   console.log(`✅ Embedding complete: ${docId}`);
-  endEmbeddingTotal()
+  endEmbeddingTotal();
 }
-
 
 async function processSummarizationJob(job) {
   const { docId, filename, projectId, regenerate = false } = job;
@@ -579,8 +710,6 @@ async function processSummarizationJob(job) {
     docId,
     regenerate,
   });
-
-
 
   console.log(`🟩 SUMMARY JOB: ${docId} (regenerate = ${regenerate})`);
 
@@ -600,10 +729,12 @@ async function processSummarizationJob(job) {
   // - Regenerate mode: Prefer existing summaries → use them as input (if available)
   // - Normal mode: Always use raw text
   const chunkTexts = regenerate
-    ? chunks.map(c => c.summary || c.text || "")
-    : chunks.map(c => c.text || "");
+    ? chunks.map((c) => c.summary || c.text || "")
+    : chunks.map((c) => c.text || "");
 
-  console.log(`📄 Summarizing ${chunkTexts.length} chunks (regenerate: ${regenerate})`);
+  console.log(
+    `📄 Summarizing ${chunkTexts.length} chunks (regenerate: ${regenerate})`,
+  );
 
   if (!chunkTexts.length || chunkTexts.every((text) => !text.trim())) {
     throw new Error(`Cannot summarize document ${docId}: no readable chunks`);
@@ -621,7 +752,11 @@ async function processSummarizationJob(job) {
   }
 
   // Final structured summary
-  const structured = await createStructuredSummary(openai, chunkSummaries, filename);
+  const structured = await createStructuredSummary(
+    openai,
+    chunkSummaries,
+    filename,
+  );
 
   // Rank 4 FR-1/FR-2: one combined LLM call produces category and optional
   // department suggestion. This is advisory and never overwrites an explicitly
@@ -641,7 +776,10 @@ async function processSummarizationJob(job) {
     });
     console.log(`🏷️ Classification for ${docId}:`, classification);
   } catch (err) {
-    console.error("⚠️ Automatic classification failed (non-fatal):", err.message);
+    console.error(
+      "⚠️ Automatic classification failed (non-fatal):",
+      err.message,
+    );
     await prisma.document.update({
       where: { id: docId },
       data: { classificationStatus: "needs_review" },
@@ -655,7 +793,11 @@ async function processSummarizationJob(job) {
   await prisma.entity.deleteMany({ where: { documentId: docId } });
   if (entities.length > 0) {
     await prisma.entity.createMany({
-      data: entities.map((e) => ({ documentId: docId, name: e.name, type: e.type })),
+      data: entities.map((e) => ({
+        documentId: docId,
+        name: e.name,
+        type: e.type,
+      })),
     });
   }
 
@@ -680,9 +822,12 @@ async function processSummarizationJob(job) {
       filename,
       category: docForDecisions?.category || null,
     });
-    const decisionStats = await reconcileDecisions(prisma, { docId, newDecisions });
+    const decisionStats = await reconcileDecisions(prisma, {
+      docId,
+      newDecisions,
+    });
     console.log(
-      `🧭 Decisions for ${docId}: ${decisionStats.created} new (pending), ${decisionStats.matched} matched existing, ${decisionStats.deletedUnreviewed} unreviewed pending row(s) replaced`
+      `🧭 Decisions for ${docId}: ${decisionStats.created} new (pending), ${decisionStats.matched} matched existing, ${decisionStats.deletedUnreviewed} unreviewed pending row(s) replaced`,
     );
   } catch (err) {
     // Non-fatal, same reasoning as lesson/conflict extraction below: an
@@ -703,7 +848,9 @@ async function processSummarizationJob(job) {
   // produced. Always lands as status "draft"/source "extracted": a human
   // must review and publish before it's used as chat grounding or shown to
   // anyone beyond this project/department's own feed (see FR-6).
-  await prisma.lesson.deleteMany({ where: { documentId: docId, source: "extracted", status: "draft" } });
+  await prisma.lesson.deleteMany({
+    where: { documentId: docId, source: "extracted", status: "draft" },
+  });
   if (isRetrospectiveShaped(filename, chunkSummaries)) {
     try {
       const docForLessons = await prisma.document.findUnique({
@@ -730,7 +877,10 @@ async function processSummarizationJob(job) {
             },
           });
         }
-        if (lessons.length > 0) console.log(`💡 Extracted ${lessons.length} draft lesson(s) for ${docId}`);
+        if (lessons.length > 0)
+          console.log(
+            `💡 Extracted ${lessons.length} draft lesson(s) for ${docId}`,
+          );
       }
     } catch (err) {
       console.error("⚠️ Lesson extraction failed (non-fatal):", err.message);
@@ -748,8 +898,14 @@ async function processSummarizationJob(job) {
     where: { OR: [{ documentAId: docId }, { documentBId: docId }] },
   });
   try {
-    const { reviewed, flagged } = await detectConflictsForDocument(prisma, openai, docId);
-    console.log(`🔺 Conflict scan for ${docId}: reviewed ${reviewed}, flagged ${flagged}`);
+    const { reviewed, flagged } = await detectConflictsForDocument(
+      prisma,
+      openai,
+      docId,
+    );
+    console.log(
+      `🔺 Conflict scan for ${docId}: reviewed ${reviewed}, flagged ${flagged}`,
+    );
   } catch (err) {
     console.error("⚠️ Conflict detection failed (non-fatal):", err.message);
   }
@@ -770,10 +926,18 @@ async function processSummarizationJob(job) {
   // the other candidate has finished persisting embeddings/hash. This second,
   // still non-blocking pass closes that race without delaying ingestion.
   try {
-    const matches = await detectDocumentDuplicates({ prisma, documentId: docId });
-    console.log(`🟨 Final duplicate scan for ${docId}: ${matches.length} possible match(es)`);
+    const matches = await detectDocumentDuplicates({
+      prisma,
+      documentId: docId,
+    });
+    console.log(
+      `🟨 Final duplicate scan for ${docId}: ${matches.length} possible match(es)`,
+    );
   } catch (err) {
-    console.error("⚠️ Final duplicate detection failed (non-fatal):", err.message);
+    console.error(
+      "⚠️ Final duplicate detection failed (non-fatal):",
+      err.message,
+    );
   }
 
   // Load user details
@@ -784,48 +948,45 @@ async function processSummarizationJob(job) {
 
   // Notifications must never block downstream clustering.
   try {
-  // No email? Skip
-  if (!doc?.user?.email) {
-    console.log("⚠️ No user email found, skipping notification");
-  } else {
+    // No email? Skip
+    if (!doc?.user?.email) {
+      console.log("⚠️ No user email found, skipping notification");
+    } else {
+      // -------------------------------------------
+      // 📬 DIFFERENT EMAILS FOR regenerate vs normal
+      // -------------------------------------------
 
-    // -------------------------------------------
-    // 📬 DIFFERENT EMAILS FOR regenerate vs normal
-    // -------------------------------------------
-
-    if (regenerate) {
-      // 🔁 REGENERATED SUMMARY
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM,
-        to: doc.user.email,
-        subject: "Your Summary Has Been Regenerated ✔",
-        html: `
+      if (regenerate) {
+        // 🔁 REGENERATED SUMMARY
+        await transporter.sendMail({
+          from: process.env.EMAIL_FROM,
+          to: doc.user.email,
+          subject: "Your Summary Has Been Regenerated ✔",
+          html: `
           <p>Hello,</p>
           <p>Your document <strong>${filename}</strong> has a newly regenerated summary.</p>
           <p>You can now review the improved structured summary in your dashboard.</p>
           <p>— Knowledge Management System</p>
         `,
-      });
+        });
 
-      console.log(`📧 Regeneration email sent to ${doc.user.email}`);
-
-    } else {
-      // 🆕 FIRST-TIME FULL PROCESSING
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM,
-        to: doc.user.email,
-        subject: "Document Fully Processed ✔",
-        html: `
+        console.log(`📧 Regeneration email sent to ${doc.user.email}`);
+      } else {
+        // 🆕 FIRST-TIME FULL PROCESSING
+        await transporter.sendMail({
+          from: process.env.EMAIL_FROM,
+          to: doc.user.email,
+          subject: "Document Fully Processed ✔",
+          html: `
           <p>Your document <strong>${filename}</strong> has been fully processed.</p>
           <p>High-level summary and improved chat are now available.</p>
           <p>— Knowledge Management System</p>
         `,
-      });
+        });
 
-      console.log(`📧 Completion email sent to ${doc.user.email}`);
+        console.log(`📧 Completion email sent to ${doc.user.email}`);
+      }
     }
-  }
-
   } catch (mailError) {
     console.error("Non-fatal summary notification failure:", mailError.message);
   }
@@ -841,15 +1002,16 @@ async function processSummarizationJob(job) {
           filename,
           projectId,
         }),
-      })
+      }),
     );
     console.log(`🔗 Cluster job enqueued for: ${docId}`);
   }
 
-  console.log(`✅ Summarization complete: ${docId} (regenerate: ${regenerate})`);
+  console.log(
+    `✅ Summarization complete: ${docId} (regenerate: ${regenerate})`,
+  );
   endSummaryTotal();
 }
-
 
 // -----------------------------------------------------------------------
 // Rank 3 — SharePoint sync (Task 7-C). FR-3's MVP slice: a manual "Sync Now"
@@ -862,14 +1024,20 @@ async function processSummarizationJob(job) {
 // client_id/secret against the org's tenant.
 async function ensureFreshAppOnlyToken(integration) {
   const REFRESH_BUFFER_MS = 2 * 60 * 1000;
-  if (new Date(integration.tokenExpiry).getTime() - Date.now() > REFRESH_BUFFER_MS) {
+  if (
+    new Date(integration.tokenExpiry).getTime() - Date.now() >
+    REFRESH_BUFFER_MS
+  ) {
     return decrypt(integration.accessToken);
   }
   const tenantId = integration.scopeConfig?.tenantId;
   const { accessToken, expiresIn } = await getAppOnlyToken(tenantId);
   await prisma.orgIntegration.update({
     where: { id: integration.id },
-    data: { accessToken: encrypt(accessToken), tokenExpiry: new Date(Date.now() + expiresIn * 1000) },
+    data: {
+      accessToken: encrypt(accessToken),
+      tokenExpiry: new Date(Date.now() + expiresIn * 1000),
+    },
   });
   return accessToken;
 }
@@ -878,22 +1046,45 @@ async function ensureFreshAppOnlyToken(integration) {
 // otherwise straight from the source (no-copy mode), held in memory only.
 async function getDocumentBytes(doc, s3Key = doc.filePath) {
   // A-15/A-17: a page's or article's text is extracted at sync time; there is no file.
-  if (TEXT_CONTENT_TYPES.has(doc.contentType)) return Buffer.from(doc.content || "", "utf8");
+  if (TEXT_CONTENT_TYPES.has(doc.contentType))
+    return Buffer.from(doc.content || "", "utf8");
   if (s3Key) {
-    const object = await s3.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: s3Key }));
+    const object = await s3.send(
+      new GetObjectCommand({ Bucket: S3_BUCKET, Key: s3Key }),
+    );
     return streamToBuffer(object.Body);
   }
-  if (doc.sourceProvider === "sharepoint" && doc.externalUrl && doc.externalId && doc.orgId) {
+  if (
+    doc.sourceProvider === "sharepoint" &&
+    doc.externalUrl &&
+    doc.externalId &&
+    doc.orgId
+  ) {
     const integration = await prisma.orgIntegration.findUnique({
       where: { orgId_provider: { orgId: doc.orgId, provider: "sharepoint" } },
     });
-    if (!integration) throw new Error("SharePoint integration not found for a no-copy document");
+    if (!integration)
+      throw new Error(
+        "SharePoint integration not found for a no-copy document",
+      );
     const accessToken = await ensureFreshAppOnlyToken(integration);
-    const driveId = await resolveDriveId(doc, { scopeConfig: integration.scopeConfig, accessToken });
-    if (!driveId) throw new Error(`Couldn't tell which connected SharePoint site ${doc.externalUrl} belongs to`);
-    return downloadDriveItemContent({ accessToken, driveId, itemId: doc.externalId });
+    const driveId = await resolveDriveId(doc, {
+      scopeConfig: integration.scopeConfig,
+      accessToken,
+    });
+    if (!driveId)
+      throw new Error(
+        `Couldn't tell which connected SharePoint site ${doc.externalUrl} belongs to`,
+      );
+    return downloadDriveItemContent({
+      accessToken,
+      driveId,
+      itemId: doc.externalId,
+    });
   }
-  throw new Error(`Document ${doc.id} has no stored file and no source to read it from`);
+  throw new Error(
+    `Document ${doc.id} has no stored file and no source to read it from`,
+  );
 }
 
 // E11.6: a document's original as a stream (S3 Body or SharePoint response
@@ -901,21 +1092,46 @@ async function getDocumentBytes(doc, s3Key = doc.filePath) {
 // when the source tells it (0 when not), so the disk is checked first.
 async function openDocumentStream(doc, s3Key = doc.filePath) {
   if (s3Key) {
-    const object = await s3.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: s3Key }));
+    const object = await s3.send(
+      new GetObjectCommand({ Bucket: S3_BUCKET, Key: s3Key }),
+    );
     return { body: object.Body, bytes: Number(object.ContentLength) || 0 };
   }
-  if (doc.sourceProvider === "sharepoint" && doc.externalUrl && doc.externalId && doc.orgId) {
+  if (
+    doc.sourceProvider === "sharepoint" &&
+    doc.externalUrl &&
+    doc.externalId &&
+    doc.orgId
+  ) {
     const integration = await prisma.orgIntegration.findUnique({
       where: { orgId_provider: { orgId: doc.orgId, provider: "sharepoint" } },
     });
-    if (!integration) throw new Error("SharePoint integration not found for a no-copy document");
+    if (!integration)
+      throw new Error(
+        "SharePoint integration not found for a no-copy document",
+      );
     const accessToken = await ensureFreshAppOnlyToken(integration);
-    const driveId = await resolveDriveId(doc, { scopeConfig: integration.scopeConfig, accessToken });
-    if (!driveId) throw new Error(`Couldn't tell which connected SharePoint site ${doc.externalUrl} belongs to`);
-    const res = await fetchDriveItemContent({ accessToken, driveId, itemId: doc.externalId });
-    return { body: res.body, bytes: Number(res.headers?.get?.("content-length")) || 0 };
+    const driveId = await resolveDriveId(doc, {
+      scopeConfig: integration.scopeConfig,
+      accessToken,
+    });
+    if (!driveId)
+      throw new Error(
+        `Couldn't tell which connected SharePoint site ${doc.externalUrl} belongs to`,
+      );
+    const res = await fetchDriveItemContent({
+      accessToken,
+      driveId,
+      itemId: doc.externalId,
+    });
+    return {
+      body: res.body,
+      bytes: Number(res.headers?.get?.("content-length")) || 0,
+    };
   }
-  throw new Error(`Document ${doc.id} has no stored file and no source to read it from`);
+  throw new Error(
+    `Document ${doc.id} has no stored file and no source to read it from`,
+  );
 }
 
 // E11.6 (E-6): a recording (video or audio). It is streamed to a temp file
@@ -925,7 +1141,10 @@ async function openDocumentStream(doc, s3Key = doc.filePath) {
 async function processRecording(doc, s3Key, filename) {
   const docId = doc.id;
   console.log(`🎬 RECORDING: ${docId} ${filename}`);
-  await prisma.document.update({ where: { id: docId }, data: { status: "extracting" } });
+  await prisma.document.update({
+    where: { id: docId },
+    data: { status: "extracting" },
+  });
   // E-10: new or changed content: KMS's own transcript of the old content no longer applies.
   await dropGeneratedTranscript(prisma, docId);
   const memory = watchMemory();
@@ -934,23 +1153,37 @@ async function processRecording(doc, s3Key, filename) {
   let bytes = 0;
   try {
     ({ bytes, probe } = await withTempDir(async (dir) => {
-      const path = joinPath(dir, `source${fileExtension(filename) || ".media"}`);
+      const path = joinPath(
+        dir,
+        `source${fileExtension(filename) || ".media"}`,
+      );
       const { body, bytes: size } = await openDocumentStream(doc, s3Key);
       const written = await streamToFile(body, path, { bytes: size });
       return { bytes: written, probe: await probeMedia(path) };
     }));
   } catch (err) {
     const { startMb, peakMb } = memory.stop();
-    if (err instanceof MediaToolsUnavailable || err instanceof NotEnoughDiskSpace) {
+    if (
+      err instanceof MediaToolsUnavailable ||
+      err instanceof NotEnoughDiskSpace
+    ) {
       // The recording is still playable; its length is filled in by a repair once ffmpeg is installed or space is freed.
       console.warn(`⚠️ ${err.message}; ${filename} is kept without its length`);
-      await prisma.document.update({ where: { id: docId }, data: { status: "ready" } });
+      await prisma.document.update({
+        where: { id: docId },
+        data: { status: "ready" },
+      });
       return;
     }
     if (/^ffprobe couldn't read/.test(err.message)) {
       // Retrying can't help: stop with a status the document cards explain.
-      console.warn(`⚠️ ${filename}: ${err.message} (memory ${startMb}→${peakMb} MB)`);
-      await prisma.document.update({ where: { id: docId }, data: { status: "unreadable_file" } });
+      console.warn(
+        `⚠️ ${filename}: ${err.message} (memory ${startMb}→${peakMb} MB)`,
+      );
+      await prisma.document.update({
+        where: { id: docId },
+        data: { status: "unreadable_file" },
+      });
       return;
     }
     throw err;
@@ -958,7 +1191,7 @@ async function processRecording(doc, s3Key, filename) {
   const { startMb, peakMb } = memory.stop();
   console.log(
     `🎬 ${filename}: ${(bytes / 1048576).toFixed(1)} MB streamed to disk, ${probe.durationSeconds ?? "?"} s, ` +
-    `${probe.hasVideo ? "video" : "audio"}; worker memory ${startMb} MB → peak ${peakMb} MB`
+      `${probe.hasVideo ? "video" : "audio"}; worker memory ${startMb} MB → peak ${peakMb} MB`,
   );
   await prisma.document.update({
     where: { id: docId },
@@ -967,14 +1200,29 @@ async function processRecording(doc, s3Key, filename) {
   // E13.3: a frame for the card (stored videos; SharePoint shows its own for no-copy files).
   if (probe.hasVideo && (s3Key || doc.filePath)) await queueThumbnail(docId);
   await linkTranscripts(docId); // E11.5: the transcripts next to it
-  const transcripts = await prisma.document.count({ where: { transcriptOfId: docId, deletedAt: null } });
-  console.log(transcripts
-    ? `📝 ${filename}: uses its transcript (${transcripts}), no transcription call`
-    : `📝 ${filename}: no transcript next to it yet; it can be linked on the document page`);
+  const transcripts = await prisma.document.count({
+    where: { transcriptOfId: docId, deletedAt: null },
+  });
+  console.log(
+    transcripts
+      ? `📝 ${filename}: uses its transcript (${transcripts}), no transcription call`
+      : `📝 ${filename}: no transcript next to it yet; it can be linked on the document page`,
+  );
   // E-10: none: transcribe it (after a wait, in case one arrives), if the org allows it.
   if (!transcripts) {
-    await mediaJobs.maybeAutoTranscribe({ id: docId, orgId: doc.orgId, filename, sourceProvider: doc.sourceProvider }).catch((err) =>
-      console.error(`⚠️ Couldn't queue the transcription of ${filename}:`, err.message));
+    await mediaJobs
+      .maybeAutoTranscribe({
+        id: docId,
+        orgId: doc.orgId,
+        filename,
+        sourceProvider: doc.sourceProvider,
+      })
+      .catch((err) =>
+        console.error(
+          `⚠️ Couldn't queue the transcription of ${filename}:`,
+          err.message,
+        ),
+      );
   }
   endTotal();
 }
@@ -994,15 +1242,26 @@ async function linkTranscripts(docId) {
   try {
     const changes = await refreshAutoLinks(prisma, docId);
     for (const { transcriptId, recordingId, reason } of changes) {
-      console.log(recordingId
-        ? `🔗 Transcript ${transcriptId} linked to recording ${recordingId}: the recording uses it, no transcription call`
-        : `🔗 Transcript ${transcriptId} not linked (${LINK_REASONS[reason] || reason}); it can be linked on the document page`);
+      console.log(
+        recordingId
+          ? `🔗 Transcript ${transcriptId} linked to recording ${recordingId}: the recording uses it, no transcription call`
+          : `🔗 Transcript ${transcriptId} not linked (${LINK_REASONS[reason] || reason}); it can be linked on the document page`,
+      );
     }
     // E-10/E-11: the recordings whose transcript changed (and one this transcript was attached to at upload).
-    const self = await prisma.document.findUnique({ where: { id: docId }, select: { transcriptOfId: true } });
-    await mediaJobs.afterLinkChange([...changes.flatMap((c) => [c.recordingId, c.previousRecordingId]), self?.transcriptOfId]);
+    const self = await prisma.document.findUnique({
+      where: { id: docId },
+      select: { transcriptOfId: true },
+    });
+    await mediaJobs.afterLinkChange([
+      ...changes.flatMap((c) => [c.recordingId, c.previousRecordingId]),
+      self?.transcriptOfId,
+    ]);
   } catch (err) {
-    console.error(`⚠️ Couldn't check the transcript links of ${docId}:`, err.message);
+    console.error(
+      `⚠️ Couldn't check the transcript links of ${docId}:`,
+      err.message,
+    );
   }
 }
 
@@ -1022,28 +1281,64 @@ async function linkTranscripts(docId) {
 // document. An unchanged file only has its permissions re-read when Graph
 // flags a sharing change or they were never read. Without a resolver (no
 // certificate configured) documents keep department-only access.
-async function syncOneFile({ change, integration, site, connectedByUserId, accessToken, aclResolver, siteDriveId }) {
+async function syncOneFile({
+  change,
+  integration,
+  site,
+  connectedByUserId,
+  accessToken,
+  aclResolver,
+  siteDriveId,
+}) {
   const orgId = integration.orgId;
   const driveId = change.driveId || siteDriveId;
-  const readAcl = () => aclResolver.itemAcl({ driveId, itemId: change.externalId, siteUrl: site.siteUrl });
+  const readAcl = () =>
+    aclResolver.itemAcl({
+      driveId,
+      itemId: change.externalId,
+      siteUrl: site.siteUrl,
+    });
   const sourceFields = { externalUrl: change.webUrl || undefined };
 
   const existing = await prisma.document.findFirst({
-    where: { orgId, sourceProvider: "sharepoint", externalId: change.externalId },
-    select: { id: true, filePath: true, externalModifiedAt: true, aclSyncedAt: true, externalUrl: true, status: true },
+    where: {
+      orgId,
+      sourceProvider: "sharepoint",
+      externalId: change.externalId,
+    },
+    select: {
+      id: true,
+      filePath: true,
+      externalModifiedAt: true,
+      aclSyncedAt: true,
+      externalUrl: true,
+      status: true,
+    },
   });
   // A-24: a file skipped as too large is indexed once the limit is raised
   // above its size. E-6: recordings are streamed, so the limit doesn't apply.
   const isRecording = isMediaFile(change.name);
-  const overLimit = !isRecording && exceedsSizeLimit(change.size, integration.scopeConfig);
+  const overLimit =
+    !isRecording && exceedsSizeLimit(change.size, integration.scopeConfig);
   const nowFits = existing?.status === TOO_LARGE && !overLimit;
-  if (!nowFits && existing?.externalModifiedAt && existing.externalModifiedAt.getTime() === new Date(change.modifiedAt).getTime()) {
-    const refreshAcl = Boolean(aclResolver) && (change.permissionsChanged || !existing.aclSyncedAt);
-    const fillSource = Boolean(change.webUrl) && change.webUrl !== existing.externalUrl;
+  if (
+    !nowFits &&
+    existing?.externalModifiedAt &&
+    existing.externalModifiedAt.getTime() ===
+      new Date(change.modifiedAt).getTime()
+  ) {
+    const refreshAcl =
+      Boolean(aclResolver) &&
+      (change.permissionsChanged || !existing.aclSyncedAt);
+    const fillSource =
+      Boolean(change.webUrl) && change.webUrl !== existing.externalUrl;
     if (refreshAcl || fillSource) {
       await prisma.document.update({
         where: { id: existing.id },
-        data: { ...sourceFields, ...(refreshAcl ? aclWriteData(await readAcl()) : {}) },
+        data: {
+          ...sourceFields,
+          ...(refreshAcl ? aclWriteData(await readAcl()) : {}),
+        },
       });
     }
     return { skipped: true, aclRefreshed: refreshAcl, docId: existing.id };
@@ -1054,18 +1349,35 @@ async function syncOneFile({ change, integration, site, connectedByUserId, acces
   // A-24: above the size limit (an 8 GB video), only the name, permissions
   // and link are kept. The file is never downloaded or indexed.
   if (overLimit) {
-    return recordTooLargeFile({ change, existing, integration, site, connectedByUserId, aclRows, sourceFields });
+    return recordTooLargeFile({
+      change,
+      existing,
+      integration,
+      site,
+      connectedByUserId,
+      aclRows,
+      sourceFields,
+    });
   }
 
   // A-14: no-copy mode. Nothing goes to S3 and no storage is charged; the
   // chunk job reads the file from SharePoint. A copy kept from before the
   // switch is removed.
   if (!sharePointSettings(integration.scopeConfig).storeOriginals && driveId) {
-    const subscription = await prisma.subscription.findUnique({ where: { orgId } });
-    if (!subscription || !["active", "trialing"].includes(subscription.status)) {
+    const subscription = await prisma.subscription.findUnique({
+      where: { orgId },
+    });
+    if (
+      !subscription ||
+      !["active", "trialing"].includes(subscription.status)
+    ) {
       throw new Error("No active subscription for org");
     }
-    const freedBytes = await removeStoredCopy(existing?.filePath, change.name, existing?.id);
+    const freedBytes = await removeStoredCopy(
+      existing?.filePath,
+      change.name,
+      existing?.id,
+    );
     const data = {
       filePath: null,
       status: "queued",
@@ -1075,28 +1387,55 @@ async function syncOneFile({ change, integration, site, connectedByUserId, acces
     };
     const [doc] = await prisma.$transaction([
       existing
-        ? prisma.document.update({ where: { id: existing.id }, data: { ...data, ...(aclRows ? aclWriteData(aclRows) : {}) } })
+        ? prisma.document.update({
+            where: { id: existing.id },
+            data: { ...data, ...(aclRows ? aclWriteData(aclRows) : {}) },
+          })
         : prisma.document.create({
             data: {
               ...data,
-              ...newDocumentFields(change, integration, site, connectedByUserId, await siteOwnerId(integration, site, connectedByUserId)),
+              ...newDocumentFields(
+                change,
+                integration,
+                site,
+                connectedByUserId,
+                await siteOwnerId(integration, site, connectedByUserId),
+              ),
               ...(aclRows ? aclWriteData(aclRows, { create: true }) : {}),
             },
           }),
-      prisma.user.update({ where: { id: connectedByUserId }, data: { storageUsedBytes: { decrement: freedBytes } } }),
+      prisma.user.update({
+        where: { id: connectedByUserId },
+        data: { storageUsedBytes: { decrement: freedBytes } },
+      }),
     ]);
-    await enqueueChunk({ doc, s3Key: null, filename: change.name, connectedByUserId, orgId });
+    await enqueueChunk({
+      doc,
+      s3Key: null,
+      filename: change.name,
+      connectedByUserId,
+      orgId,
+    });
     return { skipped: false, docId: doc.id };
   }
 
-  const dbUser = await prisma.user.findUnique({ where: { id: connectedByUserId } });
+  const dbUser = await prisma.user.findUnique({
+    where: { id: connectedByUserId },
+  });
   if (!dbUser) throw new Error("Connecting user no longer exists");
 
-  const orgSubscription = await prisma.subscription.findUnique({ where: { orgId }, include: { plan: true } });
-  if (!orgSubscription?.plan || !["active", "trialing"].includes(orgSubscription.status)) {
+  const orgSubscription = await prisma.subscription.findUnique({
+    where: { orgId },
+    include: { plan: true },
+  });
+  if (
+    !orgSubscription?.plan ||
+    !["active", "trialing"].includes(orgSubscription.status)
+  ) {
     throw new Error("No active subscription for org");
   }
-  const planLimitBytes = BigInt(orgSubscription.plan.storageLimitGb) * 1024n * 1024n * 1024n;
+  const planLimitBytes =
+    BigInt(orgSubscription.plan.storageLimitGb) * 1024n * 1024n * 1024n;
 
   const s3Key = `uploads/${connectedByUserId}/org/${orgId}/sharepoint/${change.externalId}/${change.name}`;
 
@@ -1107,7 +1446,9 @@ async function syncOneFile({ change, integration, site, connectedByUserId, acces
   let oldSizeBytes = 0n;
   if (existing) {
     try {
-      const head = await s3.send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key: s3Key }));
+      const head = await s3.send(
+        new HeadObjectCommand({ Bucket: S3_BUCKET, Key: s3Key }),
+      );
       oldSizeBytes = BigInt(head.ContentLength || 0);
     } catch {
       oldSizeBytes = 0n; // nothing there to subtract (shouldn't normally happen)
@@ -1122,17 +1463,31 @@ async function syncOneFile({ change, integration, site, connectedByUserId, acces
   // E11.6: streamed from SharePoint to S3 in parts, never held in memory
   // (a recording can be several GB).
   if (driveId) {
-    const res = await fetchDriveItemContent({ accessToken, driveId, itemId: change.externalId });
+    const res = await fetchDriveItemContent({
+      accessToken,
+      driveId,
+      itemId: change.externalId,
+    });
     await new Upload({
       client: s3,
-      params: { Bucket: S3_BUCKET, Key: s3Key, Body: toNodeReadable(res.body), ContentType: playableContentType(change.name) },
+      params: {
+        Bucket: S3_BUCKET,
+        Key: s3Key,
+        Body: toNodeReadable(res.body),
+        ContentType: playableContentType(change.name),
+      },
       queueSize: 2,
       partSize: 16 * 1024 * 1024,
     }).done();
   } else {
-    const connector = getConnector("sharepoint", { accessToken, siteId: site.siteId });
+    const connector = getConnector("sharepoint", {
+      accessToken,
+      siteId: site.siteId,
+    });
     const buffer = await connector.downloadFile(change.externalId);
-    await s3.send(new PutObjectCommand({ Bucket: S3_BUCKET, Key: s3Key, Body: buffer }));
+    await s3.send(
+      new PutObjectCommand({ Bucket: S3_BUCKET, Key: s3Key, Body: buffer }),
+    );
   }
 
   const [doc] = await prisma.$transaction([
@@ -1156,7 +1511,13 @@ async function syncOneFile({ change, integration, site, connectedByUserId, acces
             contentUpdatedAt: new Date(change.modifiedAt),
             ...sourceFields,
             ...(aclRows ? aclWriteData(aclRows, { create: true }) : {}),
-            ...newDocumentFields(change, integration, site, connectedByUserId, await siteOwnerId(integration, site, connectedByUserId)),
+            ...newDocumentFields(
+              change,
+              integration,
+              site,
+              connectedByUserId,
+              await siteOwnerId(integration, site, connectedByUserId),
+            ),
           },
         }),
     prisma.user.update({
@@ -1165,7 +1526,13 @@ async function syncOneFile({ change, integration, site, connectedByUserId, acces
     }),
   ]);
 
-  await enqueueChunk({ doc, s3Key, filename: change.name, connectedByUserId, orgId });
+  await enqueueChunk({
+    doc,
+    s3Key,
+    filename: change.name,
+    connectedByUserId,
+    orgId,
+  });
   return { skipped: false, docId: doc.id };
 }
 
@@ -1176,11 +1543,18 @@ async function removeStoredCopy(filePath, name, docId = null) {
   if (docId) await deleteThumbnail(docId); // E13.3: made from the stored copy
   if (!filePath) return 0n;
   try {
-    const head = await s3.send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key: filePath }));
-    await s3.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: filePath }));
+    const head = await s3.send(
+      new HeadObjectCommand({ Bucket: S3_BUCKET, Key: filePath }),
+    );
+    await s3.send(
+      new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: filePath }),
+    );
     return BigInt(head.ContentLength || 0);
   } catch (err) {
-    console.error(`⚠️ Couldn't remove the stored copy of ${name}:`, err.message);
+    console.error(
+      `⚠️ Couldn't remove the stored copy of ${name}:`,
+      err.message,
+    );
     return 0n;
   }
 }
@@ -1189,7 +1563,14 @@ async function removeStoredCopy(filePath, name, docId = null) {
 // (every synced file of the site's document library not read this run).
 // A site's URL can prefix another connected site's (the root site and
 // /sites/Engineering): files under a more specific site are that site's.
-async function backfillSourceTags({ orgId, site, allSites = [], driveId, tagReader, skip }) {
+async function backfillSourceTags({
+  orgId,
+  site,
+  allSites = [],
+  driveId,
+  tagReader,
+  skip,
+}) {
   const stats = { checked: 0, tagged: 0, failed: 0 };
   if (!site.siteUrl) return stats;
   const prefixOf = (url) => `${String(url).replace(/\/$/, "")}/`.toLowerCase();
@@ -1213,36 +1594,70 @@ async function backfillSourceTags({ orgId, site, allSites = [], driveId, tagRead
     if (deeper.some((p) => url.startsWith(p))) continue;
     stats.checked++;
     try {
-      const count = await tagReader.sync({ documentId: doc.id, driveId, itemId: doc.externalId });
+      const count = await tagReader.sync({
+        documentId: doc.id,
+        driveId,
+        itemId: doc.externalId,
+      });
       if (count) stats.tagged++;
     } catch (err) {
       stats.failed++;
-      console.error(`⚠️ Couldn't read the SharePoint tags of document ${doc.id}:`, err.message);
+      console.error(
+        `⚠️ Couldn't read the SharePoint tags of document ${doc.id}:`,
+        err.message,
+      );
     }
   }
   return stats;
 }
 
 // EKP A-24: a file above the size limit: name, permissions and link only.
-async function recordTooLargeFile({ change, existing, integration, site, connectedByUserId, aclRows, sourceFields }) {
-  const subscription = await prisma.subscription.findUnique({ where: { orgId: integration.orgId } });
+async function recordTooLargeFile({
+  change,
+  existing,
+  integration,
+  site,
+  connectedByUserId,
+  aclRows,
+  sourceFields,
+}) {
+  const subscription = await prisma.subscription.findUnique({
+    where: { orgId: integration.orgId },
+  });
   if (!subscription || !["active", "trialing"].includes(subscription.status)) {
     throw new Error("No active subscription for org");
   }
-  const freedBytes = await removeStoredCopy(existing?.filePath, change.name, existing?.id);
+  const freedBytes = await removeStoredCopy(
+    existing?.filePath,
+    change.name,
+    existing?.id,
+  );
   const written = await prisma.$transaction(
     tooLargeFileWrites(prisma, {
       existing,
       modifiedAt: change.modifiedAt,
       sourceFields,
       aclRows,
-      createFields: existing ? null : newDocumentFields(change, integration, site, connectedByUserId, await siteOwnerId(integration, site, connectedByUserId)),
+      createFields: existing
+        ? null
+        : newDocumentFields(
+            change,
+            integration,
+            site,
+            connectedByUserId,
+            await siteOwnerId(integration, site, connectedByUserId),
+          ),
       connectedByUserId,
       freedBytes,
-    })
+    }),
   );
-  console.log(`📦 "${change.name}" is ${Math.round(Number(change.size) / 1048576)} MB, above the size limit: link and permissions only`);
-  const docId = existing?.id ?? written.find((row) => row?.externalId === change.externalId)?.id ?? null;
+  console.log(
+    `📦 "${change.name}" is ${Math.round(Number(change.size) / 1048576)} MB, above the size limit: link and permissions only`,
+  );
+  const docId =
+    existing?.id ??
+    written.find((row) => row?.externalId === change.externalId)?.id ??
+    null;
   return { skipped: false, tooLarge: true, docId };
 }
 
@@ -1254,22 +1669,45 @@ const MIN_PAGE_TEXT = 50; // same floor processChunkJob uses for files
 // read. The page's text goes into Document.content (no file is stored):
 // from the canvas for a modern page (`modernPage`), otherwise from the
 // classic wiki/publishing fields.
-async function syncOnePage({ item, modernPage, library, site, integration, connectedByUserId, accessToken, aclResolver }) {
+async function syncOnePage({
+  item,
+  modernPage,
+  library,
+  site,
+  integration,
+  connectedByUserId,
+  accessToken,
+  aclResolver,
+}) {
   const orgId = integration.orgId;
   const modifiedAt = new Date(item.lastModifiedDateTime);
-  const readAcl = () => aclResolver.itemAcl({ driveId: library.driveId, itemId: item.id, siteUrl: site.siteUrl });
+  const readAcl = () =>
+    aclResolver.itemAcl({
+      driveId: library.driveId,
+      itemId: item.id,
+      siteUrl: site.siteUrl,
+    });
 
   const existing = await prisma.document.findFirst({
     where: { orgId, sourceProvider: "sharepoint", externalId: item.id },
     select: { id: true, externalModifiedAt: true, aclSyncedAt: true },
   });
   if (existing?.externalModifiedAt?.getTime() === modifiedAt.getTime()) {
-    const refreshAcl = Boolean(aclResolver) && (item["@microsoft.graph.sharedChanged"] === true || !existing.aclSyncedAt);
-    if (refreshAcl) await prisma.document.update({ where: { id: existing.id }, data: aclWriteData(await readAcl()) });
+    const refreshAcl =
+      Boolean(aclResolver) &&
+      (item["@microsoft.graph.sharedChanged"] === true ||
+        !existing.aclSyncedAt);
+    if (refreshAcl)
+      await prisma.document.update({
+        where: { id: existing.id },
+        data: aclWriteData(await readAcl()),
+      });
     return { skipped: true, aclRefreshed: refreshAcl };
   }
 
-  const subscription = await prisma.subscription.findUnique({ where: { orgId } });
+  const subscription = await prisma.subscription.findUnique({
+    where: { orgId },
+  });
   if (!subscription || !["active", "trialing"].includes(subscription.status)) {
     throw new Error("No active subscription for org");
   }
@@ -1277,10 +1715,20 @@ async function syncOnePage({ item, modernPage, library, site, integration, conne
   let content;
   let title;
   if (modernPage) {
-    content = pageToText(await getSitePage({ accessToken, siteId: site.siteId, pageId: modernPage.id }));
+    content = pageToText(
+      await getSitePage({
+        accessToken,
+        siteId: site.siteId,
+        pageId: modernPage.id,
+      }),
+    );
     title = modernPage.title;
   } else {
-    const fields = await getDriveItemFields({ accessToken, driveId: library.driveId, itemId: item.id });
+    const fields = await getDriveItemFields({
+      accessToken,
+      driveId: library.driveId,
+      itemId: item.id,
+    });
     if (!fields) return { skipped: true };
     content = classicPageText(fields);
     title = fields.Title;
@@ -1302,39 +1750,94 @@ async function syncOnePage({ item, modernPage, library, site, integration, conne
     externalUrl: modernPage?.webUrl || item.webUrl || null,
   };
   const doc = existing
-    ? await prisma.document.update({ where: { id: existing.id }, data: { ...data, ...(aclRows ? aclWriteData(aclRows) : {}) } })
+    ? await prisma.document.update({
+        where: { id: existing.id },
+        data: { ...data, ...(aclRows ? aclWriteData(aclRows) : {}) },
+      })
     : await prisma.document.create({
         data: {
-          ...newDocumentFields({ name: title, externalId: item.id }, integration, site, connectedByUserId, await siteOwnerId(integration, site, connectedByUserId)),
+          ...newDocumentFields(
+            { name: title, externalId: item.id },
+            integration,
+            site,
+            connectedByUserId,
+            await siteOwnerId(integration, site, connectedByUserId),
+          ),
           ...data,
           ...(aclRows ? aclWriteData(aclRows, { create: true }) : {}),
         },
       });
-  await enqueueChunk({ doc, s3Key: null, filename: title, connectedByUserId, orgId });
+  await enqueueChunk({
+    doc,
+    s3Key: null,
+    filename: title,
+    connectedByUserId,
+    orgId,
+  });
   return { skipped: false };
 }
 
 // EKP A-15: sync a site's pages from every page library (Site Pages, wiki
 // page libraries, publishing Pages libraries), each with its own cursor.
 // Returns stats plus the libraries (with new cursors) to store on the site.
-async function syncSitePages({ site, integration, connectedByUserId, accessToken, aclResolver }) {
-  const result = { found: 0, failed: 0, aclRefreshed: 0, pageLibraries: pageLibrariesOf(site) };
+async function syncSitePages({
+  site,
+  integration,
+  connectedByUserId,
+  accessToken,
+  aclResolver,
+}) {
+  const result = {
+    found: 0,
+    failed: 0,
+    aclRefreshed: 0,
+    pageLibraries: pageLibrariesOf(site),
+  };
   // Look the libraries up again each run (one may have been added); keep known cursors.
   const known = new Map(result.pageLibraries.map((l) => [l.driveId, l]));
-  const libraries = await findPageLibraries({ accessToken, site, tenantId: integration.scopeConfig?.tenantId });
-  result.pageLibraries = libraries.map((l) => ({ ...l, cursor: known.get(l.driveId)?.cursor ?? null }));
+  const libraries = await findPageLibraries({
+    accessToken,
+    site,
+    tenantId: integration.scopeConfig?.tenantId,
+  });
+  result.pageLibraries = libraries.map((l) => ({
+    ...l,
+    cursor: known.get(l.driveId)?.cursor ?? null,
+  }));
 
   let modernByName = null; // listed once per site, only if a library has changes
   for (const library of result.pageLibraries) {
-    const { items, deltaLink } = await getDriveDelta({ accessToken, driveId: library.driveId, cursor: library.cursor, sharingChanges: true });
+    const { items, deltaLink } = await getDriveDelta({
+      accessToken,
+      driveId: library.driveId,
+      cursor: library.cursor,
+      sharingChanges: true,
+    });
     const changed = items.filter((item) => isPageItem(item) && !item.deleted);
     if (changed.length && library.template === WIKI_LIBRARY && !modernByName) {
-      modernByName = new Map((await listSitePages({ accessToken, siteId: site.siteId })).map((p) => [p.name.toLowerCase(), p]));
+      modernByName = new Map(
+        (await listSitePages({ accessToken, siteId: site.siteId })).map((p) => [
+          p.name.toLowerCase(),
+          p,
+        ]),
+      );
     }
     for (const item of changed) {
       try {
-        const modernPage = library.template === WIKI_LIBRARY ? modernByName.get(item.name.toLowerCase()) : null;
-        const r = await syncOnePage({ item, modernPage, library, site, integration, connectedByUserId, accessToken, aclResolver });
+        const modernPage =
+          library.template === WIKI_LIBRARY
+            ? modernByName.get(item.name.toLowerCase())
+            : null;
+        const r = await syncOnePage({
+          item,
+          modernPage,
+          library,
+          site,
+          integration,
+          connectedByUserId,
+          accessToken,
+          aclResolver,
+        });
         if (!r.skipped) result.found++;
         if (r.aclRefreshed) result.aclRefreshed++;
       } catch (err) {
@@ -1351,12 +1854,21 @@ async function syncSitePages({ site, integration, connectedByUserId, accessToken
 // owner, else the connecting admin (src/lib/governance/defaultOwner.js).
 function siteOwnerId(integration, site, connectedByUserId) {
   return defaultOwnerId(prisma, {
-    orgId: integration.orgId, departmentId: site.departmentId, uploaderId: connectedByUserId, sourceProvider: "sharepoint",
+    orgId: integration.orgId,
+    departmentId: site.departmentId,
+    uploaderId: connectedByUserId,
+    sourceProvider: "sharepoint",
   });
 }
 
 // Fields of a newly synced SharePoint document.
-function newDocumentFields(change, integration, site, connectedByUserId, ownerId = connectedByUserId) {
+function newDocumentFields(
+  change,
+  integration,
+  site,
+  connectedByUserId,
+  ownerId = connectedByUserId,
+) {
   return {
     filename: change.name,
     visibility: "private",
@@ -1382,8 +1894,15 @@ function newDocumentFields(change, integration, site, connectedByUserId, ownerId
 
 // Hands a synced document to the regular pipeline (same "chunk" entrypoint
 // as a manual upload). s3Key is null in no-copy mode (A-14).
-async function enqueueChunk({ doc, s3Key, filename, connectedByUserId, orgId }) {
-  if (doc.lifecycle === "published") await emitDocumentEvent(doc, "source updated", connectedByUserId);
+async function enqueueChunk({
+  doc,
+  s3Key,
+  filename,
+  connectedByUserId,
+  orgId,
+}) {
+  if (doc.lifecycle === "published")
+    await emitDocumentEvent(doc, "source updated", connectedByUserId);
   await sqs.send(
     new SendMessageCommand({
       QueueUrl: QUEUE_URL,
@@ -1398,16 +1917,21 @@ async function enqueueChunk({ doc, s3Key, filename, connectedByUserId, orgId }) 
         visibility: "private",
         regenerate: false,
       }),
-    })
+    }),
   );
 }
 
 async function processSharePointSyncJob(job) {
   const { integrationId, syncRunId } = job;
-  console.log(`🔷 SHAREPOINT SYNC JOB: integration=${integrationId} run=${syncRunId}`);
+  console.log(
+    `🔷 SHAREPOINT SYNC JOB: integration=${integrationId} run=${syncRunId}`,
+  );
 
-  const integration = await prisma.orgIntegration.findUnique({ where: { id: integrationId } });
-  if (!integration) throw new Error(`OrgIntegration ${integrationId} not found`);
+  const integration = await prisma.orgIntegration.findUnique({
+    where: { id: integrationId },
+  });
+  if (!integration)
+    throw new Error(`OrgIntegration ${integrationId} not found`);
 
   const connectedByUserId = integration.scopeConfig?.connectedByUserId;
   let filesFound = 0;
@@ -1419,12 +1943,19 @@ async function processSharePointSyncJob(job) {
   let scopeConfig = integration.scopeConfig;
 
   try {
-    if (!connectedByUserId) throw new Error("scopeConfig.connectedByUserId is missing");
+    if (!connectedByUserId)
+      throw new Error("scopeConfig.connectedByUserId is missing");
 
     const accessToken = await ensureFreshAppOnlyToken(integration);
     const sites = scopeConfig.sites || [];
-    const aclResolver = createAclResolver({ graphToken: accessToken, tenantId: scopeConfig.tenantId });
-    if (!aclResolver) console.warn("⚠️ SharePoint certificate not configured: per-file permissions aren't captured");
+    const aclResolver = createAclResolver({
+      graphToken: accessToken,
+      tenantId: scopeConfig.tenantId,
+    });
+    if (!aclResolver)
+      console.warn(
+        "⚠️ SharePoint certificate not configured: per-file permissions aren't captured",
+      );
     const rawTagReader = createSourceTagReader(prisma, { accessToken }); // A-23
     // C-8: SharePoint columns mapped to KMS metadata fields (Taxonomy page).
     // With no mapping, raw tags are stored exactly as before.
@@ -1436,12 +1967,18 @@ async function processSharePointSyncJob(job) {
     });
 
     for (const site of sites) {
-      const connector = getConnector("sharepoint", { accessToken, siteId: site.siteId });
+      const connector = getConnector("sharepoint", {
+        accessToken,
+        siteId: site.siteId,
+      });
       let siteDriveId = null;
       try {
         siteDriveId = await connector.getDriveId();
       } catch (err) {
-        console.error(`❌ Couldn't read the document library of site ${site.siteId}:`, err.message);
+        console.error(
+          `❌ Couldn't read the document library of site ${site.siteId}:`,
+          err.message,
+        );
       }
       let changes = [];
       // E-6: recordings and transcripts were skipped before E-M2 (unsupported,
@@ -1452,7 +1989,10 @@ async function processSharePointSyncJob(job) {
       try {
         ({ changes, cursor } = await connector.listChanges(startCursor));
       } catch (err) {
-        console.error(`❌ Delta query failed for site ${site.siteId}:`, err.message);
+        console.error(
+          `❌ Delta query failed for site ${site.siteId}:`,
+          err.message,
+        );
         filesFailed++;
         continue; // keep going with the next site rather than aborting the whole run
       }
@@ -1465,11 +2005,17 @@ async function processSharePointSyncJob(job) {
       let refreshWholeSite = false;
       if (aclResolver) {
         try {
-          const fingerprint = await siteGroupFingerprint(aclResolver, site.siteUrl);
+          const fingerprint = await siteGroupFingerprint(
+            aclResolver,
+            site.siteUrl,
+          );
           refreshWholeSite = fingerprint !== site.aclFingerprint;
           aclFingerprint = fingerprint;
         } catch (err) {
-          console.error(`❌ Couldn't read the site groups of ${site.siteUrl}:`, err.message);
+          console.error(
+            `❌ Couldn't read the site groups of ${site.siteUrl}:`,
+            err.message,
+          );
         }
       }
 
@@ -1480,16 +2026,35 @@ async function processSharePointSyncJob(job) {
           // D-8: a source deletion is authoritative; unauthenticated HEAD cannot
           // determine whether an authenticated SharePoint item still exists.
           const doc = await prisma.document.findFirst({
-            where: { orgId: integration.orgId, sourceProvider: 'sharepoint', externalId: change.externalId },
+            where: {
+              orgId: integration.orgId,
+              sourceProvider: "sharepoint",
+              externalId: change.externalId,
+            },
             select: { id: true, externalUrl: true },
           });
           if (doc?.externalUrl) {
             const now = new Date();
             const hash = urlHash(doc.externalUrl);
             await prisma.documentLink.upsert({
-              where: { documentId_urlHash: { documentId: doc.id, urlHash: hash } },
-              create: { documentId: doc.id, url: doc.externalUrl, urlHash: hash, status: 'broken', httpStatus: 404, checkedAt: now, firstBrokenAt: now },
-              update: { status: 'broken', httpStatus: 404, checkedAt: now, firstBrokenAt: now },
+              where: {
+                documentId_urlHash: { documentId: doc.id, urlHash: hash },
+              },
+              create: {
+                documentId: doc.id,
+                url: doc.externalUrl,
+                urlHash: hash,
+                status: "broken",
+                httpStatus: 404,
+                checkedAt: now,
+                firstBrokenAt: now,
+              },
+              update: {
+                status: "broken",
+                httpStatus: 404,
+                checkedAt: now,
+                firstBrokenAt: now,
+              },
             });
           }
           continue;
@@ -1497,29 +2062,56 @@ async function processSharePointSyncJob(job) {
         // E11.4: a format KMS can't read is never downloaded; it's listed with the reason.
         const format = checkFileFormat(change.name);
         if (!format.ok) {
-          skipped.push({ name: change.name, reason: format.reason, webUrl: change.webUrl || null });
+          skipped.push({
+            name: change.name,
+            reason: format.reason,
+            webUrl: change.webUrl || null,
+          });
           continue;
         }
         try {
-          const result = await syncOneFile({ change, integration, site, connectedByUserId, accessToken, aclResolver, siteDriveId });
+          const result = await syncOneFile({
+            change,
+            integration,
+            site,
+            connectedByUserId,
+            accessToken,
+            aclResolver,
+            siteDriveId,
+          });
           if (!result.skipped) filesFound++;
           if (result.tooLarge) {
             filesTooLarge++;
-            skipped.push({ name: change.name, reason: "Above the size limit: only its name, link and permissions are kept.", webUrl: change.webUrl || null });
+            skipped.push({
+              name: change.name,
+              reason:
+                "Above the size limit: only its name, link and permissions are kept.",
+              webUrl: change.webUrl || null,
+            });
           }
           if (result.aclRefreshed) aclRefreshed++;
           // A-23: the file's managed-metadata values (non-fatal: the file itself is in).
           if (!result.skipped && result.docId) {
             try {
-              await tagReader.sync({ documentId: result.docId, driveId: change.driveId || siteDriveId, itemId: change.externalId });
+              await tagReader.sync({
+                documentId: result.docId,
+                driveId: change.driveId || siteDriveId,
+                itemId: change.externalId,
+              });
               taggedDocIds.add(result.docId);
             } catch (err) {
               tagsFailed++;
-              console.error(`⚠️ Couldn't read the SharePoint tags of "${change.name}":`, err.message);
+              console.error(
+                `⚠️ Couldn't read the SharePoint tags of "${change.name}":`,
+                err.message,
+              );
             }
           }
         } catch (err) {
-          console.error(`❌ Failed to sync file "${change.name}" (${change.externalId}):`, err.message);
+          console.error(
+            `❌ Failed to sync file "${change.name}" (${change.externalId}):`,
+            err.message,
+          );
           filesFailed++;
         }
       }
@@ -1529,11 +2121,25 @@ async function processSharePointSyncJob(job) {
       let sourceTagsReadAt = site.sourceTagsReadAt ?? null;
       if (!sourceTagsReadAt && siteDriveId) {
         try {
-          const backfill = await backfillSourceTags({ orgId: integration.orgId, site, allSites: sites, driveId: siteDriveId, tagReader, skip: taggedDocIds });
-          console.log(`🏷️ SharePoint tags backfilled for ${site.siteUrl}:`, backfill);
-          if (!backfill.failed && !tagsFailed) sourceTagsReadAt = new Date().toISOString();
+          const backfill = await backfillSourceTags({
+            orgId: integration.orgId,
+            site,
+            allSites: sites,
+            driveId: siteDriveId,
+            tagReader,
+            skip: taggedDocIds,
+          });
+          console.log(
+            `🏷️ SharePoint tags backfilled for ${site.siteUrl}:`,
+            backfill,
+          );
+          if (!backfill.failed && !tagsFailed)
+            sourceTagsReadAt = new Date().toISOString();
         } catch (err) {
-          console.error(`⚠️ SharePoint tag backfill failed for ${site.siteUrl} (retried next sync):`, err.message);
+          console.error(
+            `⚠️ SharePoint tag backfill failed for ${site.siteUrl} (retried next sync):`,
+            err.message,
+          );
         }
       }
 
@@ -1546,13 +2152,22 @@ async function processSharePointSyncJob(job) {
       let pageLibraries = pageLibrariesOf(site);
       if (sharePointSettings(scopeConfig).syncPages) {
         try {
-          const pages = await syncSitePages({ site, integration, connectedByUserId, accessToken, aclResolver });
+          const pages = await syncSitePages({
+            site,
+            integration,
+            connectedByUserId,
+            accessToken,
+            aclResolver,
+          });
           filesFound += pages.found;
           filesFailed += pages.failed;
           aclRefreshed += pages.aclRefreshed;
           pageLibraries = pages.pageLibraries;
         } catch (err) {
-          console.error(`❌ Page sync failed for site ${site.siteUrl}:`, err.message);
+          console.error(
+            `❌ Page sync failed for site ${site.siteUrl}:`,
+            err.message,
+          );
           filesFailed++;
         }
       }
@@ -1567,10 +2182,16 @@ async function processSharePointSyncJob(job) {
           });
           aclRefreshed += stats.updated;
           if (stats.failed) aclFingerprint = site.aclFingerprint ?? null; // retry next sync
-          console.log(`🔐 Site permissions re-read for ${site.siteUrl}:`, stats);
+          console.log(
+            `🔐 Site permissions re-read for ${site.siteUrl}:`,
+            stats,
+          );
         } catch (err) {
           aclFingerprint = site.aclFingerprint ?? null;
-          console.error(`❌ Site permission refresh failed for ${site.siteUrl}:`, err.message);
+          console.error(
+            `❌ Site permission refresh failed for ${site.siteUrl}:`,
+            err.message,
+          );
         }
       }
 
@@ -1589,17 +2210,23 @@ async function processSharePointSyncJob(job) {
                 pagesDriveId: undefined, // replaced by pageLibraries
                 pagesCursor: undefined,
               }
-            : s
+            : s,
         ),
       };
-      await prisma.orgIntegration.update({ where: { id: integrationId }, data: { scopeConfig } });
+      await prisma.orgIntegration.update({
+        where: { id: integrationId },
+        data: { scopeConfig },
+      });
     }
   } catch (err) {
     runError = err.message;
     console.error("❌ SharePoint sync run failed:", err);
   }
 
-  await prisma.orgIntegration.update({ where: { id: integrationId }, data: { lastSyncAt: new Date() } });
+  await prisma.orgIntegration.update({
+    where: { id: integrationId },
+    data: { lastSyncAt: new Date() },
+  });
   await prisma.syncRun.update({
     where: { id: syncRunId },
     data: {
@@ -1613,9 +2240,15 @@ async function processSharePointSyncJob(job) {
   });
   await recordSkippedFiles({ orgId: integration.orgId, syncRunId, skipped });
 
-  console.log(`✅ SharePoint sync complete: run=${syncRunId} found=${filesFound} failed=${filesFailed} skipped=${skipped.length} aclRefreshed=${aclRefreshed} tooLarge=${filesTooLarge}`);
+  console.log(
+    `✅ SharePoint sync complete: run=${syncRunId} found=${filesFound} failed=${filesFailed} skipped=${skipped.length} aclRefreshed=${aclRefreshed} tooLarge=${filesTooLarge}`,
+  );
 
-  await sendDigest({ orgId: integration.orgId, source: "SharePoint", filesFound });
+  await sendDigest({
+    orgId: integration.orgId,
+    source: "SharePoint",
+    filesFound,
+  });
 }
 
 // E11.4 / A-24: the files a sync run didn't index, with the reason, in one
@@ -1630,11 +2263,17 @@ async function recordSkippedFiles({ orgId, syncRunId, skipped }) {
         action: AUDIT_EVENTS.SYNC_FILES_SKIPPED,
         entityType: "SyncRun",
         entityId: syncRunId,
-        metadata: { count: skipped.length, files: skipped.slice(0, MAX_SKIPPED_LISTED) },
+        metadata: {
+          count: skipped.length,
+          files: skipped.slice(0, MAX_SKIPPED_LISTED),
+        },
       },
     });
   } catch (err) {
-    console.error("⚠️ Couldn't record the skipped files of the sync run:", err.message);
+    console.error(
+      "⚠️ Couldn't record the skipped files of the sync run:",
+      err.message,
+    );
   }
 }
 
@@ -1645,7 +2284,10 @@ async function sendDigest({ orgId, source, filesFound }) {
   if (filesFound === 0) return;
   try {
     const [org, superAdmins] = await Promise.all([
-      prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } }),
+      prisma.organization.findUnique({
+        where: { id: orgId },
+        select: { name: true },
+      }),
       prisma.organizationMember.findMany({
         where: { orgId, role: "super_admin" },
         select: { user: { select: { email: true } } },
@@ -1663,17 +2305,25 @@ async function sendDigest({ orgId, source, filesFound }) {
       console.log(`📧 Sync digest sent to ${recipients.length} super admin(s)`);
     }
   } catch (err) {
-    console.error("⚠️ Failed to send sync digest email (non-fatal):", err.message);
+    console.error(
+      "⚠️ Failed to send sync digest email (non-fatal):",
+      err.message,
+    );
   }
 }
 
 // EKP A-17: ServiceNow Knowledge Base sync (Sync Now or the servicenow.sync job).
 async function processServiceNowSyncJob(job) {
   const { integrationId, syncRunId } = job;
-  console.log(`🟢 SERVICENOW SYNC JOB: integration=${integrationId} run=${syncRunId}`);
+  console.log(
+    `🟢 SERVICENOW SYNC JOB: integration=${integrationId} run=${syncRunId}`,
+  );
 
-  const integration = await prisma.orgIntegration.findUnique({ where: { id: integrationId } });
-  if (!integration) throw new Error(`OrgIntegration ${integrationId} not found`);
+  const integration = await prisma.orgIntegration.findUnique({
+    where: { id: integrationId },
+  });
+  if (!integration)
+    throw new Error(`OrgIntegration ${integrationId} not found`);
 
   let stats = { found: 0, failed: 0, retired: 0 };
   let runError = null;
@@ -1684,7 +2334,10 @@ async function processServiceNowSyncJob(job) {
     console.error("❌ ServiceNow sync run failed:", err);
   }
 
-  await prisma.orgIntegration.update({ where: { id: integrationId }, data: { lastSyncAt: new Date() } });
+  await prisma.orgIntegration.update({
+    where: { id: integrationId },
+    data: { lastSyncAt: new Date() },
+  });
   await prisma.syncRun.update({
     where: { id: syncRunId },
     data: {
@@ -1695,8 +2348,14 @@ async function processServiceNowSyncJob(job) {
       error: runError,
     },
   });
-  console.log(`✅ ServiceNow sync complete: run=${syncRunId} found=${stats.found} failed=${stats.failed} retired=${stats.retired}`);
-  await sendDigest({ orgId: integration.orgId, source: "ServiceNow", filesFound: stats.found });
+  console.log(
+    `✅ ServiceNow sync complete: run=${syncRunId} found=${stats.found} failed=${stats.failed} retired=${stats.retired}`,
+  );
+  await sendDigest({
+    orgId: integration.orgId,
+    source: "ServiceNow",
+    filesFound: stats.found,
+  });
 }
 
 // Repair (document page: Regenerate, or a chat on a half-processed
@@ -1710,28 +2369,58 @@ async function processRepairJob(job) {
   if (!doc) return;
   const state = await pipelineState(prisma, doc);
   const stage = firstMissingStage(doc, state);
-  console.log(`🛠️ REPAIR JOB: ${doc.id} — ${stage ? `missing ${STAGE_LABELS[stage] || stage}` : "nothing missing"}`, state);
+  console.log(
+    `🛠️ REPAIR JOB: ${doc.id} — ${stage ? `missing ${STAGE_LABELS[stage] || stage}` : "nothing missing"}`,
+    state,
+  );
 
-  if (isSlideDeck(doc.filename) && doc.filePath) await queueSlidePreview(doc.id); // and its thumbnail
-  else if (doc.filePath && !doc.thumbnailPath && thumbnailKind(doc.filename)) await queueThumbnail(doc.id);
+  if (isSlideDeck(doc.filename) && doc.filePath)
+    await queueSlidePreview(doc.id); // and its thumbnail
+  else if (doc.filePath && !doc.thumbnailPath && thumbnailKind(doc.filename))
+    await queueThumbnail(doc.id);
 
-  const base = { docId: doc.id, filename: doc.filename, projectId: doc.projectId, userId: doc.userId, orgId: doc.orgId };
+  const base = {
+    docId: doc.id,
+    filename: doc.filename,
+    projectId: doc.projectId,
+    userId: doc.userId,
+    orgId: doc.orgId,
+  };
   // E-6: a recording needs its length; what was said lives in its transcript,
   // or in KMS's own (E-10), which then goes through the stages below.
   if (isMediaFile(doc.filename) && doc.durationSeconds == null) {
-    return processChunkJob({ ...base, s3Key: doc.filePath, visibility: doc.visibility });
+    return processChunkJob({
+      ...base,
+      s3Key: doc.filePath,
+      visibility: doc.visibility,
+    });
   }
-  if (stage === "chunk") return processChunkJob({ ...base, s3Key: doc.filePath, visibility: doc.visibility });
+  if (stage === "chunk")
+    return processChunkJob({
+      ...base,
+      s3Key: doc.filePath,
+      visibility: doc.visibility,
+    });
   if (stage === "embed") return processEmbeddingJob(base);
-  if (stage === "summarize") return processSummarizationJob({ ...base, regenerate: false });
+  if (stage === "summarize")
+    return processSummarizationJob({ ...base, regenerate: false });
   if (stage === "cluster") return processJob({ type: "cluster", ...base });
   if (stage === "unrepairable") {
-    console.warn(`⚠️ Can't repair ${doc.id}: no text and no file or source to read it from`);
-    await prisma.document.update({ where: { id: doc.id }, data: { status: "error" } });
+    console.warn(
+      `⚠️ Can't repair ${doc.id}: no text and no file or source to read it from`,
+    );
+    await prisma.document.update({
+      where: { id: doc.id },
+      data: { status: "error" },
+    });
     return;
   }
-  if (job.regenerateSummary) return processSummarizationJob({ ...base, regenerate: true });
-  await prisma.document.update({ where: { id: doc.id }, data: { status: "ready" } });
+  if (job.regenerateSummary)
+    return processSummarizationJob({ ...base, regenerate: true });
+  await prisma.document.update({
+    where: { id: doc.id },
+    data: { status: "ready" },
+  });
 }
 
 // Slide previews: a stored PowerPoint rendered to PDF (src/lib/slidePreview.js),
@@ -1739,26 +2428,50 @@ async function processRepairJob(job) {
 // can't be rendered falls back to the text view.
 async function queueSlidePreview(docId) {
   try {
-    await sqs.send(new SendMessageCommand({ QueueUrl: QUEUE_URL, MessageBody: JSON.stringify({ type: "slide_preview", docId }) }));
+    await sqs.send(
+      new SendMessageCommand({
+        QueueUrl: QUEUE_URL,
+        MessageBody: JSON.stringify({ type: "slide_preview", docId }),
+      }),
+    );
   } catch (err) {
-    console.error(`⚠️ Couldn't queue the slide preview for ${docId}:`, err.message);
+    console.error(
+      `⚠️ Couldn't queue the slide preview for ${docId}:`,
+      err.message,
+    );
   }
 }
 
 async function deleteSlidePreview(docId) {
   try {
-    await s3.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: slidePreviewKey(docId) }));
+    await s3.send(
+      new DeleteObjectCommand({
+        Bucket: S3_BUCKET,
+        Key: slidePreviewKey(docId),
+      }),
+    );
   } catch (err) {
-    console.error(`⚠️ Couldn't remove the old slide preview of ${docId}:`, err.message);
+    console.error(
+      `⚠️ Couldn't remove the old slide preview of ${docId}:`,
+      err.message,
+    );
   }
 }
 
 async function processSlidePreviewJob(job) {
-  const doc = await prisma.document.findUnique({ where: { id: job.docId }, select: { id: true, filename: true, filePath: true, thumbnailPath: true } });
+  const doc = await prisma.document.findUnique({
+    where: { id: job.docId },
+    select: { id: true, filename: true, filePath: true, thumbnailPath: true },
+  });
   if (!doc?.filePath || !isSlideDeck(doc.filename)) return;
   const Key = slidePreviewKey(doc.id);
   if (!job.force) {
-    const exists = await s3.send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key })).then(() => true, () => false);
+    const exists = await s3
+      .send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key }))
+      .then(
+        () => true,
+        () => false,
+      );
     if (exists) {
       if (!doc.thumbnailPath) await queueThumbnail(doc.id);
       return;
@@ -1766,13 +2479,23 @@ async function processSlidePreviewJob(job) {
   }
   try {
     const end = startTimer("SLIDE PREVIEW", { docId: doc.id });
-    const deck = await s3.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: doc.filePath }));
+    const deck = await s3.send(
+      new GetObjectCommand({ Bucket: S3_BUCKET, Key: doc.filePath }),
+    );
     const pdf = await renderPptxToPdf(await streamToBuffer(deck.Body));
-    await s3.send(new PutObjectCommand({ Bucket: S3_BUCKET, Key, Body: pdf, ContentType: "application/pdf" }));
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: S3_BUCKET,
+        Key,
+        Body: pdf,
+        ContentType: "application/pdf",
+      }),
+    );
     end();
     console.log(`🖼️ Slide preview stored for ${doc.id} (${pdf.length} bytes)`);
   } catch (err) {
-    if (err instanceof SlideRenderUnavailable) console.warn(`⚠️ Slide previews are off on this worker: ${err.message}`);
+    if (err instanceof SlideRenderUnavailable)
+      console.warn(`⚠️ Slide previews are off on this worker: ${err.message}`);
     else console.error(`⚠️ Slide preview failed for ${doc.id}:`, err.message);
   }
   // E13.3: the card shows the first slide (or, unrendered, the deck's own preview).
@@ -1783,7 +2506,12 @@ async function processSlidePreviewJob(job) {
 // for stored files. Never retried: without one the card shows its icon.
 async function queueThumbnail(docId) {
   try {
-    await sqs.send(new SendMessageCommand({ QueueUrl: QUEUE_URL, MessageBody: JSON.stringify({ type: "thumbnail", docId }) }));
+    await sqs.send(
+      new SendMessageCommand({
+        QueueUrl: QUEUE_URL,
+        MessageBody: JSON.stringify({ type: "thumbnail", docId }),
+      }),
+    );
   } catch (err) {
     console.error(`⚠️ Couldn't queue the thumbnail for ${docId}:`, err.message);
   }
@@ -1791,15 +2519,22 @@ async function queueThumbnail(docId) {
 
 async function deleteThumbnail(docId) {
   try {
-    await s3.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: thumbnailKey(docId) }));
-    await prisma.document.updateMany({ where: { id: docId, thumbnailPath: { not: null } }, data: { thumbnailPath: null } });
+    await s3.send(
+      new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: thumbnailKey(docId) }),
+    );
+    await prisma.document.updateMany({
+      where: { id: docId, thumbnailPath: { not: null } },
+      data: { thumbnailPath: null },
+    });
   } catch (err) {
     console.error(`⚠️ Couldn't remove the thumbnail of ${docId}:`, err.message);
   }
 }
 
 async function readS3(Key) {
-  const object = await s3.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key }));
+  const object = await s3.send(
+    new GetObjectCommand({ Bucket: S3_BUCKET, Key }),
+  );
   return streamToBuffer(object.Body);
 }
 
@@ -1813,32 +2548,57 @@ async function processThumbnailJob(job) {
   const end = startTimer("THUMBNAIL", { docId: doc.id, kind });
   try {
     let jpeg = null;
-    if (kind === "image") jpeg = await imageThumbnail(await readS3(doc.filePath));
-    else if (kind === "pdf") jpeg = await pdfThumbnail(await readS3(doc.filePath));
+    if (kind === "image")
+      jpeg = await imageThumbnail(await readS3(doc.filePath));
+    else if (kind === "pdf")
+      jpeg = await pdfThumbnail(await readS3(doc.filePath));
     else if (kind === "slides") {
       const slides = await readS3(slidePreviewKey(doc.id)).catch(() => null);
       if (slides) {
         jpeg = await pdfThumbnail(slides).catch((err) => {
-          console.warn(`⚠️ Couldn't draw the first slide of ${doc.id}: ${err.message}`);
+          console.warn(
+            `⚠️ Couldn't draw the first slide of ${doc.id}: ${err.message}`,
+          );
           return null;
         });
       }
       if (!jpeg) jpeg = await embeddedPptxThumbnail(await readS3(doc.filePath));
     } else if (kind === "video") {
       // ffmpeg reads the one frame over HTTP (range requests): no download of the recording.
-      const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: S3_BUCKET, Key: doc.filePath }), { expiresIn: 900 });
+      const url = await getSignedUrl(
+        s3,
+        new GetObjectCommand({ Bucket: S3_BUCKET, Key: doc.filePath }),
+        { expiresIn: 900 },
+      );
       jpeg = await videoThumbnail(url);
     }
     if (!jpeg) {
-      console.log(`🖼️ No thumbnail for ${doc.id} (${doc.filename}): nothing to draw it from`);
+      console.log(
+        `🖼️ No thumbnail for ${doc.id} (${doc.filename}): nothing to draw it from`,
+      );
       return;
     }
     const Key = thumbnailKey(doc.id);
-    await s3.send(new PutObjectCommand({ Bucket: S3_BUCKET, Key, Body: jpeg, ContentType: "image/jpeg" }));
-    await prisma.document.update({ where: { id: doc.id }, data: { thumbnailPath: Key } });
-    console.log(`🖼️ Thumbnail stored for ${doc.id} (${kind}, ${jpeg.length} bytes)`);
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: S3_BUCKET,
+        Key,
+        Body: jpeg,
+        ContentType: "image/jpeg",
+      }),
+    );
+    await prisma.document.update({
+      where: { id: doc.id },
+      data: { thumbnailPath: Key },
+    });
+    console.log(
+      `🖼️ Thumbnail stored for ${doc.id} (${kind}, ${jpeg.length} bytes)`,
+    );
   } catch (err) {
-    if (err instanceof ThumbnailToolUnavailable) console.warn(`⚠️ Thumbnails for ${kind} files are off on this worker: ${err.message}`);
+    if (err instanceof ThumbnailToolUnavailable)
+      console.warn(
+        `⚠️ Thumbnails for ${kind} files are off on this worker: ${err.message}`,
+      );
     else console.error(`⚠️ Thumbnail failed for ${doc.id}:`, err.message);
   } finally {
     end();
@@ -1846,8 +2606,8 @@ async function processThumbnailJob(job) {
 }
 
 async function processJob(job) {
-  if (job.type === "chunk")    return processChunkJob(job);
-  if (job.type === "embed")    return processEmbeddingJob(job);
+  if (job.type === "chunk") return processChunkJob(job);
+  if (job.type === "embed") return processEmbeddingJob(job);
   if (job.type === "summarize") return processSummarizationJob(job);
   if (job.type === "repair") return processRepairJob(job);
   if (job.type === "slide_preview") return processSlidePreviewJob(job);
@@ -1855,9 +2615,17 @@ async function processJob(job) {
   if (job.type === "transcribe") return mediaJobs.processTranscribeJob(job);
   if (job.type === "segment") return mediaJobs.processSegmentJob(job);
   if (job.type === "cluster") {
-    const result = await processClusterJobWorker(job.docId, job.projectId, job.recluster ?? false);
-    await emitDocumentEvent({id:job.docId}, "match", job.userId);
-    try { await processKnowledgeContext(job.docId); } catch (error) { console.error("Knowledge context job failed", error); }
+    const result = await processClusterJobWorker(
+      job.docId,
+      job.projectId,
+      job.recluster ?? false,
+    );
+    await emitDocumentEvent({ id: job.docId }, "match", job.userId);
+    try {
+      await processKnowledgeContext(job.docId);
+    } catch (error) {
+      console.error("Knowledge context job failed", error);
+    }
     return result;
   }
   if (job.type === "sharepoint_sync") return processSharePointSyncJob(job);
@@ -1868,12 +2636,14 @@ async function processJob(job) {
   throw new Error("Unknown job type: " + job.type);
 }
 
-
 async function mainLoop() {
   console.log("Worker started. Waiting for jobs...");
   // E11.6: temp folders of a worker killed mid-download (pm2 restart, OOM, reboot).
   const stale = await removeStaleTempDirs();
-  if (stale.length) console.log(`🧹 Removed ${stale.length} temp folder(s) left by an earlier worker: ${stale.join(", ")}`);
+  if (stale.length)
+    console.log(
+      `🧹 Removed ${stale.length} temp folder(s) left by an earlier worker: ${stale.join(", ")}`,
+    );
 
   while (true) {
     let res;
@@ -1884,7 +2654,7 @@ async function mainLoop() {
           MaxNumberOfMessages: 1,
           WaitTimeSeconds: 20,
           VisibilityTimeout: 600,
-        })
+        }),
       );
     } catch (err) {
       console.error("SQS receive failed; retrying after 5 seconds:", err);
@@ -1907,38 +2677,81 @@ async function mainLoop() {
       // Long jobs (a 3-hour recording's transcription) outlast the 10-minute
       // visibility timeout: keep the message hidden while the job runs, so
       // no other worker picks it up again.
-      const heartbeat = setInterval(() => {
-        sqs.send(new ChangeMessageVisibilityCommand({ QueueUrl: QUEUE_URL, ReceiptHandle: msg.ReceiptHandle, VisibilityTimeout: 600 }))
-          .catch((err) => console.error("Couldn't extend the job's visibility:", err.message));
-      }, 4 * 60 * 1000);
+      const heartbeat = setInterval(
+        () => {
+          sqs
+            .send(
+              new ChangeMessageVisibilityCommand({
+                QueueUrl: QUEUE_URL,
+                ReceiptHandle: msg.ReceiptHandle,
+                VisibilityTimeout: 600,
+              }),
+            )
+            .catch((err) =>
+              console.error(
+                "Couldn't extend the job's visibility:",
+                err.message,
+              ),
+            );
+        },
+        4 * 60 * 1000,
+      );
       try {
         await processJob(body);
       } catch (err) {
         // The queue has no dead-letter queue: a job for a document that no
         // longer exists (purged, or removed mid-processing) would be retried
         // until the message expires. Drop it instead.
-        if (body.docId && !(await prisma.document.findUnique({ where: { id: body.docId }, select: { id: true } }).catch(() => ({ id: body.docId })))) {
-          console.warn(`Dropping ${body.type} job: document ${body.docId} no longer exists`);
-          await sqs.send(new DeleteMessageCommand({ QueueUrl: QUEUE_URL, ReceiptHandle: msg.ReceiptHandle })).catch(() => {});
+        if (
+          body.docId &&
+          !(await prisma.document
+            .findUnique({ where: { id: body.docId }, select: { id: true } })
+            .catch(() => ({ id: body.docId })))
+        ) {
+          console.warn(
+            `Dropping ${body.type} job: document ${body.docId} no longer exists`,
+          );
+          await sqs
+            .send(
+              new DeleteMessageCommand({
+                QueueUrl: QUEUE_URL,
+                ReceiptHandle: msg.ReceiptHandle,
+              }),
+            )
+            .catch(() => {});
           continue;
         }
         console.error("Worker job failed (SQS will retry):", err);
         // Only mark an in-flight document as failed. Never regress a ready,
         // completed, or otherwise advanced document due to a late retry.
-        if (["embed", "summarize", "repair"].includes(body.type) && body.docId) {
+        if (
+          ["embed", "summarize", "repair"].includes(body.type) &&
+          body.docId
+        ) {
           try {
             // A repair runs whichever stage was missing, so any in-flight status can be its own.
-            const allowedStatuses = body.type === "embed"
-              ? ["chunked", "embedding"]
-              : body.type === "summarize"
-                ? ["embedded", "summarizing"]
-                : ["queued", "chunked", "embedding", "embedded", "summarizing", "clustering"];
+            const allowedStatuses =
+              body.type === "embed"
+                ? ["chunked", "embedding"]
+                : body.type === "summarize"
+                  ? ["embedded", "summarizing"]
+                  : [
+                      "queued",
+                      "chunked",
+                      "embedding",
+                      "embedded",
+                      "summarizing",
+                      "clustering",
+                    ];
             await prisma.document.updateMany({
               where: { id: body.docId, status: { in: allowedStatuses } },
               data: { status: "error" },
             });
           } catch (statusError) {
-            console.error("Failed to persist worker error status:", statusError);
+            console.error(
+              "Failed to persist worker error status:",
+              statusError,
+            );
           }
         }
         continue;
@@ -1952,7 +2765,7 @@ async function mainLoop() {
         new DeleteMessageCommand({
           QueueUrl: QUEUE_URL,
           ReceiptHandle: msg.ReceiptHandle,
-        })
+        }),
       );
     } catch (err) {
       console.error("SQS message parse/acknowledgment error:", err);
@@ -1964,7 +2777,12 @@ async function mainLoop() {
 // app wakes the scheduler through the queue ("scheduler_wake").
 const scheduler = startScheduler(prisma, {
   enqueue: (body) =>
-    sqs.send(new SendMessageCommand({ QueueUrl: QUEUE_URL, MessageBody: JSON.stringify(body) })),
+    sqs.send(
+      new SendMessageCommand({
+        QueueUrl: QUEUE_URL,
+        MessageBody: JSON.stringify(body),
+      }),
+    ),
 });
 
 mainLoop();
