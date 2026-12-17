@@ -10,7 +10,7 @@ import { motion } from 'framer-motion';
 import AuditEventList from '@/components/governance/AuditEventList';
 import {
   Building2, Users, Key, Eye, EyeOff, Loader2,
-  CheckCircle2, ArrowLeft, Mail, Shield, Layers,
+  CheckCircle2, Mail, Shield, Layers,
   Plus, ChevronDown, ChevronUp, UserPlus, Trash2, ExternalLink,
   ScrollText, Pencil, Check, X as XIcon, Plug, Unplug, Clock, Home,
 } from 'lucide-react';
@@ -547,15 +547,6 @@ export default function OrgSettingsPage() {
   return (
     <Layout orgId={orgId}>
       <div className="max-w-6xl mx-auto py-8 px-4">
-        {/* Back link */}
-        <button
-          onClick={() => router.push('/welcome-back')}
-          className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 mb-6"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to organizations
-        </button>
-
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="h-10 w-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
