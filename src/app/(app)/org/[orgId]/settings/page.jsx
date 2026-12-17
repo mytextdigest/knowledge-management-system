@@ -135,18 +135,35 @@ export default function OrgSettingsPage() {
         setDepartmentsError(departmentsResult.data?.error || 'Failed to load departments.');
       }
 
-      const validTabs = settingsData.role === 'super_admin'
-        ? ['general', 'members', 'departments', 'apikey', 'integrations', 'jobs', 'audit', 'governance', 'landing']
-        : ['members', 'departments', 'governance', ...(settingsData.role === 'dept_admin' ? ['landing'] : [])];
-      // ?tab=branding (older links) opens the Organization tab, which holds branding.
-      const wantedTab = requestedTab === 'branding' ? 'general' : requestedTab;
-      setActiveTab(
-        validTabs.includes(wantedTab)
-          ? wantedTab
-          : (settingsData.role === 'super_admin' ? 'general' : 'members')
-      );
     }).finally(() => setLoading(false));
-  }, [orgId, requestedTab, router]);
+  }, [orgId, router]);
+
+  // The section comes from ?tab= (so reload, links and the Back button keep
+  // it). Changing the section doesn't reload the page's data.
+  useEffect(() => {
+    if (!org?.role) return;
+    setActiveTab(sectionFor(org.role, requestedTab));
+  }, [org?.role, requestedTab]);
+
+  // Back/Forward between sections (also covered by useSearchParams in
+  // recent Next.js; this keeps it working either way).
+  useEffect(() => {
+    if (!org?.role) return undefined;
+    const onPop = () => setActiveTab(sectionFor(org.role, new URLSearchParams(window.location.search).get('tab')));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [org?.role]);
+
+  // Section click: put it in the address bar (a history entry, so Back
+  // returns to the previous section) and start the new section at the top.
+  function selectTab(id) {
+    if (id === activeTab) return;
+    setActiveTab(id);
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', id);
+    window.history.pushState(null, '', `${window.location.pathname}?${params}`);
+    window.scrollTo({ top: 0 });
+  }
 
   const canManageDepartments = org?.role === 'super_admin' || org?.role === 'dept_admin';
   const canDeleteDepartments = org?.role === 'super_admin';
@@ -565,7 +582,7 @@ export default function OrgSettingsPage() {
           <select
             id="settings-section"
             value={activeTab}
-            onChange={(e) => setActiveTab(e.target.value)}
+            onChange={(e) => selectTab(e.target.value)}
             className="mb-6 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 lg:hidden"
           >
             {tabGroups.map((g) => (
@@ -575,7 +592,11 @@ export default function OrgSettingsPage() {
             ))}
           </select>
 
-          <nav aria-label="Settings sections" className="hidden w-56 shrink-0 lg:sticky lg:top-6 lg:block">
+          {/* Stays in view while the page scrolls; scrolls on its own only
+              when taller than the window (high zoom, short screens). The
+              small top padding lines its first label up with the content's
+              first heading. */}
+          <nav aria-label="Settings sections" className="hidden w-56 shrink-0 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pt-1 lg:pb-2 [scrollbar-width:thin]">
             {tabGroups.map((g, gi) => (
               <div key={g.name} className={gi ? 'mt-5' : ''}>
                 <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{g.name}</p>
@@ -584,7 +605,7 @@ export default function OrgSettingsPage() {
                     <li key={id}>
                       <button
                         type="button"
-                        onClick={() => setActiveTab(id)}
+                        onClick={() => selectTab(id)}
                         aria-current={activeTab === id ? 'page' : undefined}
                         className={cn(
                           'flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors',
@@ -1378,6 +1399,16 @@ export default function OrgSettingsPage() {
       </div>
     </Layout>
   );
+}
+
+// Which sections a role can open, and the one ?tab= asks for (or the first).
+function sectionFor(role, requested) {
+  const valid = role === 'super_admin'
+    ? ['general', 'members', 'departments', 'apikey', 'integrations', 'jobs', 'audit', 'governance', 'landing']
+    : ['members', 'departments', 'governance', ...(role === 'dept_admin' ? ['landing'] : [])];
+  // ?tab=branding (older links) opens the Organization section, which holds branding.
+  const wanted = requested === 'branding' ? 'general' : requested;
+  return valid.includes(wanted) ? wanted : (role === 'super_admin' ? 'general' : 'members');
 }
 
 function describeSecurityEvent(entry) {
