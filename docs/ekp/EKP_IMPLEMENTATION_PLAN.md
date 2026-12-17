@@ -222,8 +222,9 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 
 ### Workstream F: Personalization & Experience (owner TBD)
 
-**E1: Landing page customizable to reflect NYPA/Canals organization and context** 🟡
+**E1: Landing page customizable to reflect NYPA/Canals organization and context** ✅
 - **Done when:** admins configure the landing page (welcome text, featured content, quick links, widgets) without code. Pairs with A7 branding (logo, colours).
+- **Status (17 Dec 2026):** done in F1-M2 (#51). Every user opens **Home** (shown in the app as Home / Org Settings → Home page): title, Markdown welcome, up to 12 featured documents, topics, terms or links (each member sees only what they can open), quick links, announcements and widgets, with preview as any member. Branding (A7) in Org Settings → Organization: logo, primary, accent and text colours with WCAG AA checks, a Default mode to revert, colours detected from the logo, and AI-suggested schemes on the org's own OpenAI key. E1.5 department variants deferred. Testers run E1-01 to E1-16 in TC-5. See `phase3/WS_F1_EXPLAINABILITY_LANDING.md`.
 
 **E5: Role-based discovery, personalized homepages, topic hubs, saved searches, watchlists** 🟡
 - **Done when:** users can save searches, follow topics or documents (watchlist) and get notified of changes, and have a personal home showing their watchlist, recommendations and recent items. Topic hubs exist per term/topic.
@@ -326,7 +327,7 @@ The single status board. **Update it in the same PR that completes a requirement
 
 | # | Requirement (short) | WS | Owner | Phase | Status |
 |---|---|---|---|---|---|
-| E1 | Customizable landing page | F | TBD | TBD | 🟡 |
+| E1 | Customizable landing page | F | Johurul | 3 | ✅ Home landing page, admin-configured content and widgets, permission-filtered featured items, branding (A7) in F1-M2 (#51); E1.5 variants deferred |
 | E2 | Unified search across SharePoint/Content Server/ServiceNow, permission-aware | A | Johurul | 1 | 🟡 SharePoint + ServiceNow ✅; Content Server after award (`A-18`) |
 | E3 | Hybrid + ontology search | C | Sandeep | 2 | 🟡 C-M4 weight validation/reset wiring tested; live ranking and nDCG pending |
 | E4 | Taxonomy facets | C | Sandeep | 2 | 🟡 C-M4 full corpus and pre-retrieval filters implemented; authenticated parity pending |

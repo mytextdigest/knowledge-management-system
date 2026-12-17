@@ -8,7 +8,7 @@
 | **Foundations used** | F1 document access, F2 audit, F4 notifications (none new), F5 org settings, F7 search service |
 | **Window** | Thu 3 Dec (after the carry-over) – Mon 14 Dec 2026, integration to Sat 19 Dec |
 | **Branch** | `feature/ekp-ws-f1`, one PR per milestone (see [PHASE3_OVERVIEW.md](PHASE3_OVERVIEW.md) §6) |
-| **Status** | Planned 2026-12-01 · F1-M1 merged to `dev` (PR #48, 2026-12-09) · F1-M2 built 2026-12-15, PR not opened yet |
+| **Status** | Planned 2026-12-01 · F1-M1 merged to `dev` (PR #48, 2026-12-09) · F1-M2 merged to `dev` (PR #51, 2026-12-17) |
 
 **Source documents:** [KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md](../KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md) (§4.1 E1, §4.3 E10) · [EKP_IMPLEMENTATION_PLAN.md](../EKP_IMPLEMENTATION_PLAN.md) (Workstream F) · NYPA Q&A #70, #130, #153 (portal look and feel), #110 (NYPA and Canals content together), #195 (human review, trust in AI output)
 
@@ -144,14 +144,14 @@
 | `F1-5` | M1 · Feedback reasons; buttons on every answer | `DONE` | — | #48 | 2026-12-09 | 2026-12-09 |
 | `F1-6` | M1 · Test cases (E10) added to the workbook | `DONE` | `F1-3` | #48 | 2026-12-09 | 2026-12-09 |
 | `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `DONE` (merged Wed 9 Dec, a day after the due date) | `F1-2`–`F1-6` | #48 | 2026-12-09 | 2026-12-09 |
-| `F1-7` | M2 · Landing page route and widgets | `DONE` | `F1-M1` | | 2026-12-15 | 2026-12-15 |
-| `F1-8` | M2 · Landing page editor + preview as member | `DONE` | `F1-7` | | 2026-12-15 | 2026-12-15 |
-| `F1-9` | M2 · Branding: logo, colours, contrast check | `DONE` | — | | 2026-12-15 | 2026-12-15 |
-| `F1-10` | M2 · Permission filtering of featured items | `DONE` | `F1-7` | | 2026-12-15 | 2026-12-15 |
+| `F1-7` | M2 · Landing page route and widgets | `DONE` | `F1-M1` | #51 | 2026-12-15 | 2026-12-15 |
+| `F1-8` | M2 · Landing page editor + preview as member | `DONE` | `F1-7` | #51 | 2026-12-15 | 2026-12-15 |
+| `F1-9` | M2 · Branding: logo, colours, contrast check | `DONE` | — | #51 | 2026-12-15 | 2026-12-17 |
+| `F1-10` | M2 · Permission filtering of featured items | `DONE` | `F1-7` | #51 | 2026-12-15 | 2026-12-15 |
 | `F1-11` | M2 · (stretch) Department variants (E1.5) | `DEFERRED` (not started; the must-haves weren't done by Fri 11 Dec, FQ-3 default is one landing page) | `F1-8` | | | |
-| `F1-12` | M2 · Test cases (E1) added to the workbook | `DONE` | `F1-8` | | 2026-12-15 | 2026-12-15 |
-| `F1-M2` | **Milestone PR + demo: NYPA's front door** (Mon 14 Dec) | `IN PROGRESS` (built Tue 15 Dec, a day after the due date; PR not opened yet) | `F1-7`–`F1-10`, `F1-12` | | 2026-12-15 | |
-| `F1-13` | Update RTM for E1 and E10; join `P3-INT` | `TODO` | `F1-M2` | | | |
+| `F1-12` | M2 · Test cases (E1) added to the workbook | `DONE` | `F1-8` | #51 | 2026-12-15 | 2026-12-17 |
+| `F1-M2` | **Milestone PR + demo: NYPA's front door** (Mon 14 Dec) | `DONE` (merged Thu 17 Dec, three days after the due date; demo on dev not given yet) | `F1-7`–`F1-10`, `F1-12` | #51 | 2026-12-15 | 2026-12-17 |
+| `F1-13` | Update RTM for E1 and E10; join `P3-INT` | `IN PROGRESS` (RTM E1 and E10 updated 2026-12-17; `P3-INT` not joined yet) | `F1-M2` | | 2026-12-17 | |
 
 ## 7. Implementation notes
 
@@ -197,4 +197,6 @@ Add a dated note when a task changes the design.
 **2026-12-17 · Manual mode detects colours from the logo, without AI.** Uploading a logo in *Manual* (or clicking *Detect colours* for the saved one) measures the logo's main colours in the browser and builds a scheme with `schemeFromPalette` (`colors.mjs`): primary = the most common clearly coloured shade; accent = the next colour at least 30° of hue away (or a lighter shade of primary); text = primary's hue darkened to near black. It goes through the same `normalizeScheme` WCAG checks as the AI schemes and is only applied when the admin clicks *Use these colours* and saves. For the saved logo the browser reads it from `GET …/branding/logo?inline=1` (same origin), since a canvas can't read the S3 signed URL. Test case E1-16.
 
 **2026-12-17 · Org Settings uses a grouped side menu.** With nine sections the tab bar wrapped at 100% and broke at 125% zoom. Org Settings now has a side menu in four groups: *Organization* (Organization, Landing page), *People* (Members, Departments), *Connections* (API key, Integrations), *Administration* (Governance, Scheduled jobs, Audit log). Labels never wrap; on narrow screens it becomes a dropdown. The selected item uses the brand colour. Groups with nothing a role can see are hidden. Section ids (`?tab=…`) are unchanged.
+
+**2026-12-17 · Merged, and "Landing page" is called "Home page" in the app.** F1-M2 merged as PR #51 (merge `02de076`) after the Vercel preview builds passed. In the app the sidebar says **Home** and the settings section is now **Home page** (was "Landing page"), so users see one name for one page. Requirements and these docs keep "landing page", the RFP's word for E1. The section id stays `?tab=landing`. Test cases say *Org Settings → Home page*.
 

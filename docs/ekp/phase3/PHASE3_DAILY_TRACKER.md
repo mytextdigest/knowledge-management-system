@@ -186,7 +186,7 @@ Due today: **F1-M1**
 
 **Johurul**
 - [x] Merge F1-M1 (E10) after review; demo on dev *(merged Wed 9 Dec, #48, EC2 worker updated; demo on dev not given yet)*
-- [x] F1-7 · Start E1: landing page route and widgets *(done Tue 15 Dec; F1-M2 PR not opened yet)*
+- [x] F1-7 · Start E1: landing page route and widgets *(done Tue 15 Dec; F1-M2 merged Thu 17 Dec, #51)*
 - [ ] Daily bug triage
 
 **Sandeep**

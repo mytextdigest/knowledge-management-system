@@ -547,7 +547,7 @@ export default function OrgSettingsPage() {
     // Organization: the name and the branding (logo, colours) together.
     ...(isSuper ? [{ id: 'general', label: 'Organization', icon: Building2, group: 'Organization' }] : []),
     // EKP E1 (F1-M2): dept admin sees the landing page settings read-only.
-    ...(isAdmin ? [{ id: 'landing', label: 'Landing page', icon: Home, group: 'Organization' }] : []),
+    ...(isAdmin ? [{ id: 'landing', label: 'Home page', icon: Home, group: 'Organization' }] : []),
     { id: 'members', label: 'Members', icon: Users, group: 'People' },
     { id: 'departments', label: 'Departments', icon: Layers, group: 'People' },
     ...(isSuper ? [{ id: 'apikey', label: 'API key', icon: Key, group: 'Connections' }] : []),

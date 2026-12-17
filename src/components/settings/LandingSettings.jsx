@@ -1,6 +1,6 @@
 "use client";
 
-// EKP E1.2 (F1-M2): Org Settings → Landing page. Super admin edits; dept
+// EKP E1.2 (F1-M2): Org Settings → Home page (E1's "landing page"). Super admin edits; dept
 // admin reads. Saved to the F5 setting `landing.config` (audited).
 
 import { useEffect, useMemo, useState } from "react";
@@ -140,9 +140,9 @@ export default function LandingSettings({ orgId }) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold">Landing page</h2>
+        <h2 className="text-lg font-semibold">Home page</h2>
         <p className="text-sm text-gray-500">
-          The Home page every member opens first. Featured items each member can&apos;t open are left out for them.
+          What every member sees when they open Home. Featured items a member can&apos;t open are left out for them.
           {!editable && " Only a super admin can change it."}
         </p>
       </div>
@@ -306,7 +306,7 @@ export default function LandingSettings({ orgId }) {
       )}
 
       {preview && (
-        <div className="fixed inset-0 z-50 overflow-auto bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Landing page preview">
+        <div className="fixed inset-0 z-50 overflow-auto bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Home page preview">
           <div className="mx-auto max-w-6xl rounded-2xl bg-gray-50 p-4 shadow-xl dark:bg-gray-950">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-sm font-medium">Preview as {preview.who}{dirty ? " (unsaved changes)" : ""}</p>

@@ -1,7 +1,7 @@
 "use client";
 
 // EKP E1 (F1-M2): the landing page body. Used by the Home page (live data)
-// and by Org Settings → Landing page (preview as a member). `data` is what
+// and by Org Settings → Home page (preview as a member). `data` is what
 // GET/POST /api/org/[orgId]/landing returns: already filtered for the viewer.
 
 import { useEffect, useState } from "react";
