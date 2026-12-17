@@ -51,7 +51,7 @@ export async function POST(req, { params }) {
   await s3Client.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: bytes, ContentType: type, CacheControl: "private, max-age=300" }));
   const current = await getSetting(auth.orgId, "branding", { fresh: true });
   const version = Date.now().toString(36);
-  await setSetting({ orgId: auth.orgId, key: "branding", value: { ...current, logoKey: key, logoVersion: version }, actorUserId: auth.user.id });
+  await setSetting({ orgId: auth.orgId, key: "branding", value: { ...current, mode: "custom", logoKey: key, logoVersion: version }, actorUserId: auth.user.id });
   return NextResponse.json({ logoUrl: `/api/org/${auth.orgId}/branding/logo?v=${version}`, type: LOGO_TYPES[type] });
 }
 

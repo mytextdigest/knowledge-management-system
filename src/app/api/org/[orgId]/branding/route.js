@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
 import { getSetting, setSetting } from "@/lib/settings";
-import { checkBrandColor, isHex } from "@/lib/branding/colors.mjs";
+import { brandingMode, checkBrandColor, checkTextColor, isHex } from "@/lib/branding/colors.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +15,23 @@ async function authorize(params) {
   return { orgId, user, role };
 }
 
+// mode "default" shows the KMS look: logoUrl is null, but the saved custom
+// values (savedLogoUrl, primary, accent, text) are returned for the editor.
 function publicBranding(orgId, b) {
+  const mode = brandingMode(b);
+  const savedLogoUrl = b.logoKey ? `/api/org/${orgId}/branding/logo?v=${encodeURIComponent(b.logoVersion || "1")}` : null;
   return {
-    primary: b.primary,
-    accent: b.accent,
-    logoUrl: b.logoKey ? `/api/org/${orgId}/branding/logo?v=${encodeURIComponent(b.logoVersion || "1")}` : null,
-    checks: { primary: b.primary ? checkBrandColor(b.primary) : null, accent: b.accent ? checkBrandColor(b.accent) : null },
+    mode,
+    primary: b.primary ?? null,
+    accent: b.accent ?? null,
+    text: b.text ?? null,
+    savedLogoUrl,
+    logoUrl: mode === "custom" ? savedLogoUrl : null,
+    checks: {
+      primary: b.primary ? checkBrandColor(b.primary) : null,
+      accent: b.accent ? checkBrandColor(b.accent) : null,
+      text: b.text ? checkTextColor(b.text) : null,
+    },
   };
 }
 
@@ -32,7 +43,9 @@ export async function GET(req, { params }) {
   return NextResponse.json({ ...publicBranding(auth.orgId, b), editable: isSuperAdmin(auth.role) });
 }
 
-// PATCH { primary, accent }: hex (#rrggbb) or null for the default (super admin).
+// PATCH { mode?, primary?, accent?, text? }: mode "default" | "custom";
+// colours as #rrggbb or null for the built-in value (super admin). Saving a
+// colour without a mode switches to custom.
 // A colour that fails WCAG AA is still saved; the response carries the
 // warning and a suggested shade, which the settings tab shows.
 export async function PATCH(req, { params }) {
@@ -42,12 +55,21 @@ export async function PATCH(req, { params }) {
   let body;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const current = await getSetting(auth.orgId, "branding", { fresh: true });
-  const next = { ...current };
-  for (const key of ["primary", "accent"]) {
+  const next = { ...current, mode: brandingMode(current) };
+  const names = { primary: "Primary", accent: "Accent", text: "Text" };
+  let colourChanged = false;
+  for (const key of ["primary", "accent", "text"]) {
     if (!Object.hasOwn(body || {}, key)) continue;
     const value = body[key];
-    if (value !== null && !isHex(value)) return NextResponse.json({ error: `${key === "primary" ? "Primary" : "Accent"} colour must look like #1d4ed8` }, { status: 422 });
+    if (value !== null && !isHex(value)) return NextResponse.json({ error: `${names[key]} colour must look like #1d4ed8` }, { status: 422 });
     next[key] = value ? value.toLowerCase() : null;
+    colourChanged = true;
+  }
+  if (Object.hasOwn(body || {}, "mode")) {
+    if (!["default", "custom"].includes(body.mode)) return NextResponse.json({ error: "mode must be default or custom" }, { status: 422 });
+    next.mode = body.mode;
+  } else if (colourChanged) {
+    next.mode = "custom";
   }
   const saved = await setSetting({ orgId: auth.orgId, key: "branding", value: next, actorUserId: auth.user.id });
   return NextResponse.json({ ...publicBranding(auth.orgId, saved), editable: true });

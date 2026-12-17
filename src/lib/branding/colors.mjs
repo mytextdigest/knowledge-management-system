@@ -1,9 +1,16 @@
 // EKP E1.3 / RFP A7 (F1-M2): org branding colours. Pure, so the settings
 // registry, the org layout (server) and the tests share one copy.
 
+// mode "default": the built-in KMS look (blue, KMS logo, standard text).
+// mode "custom": the saved logo and colours below. Switching to default keeps
+// them, so an admin can switch back.
+export const BRANDING_MODES = Object.freeze(["default", "custom"]);
+
 export const DEFAULT_BRANDING = Object.freeze({
+  mode: "default",
   primary: null, // null = the built-in blue
   accent: null,
+  text: null, // headings and body text in light mode; null = built-in
   logoKey: null,
   logoVersion: null,
 });
@@ -14,12 +21,21 @@ export const LOGO_TYPES = Object.freeze({ "image/png": "png", "image/jpeg": "jpg
 const HEX = /^#[0-9a-f]{6}$/i;
 export const isHex = (x) => typeof x === "string" && HEX.test(x);
 
+const optHex = (x) => x === undefined || x === null || isHex(x);
+
 export function validBranding(x) {
   return x !== null && typeof x === "object" && !Array.isArray(x)
-    && (x.primary === null || isHex(x.primary))
-    && (x.accent === null || isHex(x.accent))
-    && (x.logoKey === null || (typeof x.logoKey === "string" && x.logoKey.startsWith("branding/")))
-    && (x.logoVersion === null || (typeof x.logoVersion === "string" && x.logoVersion.length <= 40));
+    && (x.mode === undefined || BRANDING_MODES.includes(x.mode))
+    && optHex(x.primary) && optHex(x.accent) && optHex(x.text)
+    && (x.logoKey === undefined || x.logoKey === null || (typeof x.logoKey === "string" && x.logoKey.startsWith("branding/")))
+    && (x.logoVersion === undefined || x.logoVersion === null || (typeof x.logoVersion === "string" && x.logoVersion.length <= 40));
+}
+
+// Values saved before modes existed have no mode: custom if anything was set.
+export function brandingMode(b) {
+  if (!b) return "default";
+  if (b.mode) return b.mode;
+  return b.primary || b.accent || b.text || b.logoKey ? "custom" : "default";
 }
 
 function toRgb(hex) {
@@ -49,16 +65,17 @@ export function contrastRatio(a, b) {
 }
 
 export const AA_NORMAL_TEXT = 4.5;
+export const AA_NON_TEXT = 3; // WCAG 1.4.11: stripes, badges, icons
 const WHITE = "#ffffff";
 const DARK = "#0a0f1c"; // globals.css .dark --background
 
 // The closest shade (darkening, then lightening) that passes AA against `against`.
-function closestPassing(hex, against) {
+function closestPassing(hex, against, min = AA_NORMAL_TEXT) {
   for (let i = 1; i <= 20; i += 1) {
     const darker = mix(hex, "#000000", i * 0.05);
-    if (contrastRatio(darker, against) >= AA_NORMAL_TEXT) return darker;
+    if (contrastRatio(darker, against) >= min) return darker;
     const lighter = mix(hex, "#ffffff", i * 0.05);
-    if (contrastRatio(lighter, against) >= AA_NORMAL_TEXT) return lighter;
+    if (contrastRatio(lighter, against) >= min) return lighter;
   }
   return against === WHITE ? "#000000" : "#ffffff";
 }
@@ -83,6 +100,45 @@ export function checkBrandColor(hex) {
   };
 }
 
+/** Text colour on the white page (light mode): needs 4.5:1. */
+export function checkTextColor(hex) {
+  if (!isHex(hex)) return { ok: false, checks: [], suggestion: null };
+  const ratio = Math.round(contrastRatio(hex, WHITE) * 100) / 100;
+  const pass = ratio >= AA_NORMAL_TEXT;
+  return {
+    ok: pass,
+    checks: [{ id: "on-white", label: "This text on the white page", ratio, pass }],
+    suggestion: pass ? null : closestPassing(hex, WHITE),
+  };
+}
+
+/**
+ * Cleans one suggested scheme: valid hex only, and a primary or text colour
+ * that fails WCAG AA is replaced by its closest passing shade (listed in
+ * `adjusted`). Returns null when the scheme is unusable.
+ */
+export function normalizeScheme(s) {
+  if (!s || typeof s !== "object") return null;
+  const hex = (v) => (isHex(v) ? v.toLowerCase() : null);
+  let primary = hex(s.primary);
+  let text = hex(s.text);
+  let accent = hex(s.accent);
+  if (!primary || !text || !accent) return null;
+  const adjusted = [];
+  // The accent is a stripe or badge on the white page: it must be visible.
+  if (contrastRatio(accent, WHITE) < AA_NON_TEXT) {
+    const to = closestPassing(accent, WHITE, AA_NON_TEXT);
+    adjusted.push({ field: "accent", from: accent, to });
+    accent = to;
+  }
+  const p = checkBrandColor(primary);
+  if (p.suggestion) { adjusted.push({ field: "primary", from: primary, to: p.suggestion }); primary = p.suggestion; }
+  const t = checkTextColor(text);
+  if (t.suggestion) { adjusted.push({ field: "text", from: text, to: t.suggestion }); text = t.suggestion; }
+  const clip = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  return { name: clip(s.name, 40) || "Suggested scheme", description: clip(s.description, 200), primary, accent, text, adjusted };
+}
+
 // A 50–900 palette around the chosen colour (it becomes 600, the shade buttons use).
 export function brandPalette(hex) {
   return {
@@ -101,7 +157,7 @@ export function brandPalette(hex) {
 
 // CSS for the org layout. Only hex values validated above reach this string.
 export function brandingCss(branding) {
-  if (!branding || !validBranding(branding)) return "";
+  if (!branding || !validBranding(branding) || brandingMode(branding) === "default") return "";
   const lines = [];
   if (branding.primary) {
     const p = brandPalette(branding.primary);
@@ -109,10 +165,15 @@ export function brandingCss(branding) {
     lines.push(`--primary:${p[600]};`);
   }
   if (branding.accent) lines.push(`--brand-accent:${branding.accent.toLowerCase()};`);
-  if (!lines.length) return "";
+  const text = branding.text ? branding.text.toLowerCase() : null;
+  if (!lines.length && !text) return "";
   const body = lines.join("");
   // The same palette in dark mode: globals.css sets --primary there too.
-  return `:root{${body}}.dark{${body}}`;
+  let css = body ? `:root{${body}}.dark{${body}}` : "";
+  // Text colour in light mode only (dark mode keeps light text): the page
+  // text and the headings of the main content area (not the sidebar).
+  if (text) css += `html:not(.dark){--foreground:${text};--brand-text:${text};}html:not(.dark) main h1,html:not(.dark) main h2,html:not(.dark) main h3,html:not(.dark) main h4{color:${text};}`;
+  return css;
 }
 
 // The first bytes of a PNG or JPEG. SVG and anything else is refused.

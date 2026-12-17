@@ -6,7 +6,7 @@ import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
 import { getOrgSubscription, isSubscriptionActive } from "@/lib/subscription";
 import { getOrgOpenAIKey } from "@/utils/key_helper";
 import { getSetting } from "@/lib/settings";
-import { brandingCss } from "@/lib/branding/colors.mjs";
+import { brandingCss, brandingMode } from "@/lib/branding/colors.mjs";
 
 // One read per request, shared by generateMetadata and the layout.
 const loadBranding = cache(async (orgId) => {
@@ -21,7 +21,7 @@ const loadBranding = cache(async (orgId) => {
 export async function generateMetadata({ params }) {
   const { orgId } = await params;
   const branding = await loadBranding(orgId);
-  if (!branding?.logoKey) return {};
+  if (!branding?.logoKey || brandingMode(branding) !== "custom") return {};
   return { icons: { icon: `/api/org/${orgId}/branding/logo?v=${encodeURIComponent(branding.logoVersion || "1")}` } };
 }
 
