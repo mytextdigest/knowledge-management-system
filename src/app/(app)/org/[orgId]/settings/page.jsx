@@ -562,8 +562,10 @@ export default function OrgSettingsPage() {
     .filter((g) => g.items.length);
 
   return (
-    <Layout orgId={orgId}>
-      <div className="max-w-6xl mx-auto py-8 px-4">
+    // Left-anchored (fullBleed: no centred max-width frame): the settings menu
+    // sits right after the app sidebar and spare space only appears on the right.
+    <Layout orgId={orgId} fullBleed>
+      <div className="px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="h-10 w-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
@@ -624,7 +626,8 @@ export default function OrgSettingsPage() {
             ))}
           </nav>
 
-          <div className="min-w-0 flex-1">
+          {/* Forms keep a readable width; tables and lists use the full width. */}
+          <div className={cn('min-w-0 flex-1', !WIDE_SECTIONS.includes(activeTab) && 'max-w-4xl')}>
 
         {activeTab === 'governance' && <GovernanceSettings orgId={orgId} canEdit={org?.role === 'super_admin'} />}
         {activeTab === 'landing' && <LandingSettings orgId={orgId} />}
@@ -1400,6 +1403,9 @@ export default function OrgSettingsPage() {
     </Layout>
   );
 }
+
+// Sections that are tables or lists and use the full page width.
+const WIDE_SECTIONS = ['members', 'departments', 'integrations', 'jobs', 'audit'];
 
 // Which sections a role can open, and the one ?tab= asks for (or the first).
 function sectionFor(role, requested) {
