@@ -331,7 +331,7 @@ The single status board. **Update it in the same PR that completes a requirement
 | E2 | Unified search across SharePoint/Content Server/ServiceNow, permission-aware | A | Johurul | 1 | 🟡 SharePoint + ServiceNow ✅; Content Server after award (`A-18`) |
 | E3 | Hybrid + ontology search | C | Sandeep | 2 | 🟡 C-M4 weight validation/reset wiring tested; live ranking and nDCG pending |
 | E4 | Taxonomy facets | C | Sandeep | 2 | 🟡 C-M4 full corpus and pre-retrieval filters implemented; authenticated parity pending |
-| E5 | Personal home, saved searches, watchlists | F | TBD | TBD | 🟡 |
+| E5 | Personal home, saved searches, watchlists | F | Sandeep | 3 | 🟡 F2-M1 merged (#47); F2-M2 (#49) in review. Watch notifications, saved-search scanning and term/topic hubs implemented. Live acceptance and migration deployment pending. |
 | E6 | Recommendations & trending | — | — | — | ✅ |
 | E7 | NL answers alongside results | F | TBD | TBD | ✅ (UX polish) |
 | E8 | Cited, permission-aware answers | — | — | — | ✅ |
