@@ -1,5 +1,7 @@
 import { DEFAULT_SEARCH_WEIGHTS, validSearchWeights } from "../search/weights.mjs";
 import { DEFAULT_CONFIDENCE_SETTINGS, validConfidenceSettings } from "../answers/confidence.mjs";
+import { DEFAULT_LANDING_CONFIG, validLandingConfig } from "../landing/config.mjs";
+import { DEFAULT_BRANDING, validBranding } from "../branding/colors.mjs";
 // Shared, framework-independent registry: safe to import from workers.
 const nonNegativeInt = (x) => Number.isInteger(x) && x >= 0;
 const positiveInt = (x) => Number.isInteger(x) && x > 0;
@@ -26,6 +28,9 @@ export const SETTINGS_REGISTRY = Object.freeze({
  'media.transcription.auto': { label:'Transcribe recordings that have no transcript', default:true, validate:boolean },
  // EKP E10.1 (F1-M1): answer confidence weights (0–1 each) and band edges (0–100, medium < high).
  'answers.confidence': { label:'Answer confidence weights and bands', default:DEFAULT_CONFIDENCE_SETTINGS, validate:validConfidenceSettings },
+ // EKP E1 (F1-M2): landing page and branding. Edited in their own Org Settings tabs (ownTab), not as raw JSON.
+ 'landing.config': { label:'Landing page', default:DEFAULT_LANDING_CONFIG, validate:validLandingConfig, ownTab:true },
+ 'branding': { label:'Branding', default:DEFAULT_BRANDING, validate:validBranding, ownTab:true },
 });
 export function validateSetting(key, value) {
  const entry=SETTINGS_REGISTRY[key];

@@ -3,7 +3,6 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FolderKanban, Plus, Pencil, Trash2, Users, X, Shield, Clock } from "lucide-react";
-import { MyHomeSummary } from "@/components/discovery/MyHome";
 import { WatchProvider } from "@/components/discovery/Discovery";
 import RepositoryDocumentCard from "@/components/repository/RepositoryDocumentCard";
 import RepositoryFilters from "@/components/repository/RepositoryFilters";
@@ -345,7 +344,6 @@ export default function DepartmentPage({ params }) {
   return (
     <Layout orgId={orgId}><WatchProvider key={orgId} orgId={orgId}>
     <main className="space-y-6">
-      {session?.user?.id && orgRole && department && <MyHomeSummary key={orgId} orgId={orgId} />}
       <div>
         <div className="flex items-center justify-between">
           <div>

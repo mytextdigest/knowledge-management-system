@@ -222,19 +222,20 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 
 ### Workstream F: Personalization & Experience (owner TBD)
 
-**E1: Landing page customizable to reflect NYPA/Canals organization and context** 🟡
+**E1: Landing page customizable to reflect NYPA/Canals organization and context** ✅
 - **Done when:** admins configure the landing page (welcome text, featured content, quick links, widgets) without code. Pairs with A7 branding (logo, colours).
+- **Status (17 Dec 2026):** done in F1-M2 (#51). Every user opens **Home** (shown in the app as Home / Org Settings → Home page): title, Markdown welcome, up to 12 featured documents, topics, terms or links (each member sees only what they can open), quick links, announcements and widgets, with preview as any member. Branding (A7) in Org Settings → Organization: logo, primary, accent and text colours with WCAG AA checks, a Default mode to revert, colours detected from the logo, and AI-suggested schemes on the org's own OpenAI key. E1.5 department variants deferred. Testers run E1-01 to E1-16 in TC-5. See `phase3/WS_F1_EXPLAINABILITY_LANDING.md`.
 
 **E5: Role-based discovery, personalized homepages, topic hubs, saved searches, watchlists** 🟡
 - **Done when:** users can save searches, follow topics or documents (watchlist) and get notified of changes, and have a personal home showing their watchlist, recommendations and recent items. Topic hubs exist per term/topic.
-- **Today:** starred documents, department pages, expert topic pages.
+- **Status (17 Dec 2026):** F2-M1 merged (#47); F2-M2 (#49) and F2-M3 (#50) under corrective review. E5 acceptance cases are in the canonical workbook. Shared database deployment and live F2-16 acceptance remain pending.
 
 **E7: Natural-language answers alongside traditional search results** ✅ (UX alignment)
 - **Done when:** the search results page shows an AI answer box with citations above the result list.
 
-**E10: Confidence scores and explainability for AI-generated answers** 🟡
+**E10: Confidence scores and explainability for AI-generated answers** ✅
 - **Done when:** each answer shows a numeric confidence, plus a "why this answer" panel (which sources, how strongly they matched, any conflicts).
-- **Today:** high/medium/low in `src/app/api/org/[orgId]/chat/route.js` (`computeConfidence`).
+- **Status (9 Dec 2026):** done in F1-M1 (#48). Each chat answer shows a 0–100 confidence (match, agreement, freshness, no-conflict; weights and bands set per org in `answers.confidence`) and a *Why this answer* panel listing each cited source with its match strength and any stale or conflicting source. Low answers show next steps (rephrase, ask an expert, report a knowledge gap). *Not helpful* takes a reason, and the reasons show in E30. See `phase3/WS_F1_EXPLAINABILITY_LANDING.md`. Testers run E10-01 to E10-08 in TC-3.
 
 ### Workstream G: Platform & Security, RFP §6 (owner TBD)
 
@@ -326,16 +327,16 @@ The single status board. **Update it in the same PR that completes a requirement
 
 | # | Requirement (short) | WS | Owner | Phase | Status |
 |---|---|---|---|---|---|
-| E1 | Customizable landing page | F | TBD | TBD | 🟡 |
+| E1 | Customizable landing page | F | Johurul | 3 | ✅ Home landing page, admin-configured content and widgets, permission-filtered featured items, branding (A7) in F1-M2 (#51); E1.5 variants deferred |
 | E2 | Unified search across SharePoint/Content Server/ServiceNow, permission-aware | A | Johurul | 1 | 🟡 SharePoint + ServiceNow ✅; Content Server after award (`A-18`) |
 | E3 | Hybrid + ontology search | C | Sandeep | 2 | 🟡 C-M4 weight validation/reset wiring tested; live ranking and nDCG pending |
 | E4 | Taxonomy facets | C | Sandeep | 2 | 🟡 C-M4 full corpus and pre-retrieval filters implemented; authenticated parity pending |
-| E5 | Personal home, saved searches, watchlists | F | TBD | TBD | 🟡 |
+| E5 | Personal home, saved searches, watchlists | F | Sandeep | 3 | 🟡 F2-M1 merged (#47); F2-M2 (#49) and F2-M3 (#50) in review. Saved searches, watch notifications, term/topic hubs, My Feed and landing widget implemented; E5-01 to E5-27 documented in QA workbook. Live F2-16 acceptance and migration deployment pending. |
 | E6 | Recommendations & trending | — | — | — | ✅ |
 | E7 | NL answers alongside results | F | TBD | TBD | ✅ (UX polish) |
 | E8 | Cited, permission-aware answers | — | — | — | ✅ |
 | E9 | Follow-up questions | — | — | — | ✅ |
-| E10 | Confidence & explainability | F | TBD | TBD | 🟡 |
+| E10 | Confidence & explainability | F | Johurul | 3 | ✅ numeric confidence, *Why this answer* panel, low-confidence next steps, feedback reasons in F1-M1 (#48) |
 | E11 | PPT, images, video | E | Johurul | 2 (part 1: PPTX, video, VTT · part 2: images) | ✅ PPTX (E11.1) + format allow-list (E11.4) ✅ in E-M1; recordings streamed (E11.6), VTT/Teams Word transcripts with timestamp citations and player (E11.5), transcription when there is no transcript (E11.3) and chapters (E11.7) ✅ in E-M2/E-M3; images (E11.2, OCR + AI description) ✅ in E-M4 (#43) |
 | E12 | Site pages, wikis, KB articles | A | Johurul | 1 | ✅ |
 | E13 | Previews & thumbnails | E | Johurul | 2 | ✅ thumbnails (PDF, PPTX, image, video) and in-app previews in E-M4 (#43) |

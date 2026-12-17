@@ -1673,6 +1673,7 @@ model SavedSearch {
   filters    Json      // department, type, lifecycle, date, facets { fieldId: [termId] }
   notify     Boolean   @default(true)
   lastRunAt  DateTime? @map("last_run_at")   // last scan for new results
+  newDocumentIds String[] @default([]) @map("new_document_ids")
   lastSeenAt DateTime? @map("last_seen_at")  // user last opened it (for "N new")
   createdAt  DateTime  @default(now()) @map("created_at")
   @@unique([orgId, userId, name])
