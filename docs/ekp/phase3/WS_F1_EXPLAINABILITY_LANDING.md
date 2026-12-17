@@ -92,7 +92,7 @@
 - **Preview as member** shows the page as a chosen member would see it, before saving.
 - Changes show for all users on their next page load. No deployment.
 
-**Branding (E1.3, A7).** **Org Settings → Branding**:
+**Branding (E1.3, A7).** **Org Settings → Organization** (below the organization name; was a separate Branding tab until 17 Dec):
 - Logo: PNG or JPG up to 1 MB, stored in S3 under `branding/{orgId}/logo`. No SVG, to avoid script injection. Shown in the sidebar, sign-in landing and browser tab.
 - Primary and accent colours, applied through CSS variables set in the app layout, so buttons, links, active menu items and headers follow them in light and dark mode.
 - On save the colours are checked against WCAG AA contrast with white and dark text. If they fail, the admin sees a warning and a suggested adjusted shade.
@@ -191,4 +191,6 @@ Add a dated note when a task changes the design.
 - **Text colour** (`branding.text`) joins primary and accent. It applies in light mode only, to `--foreground` and to headings inside the main content area (not the sidebar); dark mode keeps light text. It is checked at 4.5:1 on white.
 - **AI suggestions** (`src/lib/branding/suggest.js`, `POST /api/org/[orgId]/branding/suggest`, super admin): the admin uploads a logo (or uses the saved one); the browser measures the logo's main colours and sends them with the image; one `gpt-4o-mini` call on the **org's own OpenAI key** returns four schemes (closest to the logo, calm, high contrast, complementary), each with primary, accent and text colours. Every scheme goes through `normalizeScheme`: a primary or text colour under 4.5:1 and an accent under 3:1 on white (WCAG 1.4.11) are replaced by the closest passing shade and listed as *adjusted*. Nothing is saved until the admin clicks *Apply* (which uploads the logo if new and saves the colours, audited) or *Fine-tune in Manual*. Without an org API key the tab links to Org Settings → API Key.
 - **Checked:** a real call with the NGI org's key on `test-logo.png` returned four schemes in about 4 s; one had a white accent, which is why the 3:1 accent rule was added. Tests: `f1-m2.test.mjs` now has 15 (modes, text colour, scheme clean-up, the AI call with a fake client). Workbook: E1-14 (revert to default and back), E1-15 (AI suggestions).
+
+**2026-12-17 · General and Branding merged into one Organization tab.** The General tab only held the org name, and both tabs are super-admin only, so Org Settings now has one **Organization** tab (still `?tab=general`; `?tab=branding` opens it too): the organization name, then the branding modes. The branding previews show the org's real name. Landing page and API Key stay separate tabs (dept admins can read Landing page; the API key is a secret). Test cases now say *Org Settings → Organization → Branding*.
 

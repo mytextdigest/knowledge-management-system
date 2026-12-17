@@ -12,7 +12,7 @@ import {
   Building2, Users, Key, Eye, EyeOff, Loader2,
   CheckCircle2, ArrowLeft, Mail, Shield, Layers,
   Plus, ChevronDown, ChevronUp, UserPlus, Trash2, ExternalLink,
-  ScrollText, Pencil, Check, X as XIcon, Plug, Unplug, Clock, Home, Palette,
+  ScrollText, Pencil, Check, X as XIcon, Plug, Unplug, Clock, Home,
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import ScheduledJobsTab from '@/components/settings/ScheduledJobsTab';
@@ -136,11 +136,13 @@ export default function OrgSettingsPage() {
       }
 
       const validTabs = settingsData.role === 'super_admin'
-        ? ['general', 'members', 'departments', 'apikey', 'integrations', 'jobs', 'audit', 'governance', 'landing', 'branding']
+        ? ['general', 'members', 'departments', 'apikey', 'integrations', 'jobs', 'audit', 'governance', 'landing']
         : ['members', 'departments', 'governance', ...(settingsData.role === 'dept_admin' ? ['landing'] : [])];
+      // ?tab=branding (older links) opens the Organization tab, which holds branding.
+      const wantedTab = requestedTab === 'branding' ? 'general' : requestedTab;
       setActiveTab(
-        validTabs.includes(requestedTab)
-          ? requestedTab
+        validTabs.includes(wantedTab)
+          ? wantedTab
           : (settingsData.role === 'super_admin' ? 'general' : 'members')
       );
     }).finally(() => setLoading(false));
@@ -523,7 +525,8 @@ export default function OrgSettingsPage() {
   }
 
   const tabs = [
-    ...(org?.role === 'super_admin' ? [{ id: 'general', label: 'General', icon: Building2 }] : []),
+    // Organization: the name and the branding (logo, colours) together.
+    ...(org?.role === 'super_admin' ? [{ id: 'general', label: 'Organization', icon: Building2 }] : []),
     { id: 'members', label: 'Members', icon: Users },
     { id: 'departments', label: 'Departments', icon: Layers },
     ...(org?.role === 'super_admin' ? [{ id: 'apikey', label: 'API Key', icon: Key }] : []),
@@ -533,7 +536,6 @@ export default function OrgSettingsPage() {
     ...(org?.role === 'super_admin' || org?.role === 'dept_admin' ? [{ id: 'governance', label: 'Governance', icon: Shield }] : []),
     // EKP E1 (F1-M2): dept admin sees the landing page settings read-only.
     ...(org?.role === 'super_admin' || org?.role === 'dept_admin' ? [{ id: 'landing', label: 'Landing page', icon: Home }] : []),
-    ...(org?.role === 'super_admin' ? [{ id: 'branding', label: 'Branding', icon: Palette }] : []),
   ];
 
   return (
@@ -580,17 +582,19 @@ export default function OrgSettingsPage() {
 
         {activeTab === 'governance' && <GovernanceSettings orgId={orgId} canEdit={org?.role === 'super_admin'} />}
         {activeTab === 'landing' && <LandingSettings orgId={orgId} />}
-        {activeTab === 'branding' && <BrandingSettings orgId={orgId} />}
 
-        {/* General tab */}
+        {/* Organization tab: name + branding */}
         {activeTab === 'general' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Organization Name
-              </label>
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+            <section className="space-y-3">
+              <div>
+                <h2 className="text-lg font-semibold">Organization name</h2>
+                <p className="text-sm text-gray-500">Shown in the sidebar and the workspace switcher.</p>
+              </div>
+              <label htmlFor="org-name" className="sr-only">Organization name</label>
               <div className="flex gap-2">
                 <input
+                  id="org-name"
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
@@ -610,6 +614,10 @@ export default function OrgSettingsPage() {
                   {nameStatus.msg}
                 </p>
               )}
+            </section>
+
+            <div className="border-t border-gray-200 pt-8 dark:border-gray-700">
+              <BrandingSettings orgId={orgId} orgName={org?.name} />
             </div>
           </motion.div>
         )}

@@ -117,7 +117,7 @@ function ColorField({ label, hint, value, onChange, kind = "brand", fallback }) 
 }
 
 // A small mock of the app in a scheme's colours.
-function SchemePreview({ primary, accent, text, logo }) {
+function SchemePreview({ primary, accent, text, logo, name }) {
   return (
     <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${primary}, ${accent})` }} />
@@ -125,7 +125,7 @@ function SchemePreview({ primary, accent, text, logo }) {
         <div className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {logo ? <img src={logo} alt="" className="h-6 w-6 object-contain" /> : null}
-          <p className="text-sm font-bold" style={{ color: text }}>Knowledge Hub</p>
+          <p className="truncate text-sm font-bold" style={{ color: text }}>{name || "Knowledge Hub"}</p>
         </div>
         <p className="text-xs" style={{ color: text }}>Find procedures, decisions and experts in one place. <span className="underline" style={{ color: primary }}>Open a document</span></p>
         <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ function Swatch({ color, label }) {
   );
 }
 
-export default function BrandingSettings({ orgId }) {
+export default function BrandingSettings({ orgId, orgName }) {
   const router = useRouter();
   const fileRef = useRef(null);
   const aiFileRef = useRef(null);
@@ -324,7 +324,7 @@ export default function BrandingSettings({ orgId }) {
         <section className={SECTION}>
           <h3 className="font-medium">Default KMS look</h3>
           <p className="text-sm text-gray-500">The built-in blue, the KMS logo and the standard text colours. Your saved logo and colours are kept, so you can switch back at any time.</p>
-          <div className="max-w-sm"><SchemePreview {...KMS_DEFAULT} logo="/logo.png" /></div>
+          <div className="max-w-sm"><SchemePreview {...KMS_DEFAULT} logo="/logo.png" name={orgName} /></div>
           <div className="flex flex-wrap gap-2">
             {isDefault ? (
               <>
@@ -375,7 +375,7 @@ export default function BrandingSettings({ orgId }) {
             </div>
             <div className="max-w-sm">
               <p className="mb-1 text-xs text-gray-500">Preview</p>
-              <SchemePreview primary={isHex(colors.primary) ? colors.primary : KMS_DEFAULT.primary} accent={isHex(colors.accent) ? colors.accent : KMS_DEFAULT.accent} text={isHex(colors.text) ? colors.text : KMS_DEFAULT.text} logo={branding.savedLogoUrl || "/logo.png"} />
+              <SchemePreview primary={isHex(colors.primary) ? colors.primary : KMS_DEFAULT.primary} accent={isHex(colors.accent) ? colors.accent : KMS_DEFAULT.accent} text={isHex(colors.text) ? colors.text : KMS_DEFAULT.text} logo={branding.savedLogoUrl || "/logo.png"} name={orgName} />
             </div>
             <div className="flex items-center gap-3 border-t border-gray-200 pt-3 dark:border-gray-700">
               <button type="button" disabled={(!dirty && !isDefault) || invalid || busy !== ""} onClick={saveColors} className={PRIMARY_BTN}>
@@ -428,7 +428,7 @@ export default function BrandingSettings({ orgId }) {
                         <p className="font-semibold">{s.name}</p>
                         {s.description && <p className="text-xs text-gray-500">{s.description}</p>}
                       </div>
-                      <SchemePreview primary={s.primary} accent={s.accent} text={s.text} logo={aiLogo?.dataUrl} />
+                      <SchemePreview primary={s.primary} accent={s.accent} text={s.text} logo={aiLogo?.dataUrl} name={orgName} />
                       <div className="flex flex-wrap gap-3">
                         <Swatch color={s.primary} label="Primary" />
                         <Swatch color={s.accent} label="Accent" />
