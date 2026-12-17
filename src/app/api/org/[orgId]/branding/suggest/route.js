@@ -24,7 +24,7 @@ export async function POST(req, { params }) {
   if (!isSuperAdmin(role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const apiKey = await getOrgOpenAIKey(orgId);
-  if (!apiKey) return NextResponse.json({ error: "Add your OpenAI API key in Org Settings → API Key to use AI suggestions.", code: "NO_API_KEY" }, { status: 400 });
+  if (!apiKey) return NextResponse.json({ error: "Add your OpenAI API key in Org Settings → API key to use AI suggestions.", code: "NO_API_KEY" }, { status: 400 });
 
   let body;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
@@ -55,6 +55,6 @@ export async function POST(req, { params }) {
   } catch (error) {
     console.error("Brand scheme suggestion failed:", error?.message);
     const status = error?.status === 401 ? 400 : 502;
-    return NextResponse.json({ error: status === 400 ? "The organization's OpenAI key was refused. Check it in Org Settings → API Key." : "The AI suggestion failed. Try again in a moment." }, { status });
+    return NextResponse.json({ error: status === 400 ? "The organization's OpenAI key was refused. Check it in Org Settings → API key." : "The AI suggestion failed. Try again in a moment." }, { status });
   }
 }

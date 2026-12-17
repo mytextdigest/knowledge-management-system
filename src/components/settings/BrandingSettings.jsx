@@ -453,7 +453,7 @@ export default function BrandingSettings({ orgId, orgName }) {
           {hasApiKey === false ? (
             <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
               AI suggestions use your organization&apos;s OpenAI API key, and none is set yet.{" "}
-              <Link href={`/org/${orgId}/settings?tab=apikey`} className="font-medium underline">Add it in Org Settings → API Key</Link>, then come back here.
+              <Link href={`/org/${orgId}/settings?tab=apikey`} className="font-medium underline">Add it in Org Settings → API key</Link>, then come back here.
             </div>
           ) : (
             <>

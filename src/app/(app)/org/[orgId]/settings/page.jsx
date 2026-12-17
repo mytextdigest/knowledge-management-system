@@ -524,23 +524,29 @@ export default function OrgSettingsPage() {
     );
   }
 
+  const isSuper = org?.role === 'super_admin';
+  const isAdmin = isSuper || org?.role === 'dept_admin';
   const tabs = [
     // Organization: the name and the branding (logo, colours) together.
-    ...(org?.role === 'super_admin' ? [{ id: 'general', label: 'Organization', icon: Building2 }] : []),
-    { id: 'members', label: 'Members', icon: Users },
-    { id: 'departments', label: 'Departments', icon: Layers },
-    ...(org?.role === 'super_admin' ? [{ id: 'apikey', label: 'API Key', icon: Key }] : []),
-    ...(org?.role === 'super_admin' ? [{ id: 'integrations', label: 'Integrations', icon: Plug }] : []),
-    ...(org?.role === 'super_admin' ? [{ id: 'jobs', label: 'Scheduled Jobs', icon: Clock }] : []),
-    ...(org?.role === 'super_admin' ? [{ id: 'audit', label: 'Audit Log', icon: ScrollText }] : []),
-    ...(org?.role === 'super_admin' || org?.role === 'dept_admin' ? [{ id: 'governance', label: 'Governance', icon: Shield }] : []),
+    ...(isSuper ? [{ id: 'general', label: 'Organization', icon: Building2, group: 'Organization' }] : []),
     // EKP E1 (F1-M2): dept admin sees the landing page settings read-only.
-    ...(org?.role === 'super_admin' || org?.role === 'dept_admin' ? [{ id: 'landing', label: 'Landing page', icon: Home }] : []),
+    ...(isAdmin ? [{ id: 'landing', label: 'Landing page', icon: Home, group: 'Organization' }] : []),
+    { id: 'members', label: 'Members', icon: Users, group: 'People' },
+    { id: 'departments', label: 'Departments', icon: Layers, group: 'People' },
+    ...(isSuper ? [{ id: 'apikey', label: 'API key', icon: Key, group: 'Connections' }] : []),
+    ...(isSuper ? [{ id: 'integrations', label: 'Integrations', icon: Plug, group: 'Connections' }] : []),
+    ...(isAdmin ? [{ id: 'governance', label: 'Governance', icon: Shield, group: 'Administration' }] : []),
+    ...(isSuper ? [{ id: 'jobs', label: 'Scheduled jobs', icon: Clock, group: 'Administration' }] : []),
+    ...(isSuper ? [{ id: 'audit', label: 'Audit log', icon: ScrollText, group: 'Administration' }] : []),
   ];
+  // Grouped side menu: groups with no visible item (e.g. for an employee) are left out.
+  const tabGroups = ['Organization', 'People', 'Connections', 'Administration']
+    .map((name) => ({ name, items: tabs.filter((t) => t.group === name) }))
+    .filter((g) => g.items.length);
 
   return (
     <Layout orgId={orgId}>
-      <div className="max-w-5xl mx-auto py-8 px-4">
+      <div className="max-w-6xl mx-auto py-8 px-4">
         {/* Back link */}
         <button
           onClick={() => router.push('/welcome-back')}
@@ -552,8 +558,8 @@ export default function OrgSettingsPage() {
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-            <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <div className="h-10 w-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+            <Building2 className="h-5 w-5 text-primary-600 dark:text-primary-400" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{org?.name}</h1>
@@ -561,24 +567,52 @@ export default function OrgSettingsPage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700 mb-6">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={cn(
-                'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
-                activeTab === id
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                  : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* Settings navigation: a grouped side menu on wide screens, a
+            dropdown on narrow ones. Labels never wrap, at any zoom level. */}
+        <div className="lg:flex lg:items-start lg:gap-8">
+          <label htmlFor="settings-section" className="sr-only">Settings section</label>
+          <select
+            id="settings-section"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value)}
+            className="mb-6 w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 lg:hidden"
+          >
+            {tabGroups.map((g) => (
+              <optgroup key={g.name} label={g.name}>
+                {g.items.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+
+          <nav aria-label="Settings sections" className="hidden w-56 shrink-0 lg:sticky lg:top-6 lg:block">
+            {tabGroups.map((g, gi) => (
+              <div key={g.name} className={gi ? 'mt-5' : ''}>
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{g.name}</p>
+                <ul className="space-y-0.5">
+                  {g.items.map(({ id, label, icon: Icon }) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(id)}
+                        aria-current={activeTab === id ? 'page' : undefined}
+                        className={cn(
+                          'flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                          activeTab === id
+                            ? 'bg-primary-50 font-semibold text-primary-700 shadow-[inset_3px_0_0_var(--primary-600)] dark:bg-primary-950/40 dark:text-primary-300'
+                            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100'
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+
+          <div className="min-w-0 flex-1">
 
         {activeTab === 'governance' && <GovernanceSettings orgId={orgId} canEdit={org?.role === 'super_admin'} />}
         {activeTab === 'landing' && <LandingSettings orgId={orgId} />}
@@ -1348,6 +1382,8 @@ export default function OrgSettingsPage() {
             </div>
           </motion.div>
         )}
+          </div>
+        </div>
       </div>
     </Layout>
   );
