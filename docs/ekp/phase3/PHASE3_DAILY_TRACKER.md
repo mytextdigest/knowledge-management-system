@@ -16,7 +16,7 @@ Day-by-day tasks for everyone for the first 10 working days of Phase 3 (Sunday 6
 | Sat 5 Dec | **F2-M1** Saved searches + follow (E5.4, E5.5) | Sandeep | [ ] |
 | Mon 7 Dec | **TC-2** Test cycle 2: carry-over + F2-M1 | All testers | [ ] |
 | Mon 7 Dec | **DP-2** NYPA Demo org and data ready | Johurul, Tanzeela | [ ] |
-| Tue 8 Dec | **F1-M1** Confidence + explainability (E10) | Johurul | [ ] |
+| Tue 8 Dec | **F1-M1** Confidence + explainability (E10) | Johurul | [x] *(merged Wed 9 Dec, #48)* |
 | Wed 9 Dec | **DP-3** Demo script v1 + first timed run | Tanzeela, Johurul | [ ] |
 | Thu 10 Dec | **F2-M2** Watch notifications + topic hubs (E5.3, E5.5, E5.6) | Sandeep | [ ] |
 | Thu 10 Dec | **TC-3** Test cycle 3: E10 | All testers | [ ] |
@@ -82,7 +82,7 @@ Due today: **CO-2**
 **Johurul**
 - [ ] CO-2 · Finish and merge C-M4 PR #44 (E4 facets, E3 weights, term export)
 - [ ] CO-2 · Add E3 and E4 test cases to the test workbook
-- [ ] F1-2 · Start E10: confidence score (0–100) and F5 setting
+- [x] F1-2 · Start E10: confidence score (0–100) and F5 setting *(done Wed 9 Dec)*
 - [ ] Daily bug triage (15 min)
 
 **Sandeep**
@@ -106,7 +106,7 @@ Due today: **CO-2**
 Due today: **TC-1, DP-1**
 
 **Johurul**
-- [ ] F1-2 · Store score + explanation on each answer; unit tests for each band
+- [x] F1-2 · Store score + explanation on each answer; unit tests for each band *(done Wed 9 Dec)*
 - [ ] DP-1 · Check the demo brief for technical feasibility with Tanzeela
 - [ ] Review Sandeep's F2-M1 PR (saved searches + follow)
 - [ ] Daily bug triage; fix Critical/High TC-1 bugs in A, D, E areas
@@ -133,7 +133,7 @@ Due today: **TC-1, DP-1**
 Due today: **F2-M1**
 
 **Johurul**
-- [ ] F1-3 · "Why this answer" panel: sources, match strength, stale/conflict flags
+- [x] F1-3 · "Why this answer" panel: sources, match strength, stale/conflict flags *(done Wed 9 Dec)*
 - [ ] Approve and merge F2-M1
 - [ ] DP-2 · Create the NYPA Demo org, personas and connections (SharePoint, ServiceNow)
 
@@ -158,8 +158,8 @@ Due today: **F2-M1**
 Due today: **TC-2, DP-2**
 
 **Johurul**
-- [ ] F1-4 · Low-confidence banner with next steps (rephrase, experts, report gap)
-- [ ] F1-5/6 · Feedback reasons; E10 test cases in the workbook; open F1-M1 PR
+- [x] F1-4 · Low-confidence banner with next steps (rephrase, experts, report gap) *(done Wed 9 Dec)*
+- [x] F1-5/6 · Feedback reasons; E10 test cases in the workbook; open F1-M1 PR *(done Wed 9 Dec, #48)*
 - [ ] DP-2 · Load demo data: taxonomy, recordings, usage week, health examples
 - [ ] Daily bug triage; fix TC-1/TC-2 bugs
 
@@ -185,8 +185,8 @@ Due today: **TC-2, DP-2**
 Due today: **F1-M1**
 
 **Johurul**
-- [ ] Merge F1-M1 (E10) after review; demo on dev
-- [ ] F1-7 · Start E1: landing page route and widgets
+- [x] Merge F1-M1 (E10) after review; demo on dev *(merged Wed 9 Dec, #48, EC2 worker updated; demo on dev not given yet)*
+- [x] F1-7 · Start E1: landing page route and widgets *(done Tue 15 Dec; F1-M2 PR not opened yet)*
 - [ ] Daily bug triage
 
 **Sandeep**
@@ -212,7 +212,7 @@ Due today: **DP-3**
 
 **Johurul**
 - [ ] DP-3 · First timed run of the demo script with Tanzeela; log fixes
-- [ ] F1-8 · Landing page editor in Org Settings + preview as member
+- [x] F1-8 · Landing page editor in Org Settings + preview as member *(done Tue 15 Dec)*
 - [ ] Review Sandeep's F2-M2 PR (notifications + topic hubs)
 
 **Sandeep**
@@ -238,7 +238,7 @@ Due today: **F2-M2, TC-3**
 
 **Johurul**
 - [ ] Approve and merge F2-M2
-- [ ] F1-9 · Branding: logo upload, colours, contrast check
+- [x] F1-9 · Branding: logo upload, colours, contrast check *(done Tue 15 Dec)*
 - [ ] Daily bug triage; fix TC-3 (E10) bugs
 
 **Sandeep**
@@ -260,7 +260,7 @@ Due today: **F2-M2, TC-3**
 ## Fri 11 Dec
 
 **Johurul**
-- [ ] F1-10 · Permission filtering of featured items; E1 test cases
+- [x] F1-10 · Permission filtering of featured items; E1 test cases *(done Tue 15 Dec; E1-01 to E1-13 in the workbook)*
 - [ ] DP-4 · Prepare dress rehearsal (Sat 12): build, accounts, recording setup
 - [ ] Daily bug triage
 

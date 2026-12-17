@@ -82,7 +82,7 @@ From **Tue 15 Dec 12:00 until the demo ends**, nothing merges into `dev` and the
 | CO-2 C-M4 (#44) | Thu 3 Dec | Johurul | Open |
 | P3-1 schema | Wed 2 Dec | Sandeep (review Johurul) | Not started |
 | F2-M1 | Sat 5 Dec | Sandeep | Not started |
-| F1-M1 | Tue 8 Dec | Johurul | Not started |
+| F1-M1 | Tue 8 Dec | Johurul | Merged #48 (Wed 9 Dec) |
 | F2-M2 | Thu 10 Dec | Sandeep | Not started |
 | F1-M2 | Mon 14 Dec | Johurul | Not started |
 | F2-M3 | Mon 14 Dec | Sandeep | Not started |

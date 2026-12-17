@@ -8,7 +8,7 @@
 | **Foundations used** | F1 document access, F2 audit, F4 notifications (none new), F5 org settings, F7 search service |
 | **Window** | Thu 3 Dec (after the carry-over) – Mon 14 Dec 2026, integration to Sat 19 Dec |
 | **Branch** | `feature/ekp-ws-f1`, one PR per milestone (see [PHASE3_OVERVIEW.md](PHASE3_OVERVIEW.md) §6) |
-| **Status** | Planned 2026-12-01 · F1-M1 built 2026-12-09 (PR to open) |
+| **Status** | Planned 2026-12-01 · F1-M1 merged to `dev` (PR #48, 2026-12-09) · F1-M2 built 2026-12-15, PR not opened yet |
 
 **Source documents:** [KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md](../KMS_EKP_PRODUCT_REQUIREMENTS_SPECIFICATION.md) (§4.1 E1, §4.3 E10) · [EKP_IMPLEMENTATION_PLAN.md](../EKP_IMPLEMENTATION_PLAN.md) (Workstream F) · NYPA Q&A #70, #130, #153 (portal look and feel), #110 (NYPA and Canals content together), #195 (human review, trust in AI output)
 
@@ -92,7 +92,7 @@
 - **Preview as member** shows the page as a chosen member would see it, before saving.
 - Changes show for all users on their next page load. No deployment.
 
-**Branding (E1.3, A7).** **Org Settings → Branding**:
+**Branding (E1.3, A7).** **Org Settings → Organization** (below the organization name; was a separate Branding tab until 17 Dec):
 - Logo: PNG or JPG up to 1 MB, stored in S3 under `branding/{orgId}/logo`. No SVG, to avoid script injection. Shown in the sidebar, sign-in landing and browser tab.
 - Primary and accent colours, applied through CSS variables set in the app layout, so buttons, links, active menu items and headers follow them in light and dark mode.
 - On save the colours are checked against WCAG AA contrast with white and dark text. If they fail, the admin sees a warning and a suggested adjusted shade.
@@ -138,19 +138,19 @@
 | Task ID | Milestone · Title | Status | Depends on | PR | Started | Completed |
 |---|---|---|---|---|---|---|
 | `F1-1` | Review this document (Sandeep) | `TODO` | — | | | |
-| `F1-2` | M1 · Confidence score, F5 `answers.confidence`, store `confidenceScore` + `explanation` | `DONE` | `P3-1` | | 2026-12-09 | 2026-12-09 |
-| `F1-3` | M1 · *Why this answer* panel | `DONE` | `F1-2` | | 2026-12-09 | 2026-12-09 |
-| `F1-4` | M1 · Low-confidence banner and next steps | `DONE` | `F1-2` | | 2026-12-09 | 2026-12-09 |
-| `F1-5` | M1 · Feedback reasons; buttons on every answer | `DONE` | — | | 2026-12-09 | 2026-12-09 |
-| `F1-6` | M1 · Test cases (E10) added to the workbook | `DONE` | `F1-3` | | 2026-12-09 | 2026-12-09 |
-| `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `IN PROGRESS` (built; PR and demo to do) | `F1-2`–`F1-6` | | 2026-12-09 | |
-| `F1-7` | M2 · Landing page route and widgets | `TODO` | `F1-M1` | | | |
-| `F1-8` | M2 · Landing page editor + preview as member | `TODO` | `F1-7` | | | |
-| `F1-9` | M2 · Branding: logo, colours, contrast check | `TODO` | — | | | |
-| `F1-10` | M2 · Permission filtering of featured items | `TODO` | `F1-7` | | | |
-| `F1-11` | M2 · (stretch) Department variants (E1.5) | `TODO` | `F1-8` | | | |
-| `F1-12` | M2 · Test cases (E1) added to the workbook | `TODO` | `F1-8` | | | |
-| `F1-M2` | **Milestone PR + demo: NYPA's front door** (Mon 14 Dec) | `TODO` | `F1-7`–`F1-10`, `F1-12` | | | |
+| `F1-2` | M1 · Confidence score, F5 `answers.confidence`, store `confidenceScore` + `explanation` | `DONE` | `P3-1` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-3` | M1 · *Why this answer* panel | `DONE` | `F1-2` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-4` | M1 · Low-confidence banner and next steps | `DONE` | `F1-2` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-5` | M1 · Feedback reasons; buttons on every answer | `DONE` | — | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-6` | M1 · Test cases (E10) added to the workbook | `DONE` | `F1-3` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-M1` | **Milestone PR + demo: Answers you can trust** (Tue 8 Dec) | `DONE` (merged Wed 9 Dec, a day after the due date) | `F1-2`–`F1-6` | #48 | 2026-12-09 | 2026-12-09 |
+| `F1-7` | M2 · Landing page route and widgets | `DONE` | `F1-M1` | | 2026-12-15 | 2026-12-15 |
+| `F1-8` | M2 · Landing page editor + preview as member | `DONE` | `F1-7` | | 2026-12-15 | 2026-12-15 |
+| `F1-9` | M2 · Branding: logo, colours, contrast check | `DONE` | — | | 2026-12-15 | 2026-12-15 |
+| `F1-10` | M2 · Permission filtering of featured items | `DONE` | `F1-7` | | 2026-12-15 | 2026-12-15 |
+| `F1-11` | M2 · (stretch) Department variants (E1.5) | `DEFERRED` (not started; the must-haves weren't done by Fri 11 Dec, FQ-3 default is one landing page) | `F1-8` | | | |
+| `F1-12` | M2 · Test cases (E1) added to the workbook | `DONE` | `F1-8` | | 2026-12-15 | 2026-12-15 |
+| `F1-M2` | **Milestone PR + demo: NYPA's front door** (Mon 14 Dec) | `IN PROGRESS` (built Tue 15 Dec, a day after the due date; PR not opened yet) | `F1-7`–`F1-10`, `F1-12` | | 2026-12-15 | |
 | `F1-13` | Update RTM for E1 and E10; join `P3-INT` | `TODO` | `F1-M2` | | | |
 
 ## 7. Implementation notes
@@ -171,4 +171,30 @@ Add a dated note when a task changes the design.
 - **Rephrase (E10.3):** there was no follow-up generator to reuse. A Low answer makes one small `gpt-4o-mini` call (in parallel with the answer) for up to 3 narrower questions, saved on the explanation. The score itself uses no model call.
 - **Permissions (E10.2):** the explanation is built only from cited documents. When a saved conversation is reopened, citations and panel rows for documents the user can no longer open (deleted, archived, access removed) show as *No longer available* without a title, and conflict lines naming them are dropped.
 - **Project chat** uses a different answer component and isn't changed in F1-M1.
+- **Conflict shortlist widened (found in local E2E).** The deck and the bulletin say 18 vs 12 months but their chunks sit at cosine distance 0.277, outside the old 0.22 shortlist, so no conflict was raised and the answer scored 93. `worker/detectConflicts.js` now uses `CONFLICT_CANDIDATE_DISTANCE = 0.35`; gpt-4o-mini verification (confidence ≥ 0.7) still decides. The EC2 worker runs it from 2026-12-09.
+- **Merged:** PR #48 into `dev` on 2026-12-09 (merge `c788e5e`); the EC2 worker was pulled and restarted the same day.
 - **Test cases:** E10-01 to E10-08 are in the workbook (generator `docs/ekp/qa/build/tests_data.py`). New test file `grounding-cluster-bulletin.txt` (says 12 months, against the deck's 18) drives the conflict case.
+
+**2026-12-15 · F1-M2 built (F1-7 to F1-10, F1-12; F1-11 deferred).**
+
+- **Home (E1.1):** `/org/[orgId]` now renders the landing page instead of redirecting to the last department. **Home** is the first item in the sidebar; departments stay in the sidebar. `lastDepartmentId` is still kept (search uses it).
+- **Settings (E1.2, E1.3):** F5 keys `landing.config` (`src/lib/landing/config.mjs`) and `branding` (`src/lib/branding/colors.mjs`), both validated and audited as `config.changed` through `setSetting`. They are marked `ownTab` in the registry, so the Governance tab no longer lists them as raw JSON and its PATCH refuses them; they are edited in **Org Settings → Landing page** (super admin; dept admin read-only) and **Org Settings → Branding** (super admin). `getSetting(…, { fresh: true })` skips the 60-second cache for these two, so a change shows on the next page load whichever server instance serves it.
+- **APIs:** `GET /api/org/[orgId]/landing` (the page as the viewer sees it; `?edit=1` the saved config with labels; `?pick=` the featured-item finder), `POST` (preview an unsaved config as a chosen member), `PUT` (save). `GET/PATCH /api/org/[orgId]/branding`; `GET/POST/DELETE /api/org/[orgId]/branding/logo`.
+- **Permissions (E1.4):** featured documents and topics are resolved in `src/lib/landing/resolve.js` with `searchAccessSql` (the retrieval policy of search and chat), so only published, non-deleted documents the viewer may open appear; a topic needs at least one such document. A superseded document is replaced by its newest successor if the viewer can open it, otherwise hidden. Taxonomy terms show if active in the org (merged terms follow the merge). Recently published and Trending topics use the same access SQL; Recommendations and My Tasks call their existing APIs. Read-only dry run on Nous Meeting: the super admin sees the featured Finance document, an employee outside Finance doesn't, with no trace of its title.
+- **Widgets:** Search box, Recommendations, Trending topics, Recently published, Announcements, My Tasks. **My Home (F2-M3) is not a widget yet:** add it when F2-M3 merges. Trending here means most documents (that the viewer can open) added in the last 90 days, then most overall; it doesn't use topic snapshots, which can be empty in a new org. The search box and topic links open Knowledge Search with `?q=`, which the search page now runs on arrival.
+- **Branding:** the org layout injects the brand palette (50–900 around the chosen colour, which becomes 600) as `--primary-*` variables for `:root` and `.dark`, so every `primary-*` class follows it. Hard-coded `blue-*` classes (e.g. parts of Org Settings) don't change. The accent colour is used by the Home header stripe. The contrast check tests white text on the colour and the colour on the dark background against WCAG AA 4.5:1 and suggests the closest passing shade; a failing colour can still be saved, with the warning. Logo: PNG or JPG up to 1 MB, type checked from the file's bytes (SVG refused), stored at `branding/{orgId}/logo` in S3 and served to members through a signed-URL redirect. It shows in the sidebar, the Home header and the browser tab (org pages). The sign-in page has no org yet, so it keeps the KMS logo.
+- **Tests:** `scripts/ekp/p3/f1-m2.test.mjs` (11 tests: config limits and URL checks, announcements expiry, featured filtering with no title leak, superseded and duplicate handling, contrast, palette, CSS from validated values only, logo type sniffing). Workbook: E1-01 to E1-13 with new files `test-logo.png`, `test-logo-too-big.png`, `test-logo.svg` (generic test images, not NYPA's logo).
+
+**2026-12-17 · Branding modes and AI colour schemes (asked for by Johurul, beyond the original F1-9).**
+
+- **Three modes in Org Settings → Branding.** *Default* switches the app back to the built-in KMS look; the saved logo and colours are kept (`branding.mode` = `default`), so *Switch back to my custom branding* restores them. *Manual* is the logo upload and colour pickers. *AI suggestions* is new (below). Values saved before modes existed count as `custom`.
+- **Text colour** (`branding.text`) joins primary and accent. It applies in light mode only, to `--foreground` and to headings inside the main content area (not the sidebar); dark mode keeps light text. It is checked at 4.5:1 on white.
+- **AI suggestions** (`src/lib/branding/suggest.js`, `POST /api/org/[orgId]/branding/suggest`, super admin): the admin uploads a logo (or uses the saved one); the browser measures the logo's main colours and sends them with the image; one `gpt-4o-mini` call on the **org's own OpenAI key** returns four schemes (closest to the logo, calm, high contrast, complementary), each with primary, accent and text colours. Every scheme goes through `normalizeScheme`: a primary or text colour under 4.5:1 and an accent under 3:1 on white (WCAG 1.4.11) are replaced by the closest passing shade and listed as *adjusted*. Nothing is saved until the admin clicks *Apply* (which uploads the logo if new and saves the colours, audited) or *Fine-tune in Manual*. Without an org API key the tab links to Org Settings → API key.
+- **Checked:** a real call with the NGI org's key on `test-logo.png` returned four schemes in about 4 s; one had a white accent, which is why the 3:1 accent rule was added. Tests: `f1-m2.test.mjs` now has 15 (modes, text colour, scheme clean-up, the AI call with a fake client). Workbook: E1-14 (revert to default and back), E1-15 (AI suggestions).
+
+**2026-12-17 · General and Branding merged into one Organization tab.** The General tab only held the org name, and both tabs are super-admin only, so Org Settings now has one **Organization** tab (still `?tab=general`; `?tab=branding` opens it too): the organization name, then the branding modes. The branding previews show the org's real name. Landing page and API Key stay separate tabs (dept admins can read Landing page; the API key is a secret). Test cases now say *Org Settings → Organization → Branding*.
+
+**2026-12-17 · Manual mode detects colours from the logo, without AI.** Uploading a logo in *Manual* (or clicking *Detect colours* for the saved one) measures the logo's main colours in the browser and builds a scheme with `schemeFromPalette` (`colors.mjs`): primary = the most common clearly coloured shade; accent = the next colour at least 30° of hue away (or a lighter shade of primary); text = primary's hue darkened to near black. It goes through the same `normalizeScheme` WCAG checks as the AI schemes and is only applied when the admin clicks *Use these colours* and saves. For the saved logo the browser reads it from `GET …/branding/logo?inline=1` (same origin), since a canvas can't read the S3 signed URL. Test case E1-16.
+
+**2026-12-17 · Org Settings uses a grouped side menu.** With nine sections the tab bar wrapped at 100% and broke at 125% zoom. Org Settings now has a side menu in four groups: *Organization* (Organization, Landing page), *People* (Members, Departments), *Connections* (API key, Integrations), *Administration* (Governance, Scheduled jobs, Audit log). Labels never wrap; on narrow screens it becomes a dropdown. The selected item uses the brand colour. Groups with nothing a role can see are hidden. Section ids (`?tab=…`) are unchanged.
+

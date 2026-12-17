@@ -38,11 +38,13 @@ import {
   Tags,
   BarChart3,
   Trash2,
+  Home,
 } from "lucide-react";
 import Image from "next/image";
 import CreateOrgModal from "@/components/org/CreateOrgModal";
 import LogoutButton from "@/components/ui/LogoutButton";
 import { cn } from "@/lib/utils";
+import { BRANDING_CHANGED_EVENT } from "@/lib/branding/events";
 import NotificationCenter from "@/components/governance/NotificationCenter";
 
 export default function AppSidebar({ orgId, isOpen, onClose }) {
@@ -56,6 +58,7 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
   const [orgLoading, setOrgLoading] = useState(true);
   const [departments, setDepartments] = useState([]);
   const [deptsLoading, setDeptsLoading] = useState(true);
+  const [logoUrl, setLogoUrl] = useState(null); // EKP E1.3: org logo, when set
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -92,6 +95,20 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
       .then((data) => Array.isArray(data) && setDepartments(data))
       .catch(() => {})
       .finally(() => setDeptsLoading(false));
+  }, [orgId]);
+
+  // EKP E1.3: the org logo. Reloaded when Org Settings → Organization changes
+  // the branding (mode switch, logo upload or removal), not only on page load.
+  useEffect(() => {
+    if (!orgId) return undefined;
+    let live = true;
+    const load = () => fetch(`/api/org/${orgId}/branding`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (live) setLogoUrl(data?.logoUrl || null); })
+      .catch(() => { if (live) setLogoUrl(null); });
+    load();
+    window.addEventListener(BRANDING_CHANGED_EVENT, load);
+    return () => { live = false; window.removeEventListener(BRANDING_CHANGED_EVENT, load); };
   }, [orgId]);
 
   // Decision Extraction v2, FR-6: pending-review badge — only ever
@@ -279,7 +296,12 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
 
         {/* App branding */}
         <div className="flex items-center gap-2.5 px-4 pt-5 pb-3">
-          <Image src="/logo.png" alt="" width={40} height={40} className="object-contain" />
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="" className="h-10 w-10 rounded-md object-contain" />
+          ) : (
+            <Image src="/logo.png" alt="" width={40} height={40} className="object-contain" />
+          )}
           <span className="text-xl font-bold tracking-wide text-white">KMS</span>
         </div>
 
@@ -290,7 +312,12 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
             className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-gray-800"
           >
             <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary-600">
-              <Image src="/logo.png" alt="" width={20} height={20} className="object-contain" />
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt="" className="h-5 w-5 object-contain" />
+              ) : (
+                <Image src="/logo.png" alt="" width={20} height={20} className="object-contain" />
+              )}
             </div>
             <div className="min-w-0 flex-1">
               {orgLoading && !org?.name ? (
@@ -350,6 +377,9 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
         <nav className="flex min-h-0 flex-1 flex-col px-3 py-4">
           <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
           <div className="space-y-1">
+            {/* EKP E1.1 (F1-M2): Home, the org landing page, at the top */}
+            {orgId && renderNavItem({ label: "Home", href: `/org/${orgId}`, icon: Home })}
+
             {/* Org Chat - prominent */}
             {orgId && (
               <button
