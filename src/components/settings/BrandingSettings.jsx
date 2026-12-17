@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, CheckCircle2, ImageUp, Loader2, Palette, RotateCcw, Sparkles, Trash2, Upload, Wand2,
 } from "lucide-react";
+import { notifyBrandingChanged } from "@/lib/branding/events";
 import { LOGO_MAX_BYTES, checkBrandColor, checkTextColor, isHex, schemeFromPalette } from "@/lib/branding/colors.mjs";
 
 const INPUT = "rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
@@ -197,6 +198,7 @@ export default function BrandingSettings({ orgId, orgName }) {
     setBranding(data);
     setColors({ primary: data.primary, accent: data.accent, text: data.text });
     router.refresh(); // re-render the org layout with the new CSS variables
+    notifyBrandingChanged(); // and the sidebar logo
     return data;
   }
 
@@ -245,6 +247,7 @@ export default function BrandingSettings({ orgId, orgName }) {
       const logoUrl = await uploadFile(file);
       setBranding((b) => ({ ...b, mode: "custom", savedLogoUrl: logoUrl, logoUrl }));
       router.refresh();
+      notifyBrandingChanged();
       say("Logo uploaded. It shows in the sidebar, on Home and in the browser tab.");
       await detectColours(await readFile(file));
     });
@@ -262,6 +265,7 @@ export default function BrandingSettings({ orgId, orgName }) {
     if (!r.ok) throw new Error(data.error || "Remove failed");
     setBranding((b) => ({ ...b, savedLogoUrl: null, logoUrl: null }));
     router.refresh();
+    notifyBrandingChanged();
     say("Logo removed.");
   });
 

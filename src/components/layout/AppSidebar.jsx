@@ -44,6 +44,7 @@ import Image from "next/image";
 import CreateOrgModal from "@/components/org/CreateOrgModal";
 import LogoutButton from "@/components/ui/LogoutButton";
 import { cn } from "@/lib/utils";
+import { BRANDING_CHANGED_EVENT } from "@/lib/branding/events";
 import NotificationCenter from "@/components/governance/NotificationCenter";
 
 export default function AppSidebar({ orgId, isOpen, onClose }) {
@@ -94,10 +95,20 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
       .then((data) => Array.isArray(data) && setDepartments(data))
       .catch(() => {})
       .finally(() => setDeptsLoading(false));
-    fetch(`/api/org/${orgId}/branding`)
+  }, [orgId]);
+
+  // EKP E1.3: the org logo. Reloaded when Org Settings → Organization changes
+  // the branding (mode switch, logo upload or removal), not only on page load.
+  useEffect(() => {
+    if (!orgId) return undefined;
+    let live = true;
+    const load = () => fetch(`/api/org/${orgId}/branding`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setLogoUrl(data?.logoUrl || null))
-      .catch(() => setLogoUrl(null));
+      .then((data) => { if (live) setLogoUrl(data?.logoUrl || null); })
+      .catch(() => { if (live) setLogoUrl(null); });
+    load();
+    window.addEventListener(BRANDING_CHANGED_EVENT, load);
+    return () => { live = false; window.removeEventListener(BRANDING_CHANGED_EVENT, load); };
   }, [orgId]);
 
   // Decision Extraction v2, FR-6: pending-review badge — only ever
