@@ -182,3 +182,44 @@ export function sniffLogoType(bytes) {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   return null;
 }
+
+// --- Scheme from the logo's own colours, no AI ------------------------------
+
+function hsl(hex) {
+  const [r, g, b] = toRgb(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+
+const hueDistance = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+/**
+ * A colour scheme from a logo's measured colours (most common first), with
+ * no AI: primary = the most common clearly coloured shade; accent = the next
+ * one of a different hue (or a lighter shade of primary); text = primary's
+ * hue, darkened almost to black. Cleaned by normalizeScheme, so it passes the
+ * same WCAG checks as the AI schemes. Returns null without usable colours.
+ */
+export function schemeFromPalette(palette) {
+  const colours = (palette || []).filter(isHex).map((hex) => ({ hex: hex.toLowerCase(), ...hsl(hex) }));
+  if (!colours.length) return null;
+  const vivid = colours.filter((c) => c.s >= 0.2 && c.l > 0.08 && c.l < 0.92);
+  const primary = vivid[0] || colours[0];
+  const other = vivid.find((c) => c !== primary && hueDistance(c.h, primary.h) >= 30);
+  const accent = other ? other.hex : mix(primary.hex, WHITE, 0.35);
+  const text = mix(primary.hex, "#000000", 0.82);
+  const scheme = normalizeScheme({
+    name: "From your logo",
+    description: other ? "Main and second colour of your logo, with a dark text in the same hue." : "Your logo's main colour, a lighter shade of it as accent, and a dark text in the same hue.",
+    primary: primary.hex,
+    accent,
+    text,
+  });
+  return scheme && { ...scheme, palette: colours.map((c) => c.hex) };
+}

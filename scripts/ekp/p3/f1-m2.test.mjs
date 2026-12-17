@@ -211,3 +211,23 @@ test("suggestBrandSchemes sends the logo and returns at most 4 clean schemes", a
   assert.match(sent.messages[1].content[0].text, /#0a5c36/);
   assert.ok(!sent.messages[1].content[0].text.includes("not-a-colour"));
 });
+
+test("scheme from the logo's colours, without AI", async () => {
+  const { schemeFromPalette } = await import("../../../src/lib/branding/colors.mjs");
+  // Teal background, orange sun (most common first), as measured from a logo.
+  const s = schemeFromPalette(["#0e5e6f", "#f28c28", "#0f6070"]);
+  assert.equal(s.primary, "#0e5e6f", "most common clear colour becomes primary");
+  assert.ok(contrastRatio(s.accent, "#ffffff") >= 3, "orange accent kept visible on white");
+  assert.ok(s.accent !== s.primary);
+  assert.ok(contrastRatio(s.text, "#ffffff") >= 4.5, "dark text in the logo's hue");
+  assert.deepEqual(s.palette, ["#0e5e6f", "#f28c28", "#0f6070"]);
+  // One colour only: accent is a lighter shade of it.
+  const one = schemeFromPalette(["#7c3aed"]);
+  assert.ok(one.accent !== one.primary);
+  // A pale-only logo still gives readable colours (adjusted).
+  const pale = schemeFromPalette(["#ffe066"]);
+  assert.ok(contrastRatio(pale.primary, "#ffffff") >= 4.5);
+  assert.ok(pale.adjusted.length > 0);
+  assert.equal(schemeFromPalette([]), null);
+  assert.equal(schemeFromPalette(["nope"]), null);
+});

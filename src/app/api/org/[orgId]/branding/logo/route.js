@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import s3Client from "@/lib/s3.mjs";
 import { generateSignedUrl } from "@/lib/s3SignedUrl";
 import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
@@ -24,6 +24,13 @@ export async function GET(req, { params }) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const b = await getSetting(auth.orgId, "branding", { fresh: true });
   if (!b.logoKey) return NextResponse.json({ error: "No logo" }, { status: 404 });
+  // ?inline=1: the bytes from this origin, so the Branding tab can measure the
+  // logo's colours in the browser (a canvas can't read the cross-origin S3 URL).
+  if (new URL(req.url).searchParams.get("inline") === "1") {
+    const obj = await s3Client.send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: b.logoKey }));
+    const bytes = await obj.Body.transformToByteArray();
+    return new NextResponse(bytes, { headers: { "Content-Type": obj.ContentType || "image/png", "Cache-Control": "private, max-age=300" } });
+  }
   const res = NextResponse.redirect(await generateSignedUrl(b.logoKey), 302);
   res.headers.set("Cache-Control", "private, max-age=300");
   return res;

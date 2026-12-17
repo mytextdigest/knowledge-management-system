@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, CheckCircle2, ImageUp, Loader2, Palette, RotateCcw, Sparkles, Trash2, Upload, Wand2,
 } from "lucide-react";
-import { LOGO_MAX_BYTES, checkBrandColor, checkTextColor, isHex } from "@/lib/branding/colors.mjs";
+import { LOGO_MAX_BYTES, checkBrandColor, checkTextColor, isHex, schemeFromPalette } from "@/lib/branding/colors.mjs";
 
 const INPUT = "rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 const SECTION = "space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700";
@@ -162,6 +162,10 @@ export default function BrandingSettings({ orgId, orgName }) {
   const [aiLogo, setAiLogo] = useState(null); // { file, dataUrl } or { current: true, dataUrl }
   const [schemes, setSchemes] = useState([]);
 
+  // Manual: colours detected from the logo in the browser (no AI)
+  const [detected, setDetected] = useState(null);
+  const [detectNote, setDetectNote] = useState("");
+
   useEffect(() => {
     let live = true;
     fetch(`/api/org/${orgId}/branding`, { cache: "no-store" })
@@ -220,6 +224,19 @@ export default function BrandingSettings({ orgId, orgName }) {
     say("Colours saved. The app now uses them for everyone.");
   });
 
+  // Measures the logo's colours in the browser and builds a scheme from them.
+  async function detectColours(src) {
+    setDetectNote("");
+    try {
+      const scheme = schemeFromPalette(measurePalette(await loadImage(src)));
+      setDetected(scheme);
+      if (!scheme) setDetectNote("No clear colours found in this logo (it may be black and white). Pick colours below.");
+    } catch {
+      setDetected(null);
+      setDetectNote("Couldn't read the logo's colours. Pick colours below.");
+    }
+  }
+
   async function uploadLogo(file) {
     if (!file) return;
     const problem = checkLogoFile(file);
@@ -229,8 +246,14 @@ export default function BrandingSettings({ orgId, orgName }) {
       setBranding((b) => ({ ...b, mode: "custom", savedLogoUrl: logoUrl, logoUrl }));
       router.refresh();
       say("Logo uploaded. It shows in the sidebar, on Home and in the browser tab.");
+      await detectColours(await readFile(file));
     });
     if (fileRef.current) fileRef.current.value = "";
+  }
+
+  function useDetected() {
+    setColors({ primary: detected.primary, accent: detected.accent, text: detected.text });
+    say("Detected colours loaded below. Check the preview, then click Save colours.");
   }
 
   const removeLogo = () => run("logo", async () => {
@@ -358,12 +381,44 @@ export default function BrandingSettings({ orgId, orgName }) {
                     {busy === "logo" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Upload logo
                   </button>
                   {branding.savedLogoUrl && (
+                    <button type="button" disabled={busy !== ""} onClick={() => detectColours(`/api/org/${orgId}/branding/logo?inline=1&t=${Date.now()}`)} className={SECONDARY_BTN}><Palette className="h-4 w-4" />Detect colours</button>
+                  )}
+                  {branding.savedLogoUrl && (
                     <button type="button" disabled={busy !== ""} onClick={removeLogo} className={SECONDARY_BTN}><Trash2 className="h-4 w-4" />Remove</button>
                   )}
                 </div>
-                <p className="text-xs text-gray-500">PNG or JPG, up to 1 MB. A square image works best.</p>
+                <p className="text-xs text-gray-500">PNG or JPG, up to 1 MB. A square image works best. Colours are detected from the logo when you upload it.</p>
               </div>
             </div>
+
+            {detectNote && <p className="text-sm text-gray-500">{detectNote}</p>}
+            {detected && (
+              <div className="space-y-3 rounded-xl border border-primary-200 bg-primary-50/40 p-3 dark:border-primary-900 dark:bg-primary-950/20">
+                <div>
+                  <p className="text-sm font-semibold">Colours detected from your logo</p>
+                  <p className="text-xs text-gray-500">{detected.description} Worked out in your browser, without AI.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-gray-500">Found in the logo:</span>
+                  {detected.palette.map((c) => <span key={c} title={c} className="h-5 w-5 rounded border border-gray-200" style={{ background: c }} />)}
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <SchemePreview primary={detected.primary} accent={detected.accent} text={detected.text} logo={branding.savedLogoUrl} name={orgName} />
+                  <div className="space-y-2">
+                    <Swatch color={detected.primary} label="Primary" />
+                    <Swatch color={detected.accent} label="Accent" />
+                    <Swatch color={detected.text} label="Text" />
+                    {detected.adjusted?.length > 0 && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">Adjusted for readability: {detected.adjusted.map((a) => `${a.field} ${a.from} → ${a.to}`).join(", ")}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={useDetected} className={PRIMARY_BTN}>Use these colours</button>
+                  <button type="button" onClick={() => { setDetected(null); setDetectNote(""); }} className={SECONDARY_BTN}>Dismiss</button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className={SECTION}>
