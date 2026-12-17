@@ -10,8 +10,10 @@ import {
   normalizeLandingConfig, validLandingConfig,
 } from "../../../src/lib/landing/config.mjs";
 import {
-  brandPalette, brandingCss, checkBrandColor, contrastRatio, sniffLogoType, validBranding, DEFAULT_BRANDING,
+  brandPalette, brandingCss, brandingMode, checkBrandColor, checkTextColor, contrastRatio, normalizeScheme,
+  sniffLogoType, validBranding, DEFAULT_BRANDING,
 } from "../../../src/lib/branding/colors.mjs";
+import { suggestBrandSchemes } from "../../../src/lib/branding/suggest.js";
 import { SETTINGS_REGISTRY, validateSetting } from "../../../src/lib/settings/registry.mjs";
 import { resolveFeaturedItems } from "../../../src/lib/landing/resolve.js";
 
@@ -137,11 +139,11 @@ test("palette and CSS only from validated hex values", () => {
   const p = brandPalette("#0A5C36");
   assert.equal(p[600], "#0a5c36");
   assert.equal(Object.keys(p).length, 10);
-  const css = brandingCss({ ...DEFAULT_BRANDING, primary: "#0a5c36", accent: "#f2a900" });
+  const css = brandingCss({ ...DEFAULT_BRANDING, mode: "custom", primary: "#0a5c36", accent: "#f2a900" });
   assert.match(css, /--primary-600:#0a5c36;/);
   assert.match(css, /--brand-accent:#f2a900;/);
   assert.match(css, /^:root\{.*\}\.dark\{.*\}$/);
-  assert.equal(brandingCss({ ...DEFAULT_BRANDING, primary: "red;}body{display:none" }), "", "invalid values never reach the CSS");
+  assert.equal(brandingCss({ ...DEFAULT_BRANDING, mode: "custom", primary: "red;}body{display:none" }), "", "invalid values never reach the CSS");
   assert.equal(brandingCss(DEFAULT_BRANDING), "");
   assert.equal(validBranding({ ...DEFAULT_BRANDING, logoKey: "../etc/passwd" }), false);
 });
@@ -151,4 +153,61 @@ test("logo type comes from the bytes: PNG and JPG only, SVG refused", () => {
   assert.equal(sniffLogoType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), "image/jpeg");
   assert.equal(sniffLogoType(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')), null);
   assert.equal(sniffLogoType(new TextEncoder().encode("GIF89a")), null);
+});
+
+test("modes: default shows the KMS look but keeps the saved values; legacy values count as custom", () => {
+  const saved = { ...DEFAULT_BRANDING, mode: "default", primary: "#0a5c36", text: "#1f2937", logoKey: "branding/o1/logo", logoVersion: "x" };
+  assert.equal(validBranding(saved), true);
+  assert.equal(brandingCss(saved), "", "default mode applies nothing");
+  assert.match(brandingCss({ ...saved, mode: "custom" }), /--primary-600:#0a5c36/);
+  assert.equal(brandingMode({ primary: "#0a5c36", accent: null, logoKey: null, logoVersion: null }), "custom", "saved before modes existed");
+  assert.equal(brandingMode({ primary: null, accent: null, logoKey: null, logoVersion: null }), "default");
+  assert.equal(validBranding({ ...saved, mode: "dark" }), false);
+});
+
+test("text colour: light mode only, checked on white", () => {
+  const css = brandingCss({ ...DEFAULT_BRANDING, mode: "custom", text: "#1f2937" });
+  assert.match(css, /^html:not\(\.dark\)\{--foreground:#1f2937;/);
+  assert.ok(!css.includes(".dark{"), "dark mode keeps its light text");
+  assert.equal(checkTextColor("#1f2937").ok, true);
+  const light = checkTextColor("#9ca3af");
+  assert.equal(light.ok, false);
+  assert.ok(contrastRatio(light.suggestion, "#ffffff") >= 4.5);
+});
+
+test("AI schemes are cleaned: bad hex dropped, unreadable colours adjusted", () => {
+  assert.equal(normalizeScheme({ name: "x", primary: "green", accent: "#f2a900", text: "#111111" }), null);
+  const s = normalizeScheme({ name: "Sunny", description: "Bright", primary: "#FFE066", accent: "#f2a900", text: "#BBBBBB" });
+  assert.deepEqual(s.adjusted.map((a) => a.field), ["accent", "primary", "text"]);
+  assert.ok(contrastRatio(s.primary, "#ffffff") >= 4.5);
+  assert.ok(contrastRatio(s.text, "#ffffff") >= 4.5);
+  assert.ok(contrastRatio(s.accent, "#ffffff") >= 3, "pale gold accent darkened until visible on white");
+  const ok = normalizeScheme({ name: "Forest", primary: "#0a5c36", accent: "#c36f0a", text: "#1f2937" });
+  assert.deepEqual(ok.adjusted, []);
+  const white = normalizeScheme({ name: "High Contrast", primary: "#0a5c36", accent: "#ffffff", text: "#000000" });
+  assert.equal(white.adjusted[0].field, "accent", "a white accent would be invisible on the page");
+  assert.ok(contrastRatio(white.accent, "#ffffff") >= 3);
+});
+
+test("suggestBrandSchemes sends the logo and returns at most 4 clean schemes", async () => {
+  let sent;
+  const fake = { chat: { completions: { create: async (req) => {
+    sent = req;
+    const schemes = [
+      { name: "A", primary: "#0a5c36", accent: "#f2a900", text: "#1f2937" },
+      { name: "B", primary: "#ffe066", accent: "#0a5c36", text: "#222222" },
+      { name: "Broken", primary: "nope", accent: "#000000", text: "#000000" },
+      { name: "C", primary: "#1d4ed8", accent: "#60a5fa", text: "#0f172a" },
+      { name: "D", primary: "#7c2d12", accent: "#fb923c", text: "#1c1917" },
+      { name: "E", primary: "#334155", accent: "#94a3b8", text: "#0f172a" },
+    ];
+    return { choices: [{ message: { content: JSON.stringify({ schemes }) } }] };
+  } } } };
+  const out = await suggestBrandSchemes({ openai: fake, imageDataUrl: "data:image/png;base64,AAAA", palette: ["#0a5c36", "not-a-colour"] });
+  assert.equal(out.length, 4);
+  assert.deepEqual(out.map((x) => x.name), ["A", "B", "C", "D"]);
+  assert.equal(sent.model, "gpt-4o-mini");
+  assert.equal(sent.messages[1].content[1].image_url.url, "data:image/png;base64,AAAA");
+  assert.match(sent.messages[1].content[0].text, /#0a5c36/);
+  assert.ok(!sent.messages[1].content[0].text.includes("not-a-colour"));
 });
