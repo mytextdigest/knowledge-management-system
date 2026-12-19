@@ -422,7 +422,12 @@ export default function LandingView({
               {data.trending.map((t) => (
                 <Link
                   key={t.id}
-                  href={`/org/${orgId}/topics/${t.id}`}
+                  href={
+                    // Only org-wide (repository) topics have a hub.
+                    t.scope === "repository"
+                      ? `/org/${orgId}/topics/${t.id}`
+                      : t.href
+                  }
                   className="rounded-full border border-gray-200 px-3 py-1 text-sm text-gray-700 hover:border-primary-400 hover:text-primary-700 dark:border-gray-700 dark:text-gray-200"
                 >
                   {t.label}{" "}
