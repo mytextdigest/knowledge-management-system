@@ -16,15 +16,21 @@ function useResource(orgId, endpoint, enabled = true) {
     let active = true;
     setState({ data: null, error: "" });
     fetch(`/api/org/${orgId}/${endpoint}`)
-      .then((r) => {
-        if (!r.ok) throw Error("Unable to load this section.");
+      .then(async (r) => {
+        if (!r.ok) {
+          const body = await r.json().catch(() => ({}));
+          const error = Error("Unable to load this section.");
+          error.code = body.error;
+          throw error;
+        }
         return r.json();
       })
       .then((data) => {
         if (active) setState({ data, error: "" });
       })
       .catch((error) => {
-        if (active) setState({ data: null, error: error.message });
+        if (active)
+          setState({ data: null, error: error.message, code: error.code });
       });
     return () => {
       active = false;
@@ -117,13 +123,32 @@ function relativeTime(value) {
 // Show actionable personalized activity without exposing raw notification types.
 export default function MyHome({ orgId }) {
   const router = useRouter();
-  const [feed] = useResource(orgId, "my-home");
+  const [feed, setFeed] = useResource(orgId, "my-home");
   const [tasks] = useResource(orgId, "task-counts");
   const [rec] = useResource(orgId, "recommendations");
   const [following, setFollowing] = useResource(orgId, "watches");
   const [searchError, setSearchError] = useState("");
   const [followError, setFollowError] = useState("");
   const empty = (message) => <p className="text-sm text-gray-500">{message}</p>;
+  const alertBox =
+    "rounded bg-amber-50 p-2 text-amber-800 dark:bg-amber-950 dark:text-amber-200";
+  // Opening an update marks it read, like the notification center does.
+  const markRead = (n) => {
+    if (n.readAt) return;
+    setFeed((old) => ({
+      ...old,
+      data: {
+        ...old.data,
+        updates: old.data.updates.map((x) =>
+          x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x,
+        ),
+      },
+    }));
+    fetch(
+      `/api/org/${orgId}/notifications/${encodeURIComponent(n.id)}/read`,
+      { method: "PATCH", keepalive: true },
+    ).catch(() => {});
+  };
   return (
     <main className="space-y-5">
       <header>
@@ -148,7 +173,11 @@ export default function MyHome({ orgId }) {
                       />
                     )}
                     {n.link?.startsWith("/") && !n.link.startsWith("//") ? (
-                      <Link className={`${link} font-semibold`} href={n.link}>
+                      <Link
+                        className={`${link} font-semibold`}
+                        href={n.link}
+                        onClick={() => markRead(n)}
+                      >
                         {n.title}
                       </Link>
                     ) : (
@@ -167,7 +196,7 @@ export default function MyHome({ orgId }) {
         </Card>
         <Card title="Saved searches — new results" icon={Bookmark} state={feed}>
           {searchError && (
-            <p role="alert" className="rounded bg-amber-50 p-2 text-amber-800">
+            <p role="alert" className={alertBox}>
               {searchError}
             </p>
           )}
@@ -198,7 +227,15 @@ export default function MyHome({ orgId }) {
               ))
             : empty("No saved searches yet. Save one from the Repository.")}
         </Card>
-        <Card title="Recommended for you" icon={Sparkles} state={rec}>
+        <Card
+          title="Recommended for you"
+          icon={Sparkles}
+          state={
+            rec.code === "ORG_OPENAI_KEY_MISSING"
+              ? { data: { recommendations: [] }, error: "" }
+              : rec
+          }
+        >
           {rec.data?.recommendations?.length
             ? rec.data.recommendations.map((d) => (
                 <Link
@@ -209,7 +246,11 @@ export default function MyHome({ orgId }) {
                   {d.filename || d.title || "Recommended document"}
                 </Link>
               ))
-            : empty("No recommendations yet.")}
+            : empty(
+                rec.code === "ORG_OPENAI_KEY_MISSING"
+                  ? "Recommendations need the organization's OpenAI key. Ask an admin to add it in Org Settings."
+                  : "No recommendations yet.",
+              )}
         </Card>
         <Card title="Recently viewed" icon={Clock} state={feed}>
           {feed.data?.recent.length
@@ -233,7 +274,7 @@ export default function MyHome({ orgId }) {
         </Card>
         <Card title="Following" icon={Rss} state={following}>
           {followError && (
-            <p role="alert" className="rounded bg-amber-50 p-2 text-amber-800">
+            <p role="alert" className={alertBox}>
               {followError}
             </p>
           )}
