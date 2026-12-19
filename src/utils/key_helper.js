@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "../lib/prisma.mjs";
 
 export async function getUserOpenAIKey(userId) {
   const setting = await prisma.setting.findUnique({

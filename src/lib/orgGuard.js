@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma";
-import { ensureFreshPrincipals } from "@/lib/identity/entraIdentity";
+import { prisma } from "./prisma.mjs";
+import { ensureFreshPrincipals } from "./identity/entraIdentity.js";
 
 export async function resolveOrgRole(email, orgId) {
   const user = await prisma.user.findUnique({

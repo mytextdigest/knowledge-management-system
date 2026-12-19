@@ -1,3 +1,4 @@
+import { scanSavedSearches } from "../watch/scan.js";
 // EKP Workstream A, F3: the scheduled job registry. Each entry is one kind of
 // job; the worker's scheduler (worker/scheduler.js) runs it per org on its
 // interval, and Settings → Scheduled jobs lets a super admin turn it on, set
@@ -60,7 +61,8 @@ async function queueSync({ prisma, orgId, enqueue, provider, name }) {
     where: { orgId_provider: { orgId, provider } },
     select: { id: true, status: true },
   });
-  if (integration?.status !== "connected") return { skipped: `${name} isn't connected` };
+  if (integration?.status !== "connected")
+    return { skipped: `${name} isn't connected` };
 
   const inFlight = await prisma.syncRun.findFirst({
     where: {
@@ -70,20 +72,38 @@ async function queueSync({ prisma, orgId, enqueue, provider, name }) {
     },
     select: { id: true },
   });
-  if (inFlight) return { skipped: "A sync is already running", syncRunId: inFlight.id };
+  if (inFlight)
+    return { skipped: "A sync is already running", syncRunId: inFlight.id };
 
   const syncRun = await prisma.syncRun.create({
-    data: { integrationId: integration.id, status: "running", trigger: "scheduled" },
+    data: {
+      integrationId: integration.id,
+      status: "running",
+      trigger: "scheduled",
+    },
   });
-  await enqueue({ type: `${provider}_sync`, integrationId: integration.id, syncRunId: syncRun.id });
+  await enqueue({
+    type: `${provider}_sync`,
+    integrationId: integration.id,
+    syncRunId: syncRun.id,
+  });
   return { syncRunId: syncRun.id };
 }
 
 export const JOB_DEFINITIONS = {
-  "analytics.gap-scan": { label: "Search knowledge gaps", description: "Links recent unsuccessful searches and low-confidence answers to knowledge gaps.", defaultIntervalMinutes: 1440, minIntervalMinutes: 60, appliesTo: () => true, run: ({prisma,orgId}) => scanSearchGaps(prisma,{orgId}) },
+  "analytics.gap-scan": {
+    label: "Search knowledge gaps",
+    description:
+      "Links recent unsuccessful searches and low-confidence answers to knowledge gaps.",
+    defaultIntervalMinutes: 1440,
+    minIntervalMinutes: 60,
+    appliesTo: () => true,
+    run: ({ prisma, orgId }) => scanSearchGaps(prisma, { orgId }),
+  },
   "links.check": {
     label: "Document link health",
-    description: "Checks external document URLs for broken links; private/internal addresses are never requested.",
+    description:
+      "Checks external document URLs for broken links; private/internal addresses are never requested.",
     defaultIntervalMinutes: 1440,
     minIntervalMinutes: 60,
     lockMinutes: 60,
@@ -94,7 +114,8 @@ export const JOB_DEFINITIONS = {
   // days each run so late clicks and follow-ups are counted.
   "analytics.rollup": {
     label: "Usage analytics roll-up",
-    description: "Computes daily search, question, click-through, bounce and time-to-answer figures for the Usage & adoption dashboard.",
+    description:
+      "Computes daily search, question, click-through, bounce and time-to-answer figures for the Usage & adoption dashboard.",
     defaultIntervalMinutes: 1440,
     minIntervalMinutes: 60,
     lockMinutes: 60,
@@ -103,19 +124,35 @@ export const JOB_DEFINITIONS = {
   },
   "sharepoint.sync": {
     label: "SharePoint sync",
-    description: "Picks up new and changed files from the connected SharePoint sites, same as Sync Now.",
+    description:
+      "Picks up new and changed files from the connected SharePoint sites, same as Sync Now.",
     defaultIntervalMinutes: 60,
     appliesTo: ({ prisma, orgId }) => connected(prisma, orgId, "sharepoint"),
-    run: ({ prisma, orgId, enqueue }) => queueSync({ prisma, orgId, enqueue, provider: "sharepoint", name: "SharePoint" }),
+    run: ({ prisma, orgId, enqueue }) =>
+      queueSync({
+        prisma,
+        orgId,
+        enqueue,
+        provider: "sharepoint",
+        name: "SharePoint",
+      }),
   },
 
   // A-17: ServiceNow Knowledge Base articles, same as its Sync Now.
   "servicenow.sync": {
     label: "ServiceNow sync",
-    description: "Picks up new, changed and retired articles from the mapped ServiceNow knowledge bases, same as Sync Now.",
+    description:
+      "Picks up new, changed and retired articles from the mapped ServiceNow knowledge bases, same as Sync Now.",
     defaultIntervalMinutes: 60,
     appliesTo: ({ prisma, orgId }) => connected(prisma, orgId, "servicenow"),
-    run: ({ prisma, orgId, enqueue }) => queueSync({ prisma, orgId, enqueue, provider: "servicenow", name: "ServiceNow" }),
+    run: ({ prisma, orgId, enqueue }) =>
+      queueSync({
+        prisma,
+        orgId,
+        enqueue,
+        provider: "servicenow",
+        name: "ServiceNow",
+      }),
   },
 
   // A-11/A-21: the full daily pass. Re-reads every synced file's SharePoint
@@ -132,20 +169,40 @@ export const JOB_DEFINITIONS = {
       const integration = await prisma.orgIntegration.findUnique({
         where: { orgId_provider: { orgId, provider: "sharepoint" } },
       });
-      if (integration?.status !== "connected") return { skipped: "SharePoint isn't connected" };
+      if (integration?.status !== "connected")
+        return { skipped: "SharePoint isn't connected" };
       const tenantId = integration.scopeConfig?.tenantId;
       const accessToken = await getCachedAppOnlyToken(tenantId);
       const resolver = createAclResolver({ graphToken: accessToken, tenantId });
-      const result = await refreshIntegrationAcls(prisma, { integration, accessToken, resolver });
-      return resolver ? result : { ...result, warning: "SharePoint certificate not configured: file permissions not refreshed" };
+      const result = await refreshIntegrationAcls(prisma, {
+        integration,
+        accessToken,
+        resolver,
+      });
+      return resolver
+        ? result
+        : {
+            ...result,
+            warning:
+              "SharePoint certificate not configured: file permissions not refreshed",
+          };
     },
   },
 
   // B-18 (E25): start periodic reviews for documents that are due under a
   // review policy, and escalate overdue ones to the department admin.
+  "watch.saved-search-scan": {
+    label: "Saved search scan",
+    description: "Find new published matches",
+    defaultIntervalMinutes: 60,
+    minIntervalMinutes: 60,
+    appliesTo: () => true,
+    run: scanSavedSearches,
+  },
   "reviews.due-scan": {
     label: "Periodic review scan",
-    description: "Starts a review for each published document that is due under a review policy, notifies its reviewer, and escalates overdue reviews to the department admin.",
+    description:
+      "Starts a review for each published document that is due under a review policy, notifies its reviewer, and escalates overdue reviews to the department admin.",
     defaultIntervalMinutes: 1440,
     minIntervalMinutes: 60,
     appliesTo: () => true,
@@ -156,7 +213,8 @@ export const JOB_DEFINITIONS = {
   // review for each (never a second while one is open).
   "content.stale-scan": {
     label: "Stale content scan",
-    description: "Flags published documents that may be outdated, opens one review for each, and notifies the owner.",
+    description:
+      "Flags published documents that may be outdated, opens one review for each, and notifies the owner.",
     defaultIntervalMinutes: 1440,
     minIntervalMinutes: 60,
     appliesTo: () => true,
@@ -168,7 +226,8 @@ export const JOB_DEFINITIONS = {
   // passed. "Never purge" (null) makes this a no-op.
   "documents.purge-deleted": {
     label: "Purge deleted documents",
-    description: "Permanently removes deleted documents (files, versions, chunks) once the retention period has passed. Does nothing while retention is set to never purge.",
+    description:
+      "Permanently removes deleted documents (files, versions, chunks) once the retention period has passed. Does nothing while retention is set to never purge.",
     defaultIntervalMinutes: 1440,
     minIntervalMinutes: 60,
     lockMinutes: 60,
@@ -196,7 +255,7 @@ export async function ensureOrgJobs(prisma, orgId) {
         name,
         orgId,
         intervalMinutes: def.defaultIntervalMinutes,
-        enabled: false,
+        enabled: name === "watch.saved-search-scan",
         nextRunAt: new Date(Date.now() + def.defaultIntervalMinutes * 60_000),
       },
     });

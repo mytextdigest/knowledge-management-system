@@ -2,13 +2,15 @@ import sys
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tests_data import T, REQS, OWN, SHARED
 T = sorted(T, key=lambda x: (int(x["req"][1:]), int(x["id"].split("-")[1])))
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.utils import get_column_letter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "EKP_E2E_Test_Plan_11_30_2026.xlsx")
+# Preserve tester evidence and bug entries when rebuilding from generator data.
+previous = load_workbook(OUT) if os.path.exists(OUT) else None
 F = "Calibri"
 NAVY = "1F3864"; TEAL = "2E75B6"; GREY = "F2F2F2"
 thin = Side(style="thin", color="BFBFBF"); BORDER = Border(left=thin, right=thin, top=thin, bottom=thin)
@@ -84,6 +86,9 @@ rm.sheet_view.showGridLines = False
 # ---------------- Test Cases ----------------
 ws = wb.create_sheet("Test Cases")
 TESTERS = [("Tanzeela", "375623"), ("Azizur", "7030A0"), ("Simran", "C55A11"), ("Sandeep", "2F5597")]
+# Each tester has 4 result columns starting at column L (index 11).
+RESULT_SPAN = slice(11, 11 + 4 * len(TESTERS))
+previous_results = {row[0]: row[RESULT_SPAN] for row in list(previous["Test Cases"].values)[1:]} if previous else {}
 cols = [("Test ID", 9), ("NYPA Req", 8), ("Area", 12), ("Test", 30), ("Where", 14), ("Accounts", 13),
         ("Before you start", 32), ("Steps (click path)", 62), ("Expected result", 48), ("Test files", 22), ("Overall", 11)]
 fills = [H_FILL] * 10 + [PatternFill("solid", fgColor="404040")]
@@ -102,7 +107,7 @@ for n, tc in enumerate(T, 2):
     cnt = lambda v: "+".join(f'({x}="{v}")' for x in sc)
     overall = f'=IF({cnt("Fail")}>0,"Fail",IF({cnt("Blocked")}>0,"Blocked",IF({cnt("Pass")}={len(TESTERS)},"Pass",IF({cnt("Pass")}>0,"In progress","Not run"))))'
     vals = [tc["id"], tc["req"], tc["area"], tc["title"], tc["where"], tc["accounts"], tc["before"], tc["steps"], tc["expected"], tc["files"], overall]
-    vals += ["Not run", None, "", ""] * 3
+    vals += list(previous_results.get(tc["id"], ["Not run", None, "", ""] * len(TESTERS)))
     for i, v in enumerate(vals, 1):
         c = ws.cell(n, i, v); c.font = BODY; c.alignment = WRAP; c.border = BORDER
     ws.cell(n, 1).font = Font(name=F, size=10, bold=True)
@@ -202,5 +207,10 @@ for sh in wb.worksheets:
     sh.page_setup.orientation = "landscape"; sh.page_setup.fitToWidth = 1; sh.page_setup.fitToHeight = 0
     sh.sheet_properties.pageSetUpPr.fitToPage = True
 wb["Test Cases"].print_title_rows = "1:1"
+if previous:
+    for row in previous["Bugs"].iter_rows(min_row=2, max_col=13):
+        for cell in row:
+            if cell.value is not None:
+                bg.cell(cell.row, cell.column, cell.value)
 wb.save(OUT)
 print("saved", OUT, len(T), "tests")

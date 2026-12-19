@@ -30,10 +30,15 @@
 // matching the user. super_admin and the uploader skip it.
 
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { isSuperAdmin } from "@/lib/orgGuard";
-import { documentAclSql, documentAclWhere, documentIdsPassingAcl, getUserPrincipals } from "@/lib/access/documentAcl";
-import { UNPUBLISHED_LIFECYCLES } from "@/lib/workflows/publishFlow";
+import { prisma } from "../prisma.mjs";
+import { isSuperAdmin } from "../orgGuard.js";
+import {
+  documentAclSql,
+  documentAclWhere,
+  documentIdsPassingAcl,
+  getUserPrincipals,
+} from "./documentAcl.js";
+import { UNPUBLISHED_LIFECYCLES } from "../workflows/publishFlow.js";
 
 export { getUserPrincipals };
 
@@ -63,9 +68,15 @@ export function documentAccessSql({
   superAdminSeesAll = false,
 }) {
   const t = Prisma.raw(`"${alias}"`);
-  const projectOrgFilter = orgId ? Prisma.sql`AND acc_p."orgId" = ${orgId}` : Prisma.empty;
-  const superAdminAll = superAdminSeesAll ? Prisma.sql`${isSuperAdmin} OR` : Prisma.empty;
-  const own = includeOwn ? Prisma.sql`OR ${t}."userId" = ${userId}` : Prisma.empty;
+  const projectOrgFilter = orgId
+    ? Prisma.sql`AND acc_p."orgId" = ${orgId}`
+    : Prisma.empty;
+  const superAdminAll = superAdminSeesAll
+    ? Prisma.sql`${isSuperAdmin} OR`
+    : Prisma.empty;
+  const own = includeOwn
+    ? Prisma.sql`OR ${t}."userId" = ${userId}`
+    : Prisma.empty;
 
   return Prisma.sql`(${t}."deletedAt" IS NULL AND (
     ${superAdminAll}
@@ -84,21 +95,43 @@ export function documentAccessSql({
 }
 
 // Search, chat retrieval and decision evidence/browse.
-export function searchAccessSql({ userId, orgId, isSuperAdmin = false, alias = "d" }) {
+export function searchAccessSql({
+  userId,
+  orgId,
+  isSuperAdmin = false,
+  alias = "d",
+}) {
   return documentAccessSql({ userId, orgId, isSuperAdmin, alias });
 }
 
 // Knowledge graph, related documents, relationships and conflicts.
-export function knowledgeAccessSql({ userId, isSuperAdmin = false, alias = "d" }) {
-  return documentAccessSql({ userId, isSuperAdmin, alias, includeOwn: true, superAdminSeesAll: true });
+export function knowledgeAccessSql({
+  userId,
+  isSuperAdmin = false,
+  alias = "d",
+}) {
+  return documentAccessSql({
+    userId,
+    isSuperAdmin,
+    alias,
+    includeOwn: true,
+    superAdminSeesAll: true,
+  });
 }
 
 // Prisma `where` equivalent of searchAccessSql, for routes that load
 // documents with the Prisma client (e.g. the chat workflow document).
 // `principals` comes from getUserPrincipals; without it, documents with
 // source permissions are excluded.
-export function searchAccessWhere({ userId, orgId, isSuperAdmin = false, principals }) {
-  const member = isSuperAdmin ? {} : { department: { members: { some: { userId } } } };
+export function searchAccessWhere({
+  userId,
+  orgId,
+  isSuperAdmin = false,
+  principals,
+}) {
+  const member = isSuperAdmin
+    ? {}
+    : { department: { members: { some: { userId } } } };
   return {
     deletedAt: null,
     AND: [
@@ -119,26 +152,50 @@ export function searchAccessWhere({ userId, orgId, isSuperAdmin = false, princip
 
 // Prisma `where` for the org repository listing (browse policy). userDeptIds
 // are the user's departments; adminDeptIds the ones they administer.
-export function repositoryAccessWhere({ orgId, role, userDeptIds, adminDeptIds = [], principals }) {
+export function repositoryAccessWhere({
+  orgId,
+  role,
+  userDeptIds,
+  adminDeptIds = [],
+  principals,
+}) {
   if (isSuperAdmin(role)) {
-    return { deletedAt: null, OR: [{ scope: "repository", orgId }, { project: { scope: "org", orgId } }] };
+    return {
+      deletedAt: null,
+      OR: [
+        { scope: "repository", orgId },
+        { project: { scope: "org", orgId } },
+      ],
+    };
   }
-  const draftAllowed = role === "dept_admin" && adminDeptIds.length
-    ? [
-        { departmentId: { in: adminDeptIds } },
-        { departmentId: null, project: { departmentId: { in: adminDeptIds } } },
-      ]
-    : [];
+  const draftAllowed =
+    role === "dept_admin" && adminDeptIds.length
+      ? [
+          { departmentId: { in: adminDeptIds } },
+          {
+            departmentId: null,
+            project: { departmentId: { in: adminDeptIds } },
+          },
+        ]
+      : [];
   return {
     AND: [
       { deletedAt: null },
       {
         OR: [
-          { scope: "repository", orgId, OR: [{ departmentId: null }, { departmentId: { in: userDeptIds } }] },
-          { project: { scope: "org", orgId, departmentId: { in: userDeptIds } } },
+          {
+            scope: "repository",
+            orgId,
+            OR: [{ departmentId: null }, { departmentId: { in: userDeptIds } }],
+          },
+          {
+            project: { scope: "org", orgId, departmentId: { in: userDeptIds } },
+          },
         ],
       },
-      { OR: [{ lifecycle: { notIn: UNPUBLISHED_LIFECYCLES } }, ...draftAllowed] },
+      {
+        OR: [{ lifecycle: { notIn: UNPUBLISHED_LIFECYCLES } }, ...draftAllowed],
+      },
       documentAclWhere({ principals }),
     ],
   };
@@ -168,7 +225,9 @@ async function isDepartmentAdmin(db, departmentId, userId) {
 async function passesAcl(db, document, userId) {
   if (!document?.id) return false;
   if (document.aclSyncedAt === null) return true;
-  return (await documentIdsPassingAcl(db, [document.id], { userId })).has(document.id);
+  return (await documentIdsPassingAcl(db, [document.id], { userId })).has(
+    document.id,
+  );
 }
 
 // The department that governs a document: its own, else its project's.
@@ -192,13 +251,19 @@ export async function getAdminDepartmentIds(userId, { db = prisma } = {}) {
  * documents, nor documents with no department. `document` needs userId,
  * departmentId and `project.departmentId`.
  */
-export async function canManageDocument(document, { userId, role, db = prisma }) {
+export async function canManageDocument(
+  document,
+  { userId, role, db = prisma },
+) {
   if (document.deletedAt) return false;
   if (document.userId === userId || isSuperAdmin(role)) return true;
   if (role !== "dept_admin") return false;
   const departmentId = effectiveDepartmentId(document);
   if (!departmentId) return false;
-  return (await isDepartmentAdmin(db, departmentId, userId)) && passesAcl(db, document, userId);
+  return (
+    (await isDepartmentAdmin(db, departmentId, userId)) &&
+    passesAcl(db, document, userId)
+  );
 }
 
 /**
@@ -206,7 +271,10 @@ export async function canManageDocument(document, { userId, role, db = prisma })
  * detail and review). `document` needs scope, lifecycle, departmentId and
  * projectId.
  */
-export async function canAccessDocument(document, { userId, isSuperAdmin = false, db = prisma }) {
+export async function canAccessDocument(
+  document,
+  { userId, isSuperAdmin = false, db = prisma },
+) {
   if (document.deletedAt) return false;
   if (isSuperAdmin) return true;
   return (await passesRoleRules()) && passesAcl(db, document, userId);
@@ -237,14 +305,21 @@ export async function canAccessDocument(document, { userId, isSuperAdmin = false
  * userId, scope, lifecycle, departmentId and `project` (userId, scope,
  * departmentId) or null.
  */
-export async function canInteractWithDocument(document, { userId, isSuperAdmin = false, db = prisma }) {
+export async function canInteractWithDocument(
+  document,
+  { userId, isSuperAdmin = false, db = prisma },
+) {
   if (document.deletedAt) return false;
   if (document.userId === userId || isSuperAdmin) return true;
   return (await passesRoleRules()) && passesAcl(db, document, userId);
 
   async function passesRoleRules() {
     if (document.scope === "repository" && document.lifecycle === "published") {
-      if (!document.departmentId || (await isDepartmentMember(db, document.departmentId, userId))) return true;
+      if (
+        !document.departmentId ||
+        (await isDepartmentMember(db, document.departmentId, userId))
+      )
+        return true;
     }
     if (document.project) {
       if (document.project.userId === userId) return true;
@@ -270,11 +345,25 @@ export async function canViewDocument(document, { userId, role, db = prisma }) {
   async function passesRoleRules() {
     const departmentId = effectiveDepartmentId(document);
     if (UNPUBLISHED_LIFECYCLES.includes(document.lifecycle)) {
-      if (role === "dept_admin" && departmentId && (await isDepartmentAdmin(db, departmentId, userId))) return true;
+      if (
+        role === "dept_admin" &&
+        departmentId &&
+        (await isDepartmentAdmin(db, departmentId, userId))
+      )
+        return true;
       // B-15: a reviewer assigned in the document's workflow may open it.
-      return Boolean(document.id) && Boolean(await db.workflowTask.findFirst({
-        where: { assigneeId: userId, instance: { documentId: document.id } }, select: { id: true },
-      }));
+      return (
+        Boolean(document.id) &&
+        Boolean(
+          await db.workflowTask.findFirst({
+            where: {
+              assigneeId: userId,
+              instance: { documentId: document.id },
+            },
+            select: { id: true },
+          }),
+        )
+      );
     }
     if (!departmentId) return true;
     return isDepartmentMember(db, departmentId, userId);
@@ -286,7 +375,10 @@ export async function canViewDocument(document, { userId, role, db = prisma }) {
  * project or department timeline), so membership needs only one query.
  * Uses the document's own departmentId only (not its project's).
  */
-export async function filterAccessibleDocuments(documents, { userId, role, db = prisma }) {
+export async function filterAccessibleDocuments(
+  documents,
+  { userId, role, db = prisma },
+) {
   documents = documents.filter((d) => !d.deletedAt);
   if (isSuperAdmin(role)) return documents;
 
@@ -294,7 +386,7 @@ export async function filterAccessibleDocuments(documents, { userId, role, db = 
     ...new Set(
       documents
         .filter((d) => d.userId !== userId && d.departmentId)
-        .map((d) => d.departmentId)
+        .map((d) => d.departmentId),
     ),
   ];
 
@@ -306,16 +398,27 @@ export async function filterAccessibleDocuments(documents, { userId, role, db = 
     : [];
   const memberDeptIds = new Set(memberships.map((m) => m.departmentId));
   const adminDeptIds = new Set(
-    role === "dept_admin" ? memberships.filter((m) => m.role === "admin").map((m) => m.departmentId) : []
+    role === "dept_admin"
+      ? memberships.filter((m) => m.role === "admin").map((m) => m.departmentId)
+      : [],
   );
 
   const allowed = documents.filter((d) => {
     if (d.userId === userId) return true;
-    if (UNPUBLISHED_LIFECYCLES.includes(d.lifecycle)) return adminDeptIds.has(d.departmentId);
+    if (UNPUBLISHED_LIFECYCLES.includes(d.lifecycle))
+      return adminDeptIds.has(d.departmentId);
     if (!d.departmentId) return true;
     return memberDeptIds.has(d.departmentId);
   });
-  const needsAcl = allowed.filter((d) => d.userId !== userId && d.aclSyncedAt !== null);
-  const passing = await documentIdsPassingAcl(db, needsAcl.map((d) => d.id), { userId });
-  return allowed.filter((d) => d.userId === userId || d.aclSyncedAt === null || passing.has(d.id));
+  const needsAcl = allowed.filter(
+    (d) => d.userId !== userId && d.aclSyncedAt !== null,
+  );
+  const passing = await documentIdsPassingAcl(
+    db,
+    needsAcl.map((d) => d.id),
+    { userId },
+  );
+  return allowed.filter(
+    (d) => d.userId === userId || d.aclSyncedAt === null || passing.has(d.id),
+  );
 }

@@ -170,13 +170,13 @@ Export a compact `MyHomeSummary` component for F1's landing-page widget (F1-M2 u
 | `F2-5` | M1 · Following and Saved searches lists | `DONE` | `F2-2`, `F2-4` | #47 | | 2026-12-09 |
 | `F2-6` | M1 · Test cases added to the workbook | `DONE` | `F2-5` | #47 | | 2026-12-09 |
 | `F2-M1` | **Milestone PR + demo: Save and follow** (Sat 5 Dec) | `DONE` | `F2-2`–`F2-6` | #47 | | 2026-12-12 |
-| `F2-7` | M2 · `emitDocumentEvent` hooks + `watch.document_changed` | `TODO` | `F2-M1` | | | |
-| `F2-8` | M2 · `watch.new_match` on publish and tag acceptance | `TODO` | `F2-7` | | | |
-| `F2-9` | M2 · `watch.saved-search-scan` job | `TODO` | `F2-M1` | | | |
-| `F2-10` | M2 · Notification preferences for the new types | `TODO` | `F2-7` | | | |
-| `F2-11` | M2 · Term and topic hubs with Follow | `TODO` | `F2-4` | | | |
-| `F2-12` | M2 · Test cases added to the workbook | `TODO` | `F2-11` | | | |
-| `F2-M2` | **Milestone PR + demo: Stay informed + topic hubs** (Thu 10 Dec) | `TODO` | `F2-7`–`F2-12` | | | |
+| `F2-7` | M2 · `emitDocumentEvent` hooks + `watch.document_changed` | `IN REVIEW` | `F2-M1` | #49 | 2026-12-17 | |
+| `F2-8` | M2 · `watch.new_match` on publish and tag acceptance | `IN REVIEW` | `F2-7` | #49 | 2026-12-17 | |
+| `F2-9` | M2 · `watch.saved-search-scan` job | `IN REVIEW` | `F2-M1` | #49 | 2026-12-17 | |
+| `F2-10` | M2 · Notification preferences for the new types | `IN REVIEW` | `F2-7` | #49 | 2026-12-17 | |
+| `F2-11` | M2 · Term and topic hubs with Follow | `IN REVIEW` | `F2-4` | #49 | 2026-12-17 | |
+| `F2-12` | M2 · Test cases added to the workbook | `IN REVIEW` | `F2-11` | #49 | 2026-12-17 | |
+| `F2-M2` | **Milestone PR + demo: Stay informed + topic hubs** (Thu 10 Dec) | `IN REVIEW` | `F2-7`–`F2-12` | #49 | 2026-12-17 | |
 | `F2-13` | M3 · My Home page + sidebar | `TODO` | `F2-M2` | | | |
 | `F2-14` | M3 · `MyHomeSummary` for the landing widget | `TODO` | `F2-13` | | | |
 | `F2-15` | M3 · Test cases added to the workbook | `TODO` | `F2-13` | | | |

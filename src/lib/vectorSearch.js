@@ -1,9 +1,13 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "./prisma.mjs";
 import { Prisma } from "@prisma/client";
-import { computeBM25, exactQueryTerms, tokenize } from "@/lib/keywordSearch";
-import { searchAccessSql } from "@/lib/access/documentAccess";
+import { computeBM25, exactQueryTerms, tokenize } from "./keywordSearch.js";
+import { searchAccessSql } from "./access/documentAccess.js";
 
-export function scopeSql({ scope = "organization", departmentId = null, userId = null }) {
+export function scopeSql({
+  scope = "organization",
+  departmentId = null,
+  userId = null,
+}) {
   if (scope === "department") {
     if (departmentId) {
       // A document's department can come directly (repository-scoped docs)
@@ -46,7 +50,10 @@ export function scopeSql({ scope = "organization", departmentId = null, userId =
   return Prisma.empty;
 }
 
-export async function similaritySearch(queryEmbedding, { projectId, limit = 8 }) {
+export async function similaritySearch(
+  queryEmbedding,
+  { projectId, limit = 8 },
+) {
   const embStr = JSON.stringify(queryEmbedding);
   return prisma.$queryRaw`
     SELECT c.id, c.text, c.summary, c.chunk_index, c.document_id, c.metadata,
@@ -70,7 +77,7 @@ export async function orgSearch(
     scope = "organization",
     departmentId = null,
     eligibleDocumentIds = null,
-  }
+  },
 ) {
   const embStr = JSON.stringify(queryEmbedding);
   const scopeFilter = scopeSql({ scope, departmentId, userId });
@@ -108,7 +115,7 @@ export async function orgKeywordSearch(
     scope = "organization",
     departmentId = null,
     eligibleDocumentIds = null,
-  }
+  },
 ) {
   const safeQuery = String(query || "").trim();
   if (!safeQuery) return [];
@@ -124,7 +131,7 @@ export async function orgKeywordSearch(
         OR c.summary ILIKE ${`%${term}%`}
         OR d.filename ILIKE ${`%${term}%`}
       )
-    `
+    `,
   );
 
   // Bounded candidate pool (RBAC/scope-filtered) for computeBM25 to rank in
@@ -168,7 +175,7 @@ export async function orgFallbackTextSearch(
     scope = "organization",
     departmentId = null,
     eligibleDocumentIds = null,
-  }
+  },
 ) {
   const safeQuery = String(query || "").trim();
   const terms = safeQuery
@@ -188,7 +195,7 @@ export async function orgFallbackTextSearch(
         OR c.summary ILIKE ${`%${term}%`}
         OR d.filename ILIKE ${`%${term}%`}
       )
-    `
+    `,
   );
 
   return prisma.$queryRaw`
@@ -227,9 +234,18 @@ export async function orgFallbackTextSearch(
 export async function orgExactTermSearch(
   question,
   {
-    userId, orgId, isSuperAdmin = false, scope = "organization", departmentId = null, maxDocsPerTerm = 3, db = prisma,
-    terms: givenTerms = null, sourceProvider = null, contentType = null, eligibleDocumentIds = null,
-  }
+    userId,
+    orgId,
+    isSuperAdmin = false,
+    scope = "organization",
+    departmentId = null,
+    maxDocsPerTerm = 3,
+    db = prisma,
+    terms: givenTerms = null,
+    sourceProvider = null,
+    contentType = null,
+    eligibleDocumentIds = null,
+  },
 ) {
   const words = givenTerms ?? exactQueryTerms(question);
   if (!words.length) return { terms: [], rows: [] };
@@ -250,8 +266,13 @@ export async function orgExactTermSearch(
     GROUP BY q.term
   `;
   const countByTerm = new Map(counts.map((r) => [r.term, r.documentCount]));
-  const terms = words.map((term) => ({ term, documentCount: countByTerm.get(term) || 0 }));
-  const distinctive = terms.filter((t) => t.documentCount >= 1 && t.documentCount <= maxDocsPerTerm).map((t) => t.term);
+  const terms = words.map((term) => ({
+    term,
+    documentCount: countByTerm.get(term) || 0,
+  }));
+  const distinctive = terms
+    .filter((t) => t.documentCount >= 1 && t.documentCount <= maxDocsPerTerm)
+    .map((t) => t.term);
   if (!distinctive.length) return { terms, rows: [] };
 
   const rows = await db.$queryRaw`
@@ -277,7 +298,10 @@ export async function orgExactTermSearch(
   // Rarest words first (most specific), then in question order.
   const rank = (term) => countByTerm.get(term) * 100 + words.indexOf(term);
   rows.sort((a, b) => rank(a.exactTerm) - rank(b.exactTerm));
-  return { terms, rows: rows.map((r) => ({ ...r, distance: 1, keyword_score: 1 })) };
+  return {
+    terms,
+    rows: rows.map((r) => ({ ...r, distance: 1, keyword_score: 1 })),
+  };
 }
 
 // "SharePoint pages", "SharePoint files": optional source/kind filters.
@@ -294,10 +318,20 @@ function sourceFilterSql({ sourceProvider = null, contentType = null }) {
  * Returns { total, rows }.
  */
 export async function orgListDocuments({
-  userId, orgId, isSuperAdmin = false, scope = "organization", departmentId = null,
-  sourceProvider = null, contentType = null, phrase = null, limit = 25, db = prisma,
+  userId,
+  orgId,
+  isSuperAdmin = false,
+  scope = "organization",
+  departmentId = null,
+  sourceProvider = null,
+  contentType = null,
+  phrase = null,
+  limit = 25,
+  db = prisma,
 }) {
-  const like = phrase ? `%${phrase.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null;
+  const like = phrase
+    ? `%${phrase.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
+    : null;
   const phraseFilter = like
     ? Prisma.sql`AND (d.filename ILIKE ${like} OR EXISTS (SELECT 1 FROM "Chunk" pc WHERE pc.document_id = d.id AND pc.text ILIKE ${like}))`
     : Prisma.empty;
@@ -327,18 +361,28 @@ export async function orgListDocuments({
   `;
   return {
     total: rows[0]?.total ?? 0,
-    rows: rows.map(({ total, ...r }) => ({ ...r, distance: 1, keyword_score: 1 })),
+    rows: rows.map(({ total, ...r }) => ({
+      ...r,
+      distance: 1,
+      keyword_score: 1,
+    })),
   };
 }
 
 // Unbounded document corpus, independent of chunk ranking and pagination.
-export async function authorizedSearchCorpus({userId,orgId,isSuperAdmin=false,scope="organization",departmentId=null}) {
+export async function authorizedSearchCorpus({
+  userId,
+  orgId,
+  isSuperAdmin = false,
+  scope = "organization",
+  departmentId = null,
+}) {
   const rows = await prisma.$queryRaw`
     SELECT DISTINCT d.id FROM "Document" d
     LEFT JOIN "DepartmentMember" dm ON d."departmentId" = dm."departmentId" AND dm."userId" = ${userId}
-    WHERE d."orgId" = ${orgId} ${scopeSql({scope,departmentId,userId})}
-    AND ${searchAccessSql({userId,orgId,isSuperAdmin})}
+    WHERE d."orgId" = ${orgId} ${scopeSql({ scope, departmentId, userId })}
+    AND ${searchAccessSql({ userId, orgId, isSuperAdmin })}
     AND d."supersededById" IS NULL AND d.lifecycle <> 'retired'
   `;
-  return rows.map(row=>row.id);
+  return rows.map((row) => row.id);
 }

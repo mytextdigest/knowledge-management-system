@@ -1673,9 +1673,10 @@ model SavedSearch {
   filters    Json      // department, type, lifecycle, date, facets { fieldId: [termId] }
   notify     Boolean   @default(true)
   lastRunAt  DateTime? @map("last_run_at")   // last scan for new results
+  newDocumentIds String[] @default([]) @map("new_document_ids")
   lastSeenAt DateTime? @map("last_seen_at")  // user last opened it (for "N new")
   createdAt  DateTime  @default(now()) @map("created_at")
-  @@unique([userId, name])
+  @@unique([orgId, userId, name])
   @@index([orgId, notify])
 }
 
@@ -1686,6 +1687,8 @@ model Watch {
   targetType     String    // "document" | "topic" | "term" | "saved_search"
   targetId       String
   lastNotifiedAt DateTime? @map("last_notified_at")
+  burstDocumentIds String[] @default([]) @map("burst_document_ids")
+  burstNotificationId String? @map("burst_notification_id")
   createdAt      DateTime  @default(now()) @map("created_at")
   @@unique([userId, targetType, targetId])
   @@index([targetType, targetId])

@@ -40,9 +40,9 @@ export default function RepositoryPage({ params }) {
   const { data: session } = useSession();
   const userId = session?.user?.id;
 
-  const [facets,setFacets] = useState([]);
-  const [selectedFacets,setSelectedFacets] = useState({});
-  const [restored,setRestored] = useState(false);
+  const [facets, setFacets] = useState([]);
+  const [selectedFacets, setSelectedFacets] = useState({});
+  const [restored, setRestored] = useState(false);
   const [documents, setDocuments] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [filters, setFilters] = useState(initialFilters);
@@ -63,7 +63,9 @@ export default function RepositoryPage({ params }) {
     Object.entries(filters).forEach(([key, value]) => {
       if (value) search.set(FILTER_PARAM_MAP[key] || key, value);
     });
-    Object.entries(selectedFacets).forEach(([field,term])=>search.append("facet",`${field}:${term}`));
+    Object.entries(selectedFacets).forEach(([field, term]) =>
+      search.append("facet", `${field}:${term}`),
+    );
     search.set("page", String(page));
 
     return search.toString();
@@ -71,10 +73,21 @@ export default function RepositoryPage({ params }) {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    const next = {...initialFilters};
-    for (const key of [...Object.keys(initialFilters), "sourceProvider", "ownerId"]) next[key] = p.get(key) || p.get(FILTER_PARAM_MAP[key] || key) || "";
+    const next = { ...initialFilters };
+    for (const key of [
+      ...Object.keys(initialFilters),
+      "sourceProvider",
+      "ownerId",
+    ])
+      next[key] = p.get(key) || p.get(FILTER_PARAM_MAP[key] || key) || "";
     setFilters(next);
-    try { setSelectedFacets(restoreFacetSelection(p)); } catch (e) { setError(e.message); setLoading(false); return; }
+    try {
+      setSelectedFacets(restoreFacetSelection(p));
+    } catch (e) {
+      setError(e.message);
+      setLoading(false);
+      return;
+    }
     setRestored(true);
   }, [orgId]);
 
@@ -175,136 +188,184 @@ export default function RepositoryPage({ params }) {
   }, [loadRepository, restored]);
 
   return (
-    <Layout orgId={orgId}><WatchProvider key={orgId} orgId={orgId}>
-    <main className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Knowledge Repository
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Browse, filter, and upload organization knowledge documents, or write one from a template.{" "}
-            <Link className="text-blue-600 hover:underline dark:text-blue-400" href={`/org/${orgId}/search`}>Open Knowledge Search</Link>
-          </p>
-        </div>
+    <Layout orgId={orgId}>
+      <WatchProvider key={orgId} orgId={orgId}>
+        <main className="space-y-6">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                Knowledge Repository
+              </h1>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Browse, filter, and upload organization knowledge documents, or
+                write one from a template.{" "}
+                <Link
+                  className="text-blue-600 hover:underline dark:text-blue-400"
+                  href={`/org/${orgId}/search`}
+                >
+                  Open Knowledge Search
+                </Link>
+              </p>
+            </div>
 
-        {canUpload ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {/* E14: write a How-To, FAQ, SOP… in KMS from a template */}
-            <NewFromTemplateButton orgId={orgId} isSuperAdmin={orgRole === "super_admin"} />
-            <button
-              type="button"
-              onClick={() => setUploadOpen(true)}
-              className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-            >
-              Upload Document
-            </button>
+            {canUpload ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {/* E14: write a How-To, FAQ, SOP… in KMS from a template */}
+                <NewFromTemplateButton
+                  orgId={orgId}
+                  isSuperAdmin={orgRole === "super_admin"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setUploadOpen(true)}
+                  className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                >
+                  Upload Document
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
 
-      <RepositoryFilters
-        filters={filters}
-        departments={departments}
-        searchActions={<SavedMenu orgId={orgId} filters={filters} facets={selectedFacets} orgRole={orgRole} />}
-        onChange={setFilters}
-      />
+          <RepositoryFilters
+            filters={filters}
+            departments={departments}
+            searchActions={
+              <SavedMenu
+                orgId={orgId}
+                filters={filters}
+                facets={selectedFacets}
+                orgRole={orgRole}
+              />
+            }
+            onChange={setFilters}
+          />
 
-      <CorpusFilterInputs value={filters} onChange={setFilters} userId={userId} />
-      <FacetPanel facets={facets} selected={selectedFacets} onChange={next=>{setSelectedFacets(next);setPage(1);}} />
-      {error ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          {error}
-        </div>
-      ) : null}
+          <CorpusFilterInputs
+            value={filters}
+            onChange={setFilters}
+            userId={userId}
+          />
+          <FacetPanel
+            orgId={orgId}
+            facets={facets}
+            selected={selectedFacets}
+            onChange={(next) => {
+              setSelectedFacets(next);
+              setPage(1);
+            }}
+          />
+          {error ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+              {error}
+            </div>
+          ) : null}
 
-      {loading ? (
-        <div className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-          Loading repository documents...
-        </div>
-      ) : documents.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            No repository documents found
-          </h2>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            Upload documents or adjust filters to see organization knowledge.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {documents.map((document, index) => (
-            <RepositoryDocumentCard
-              key={document.id}
-              document={document}
-              orgId={orgId}
-              orgRole={orgRole}
-              onSearchResultOpen={searchEventId ? () => {
-                fetch(`/api/org/${orgId}/search/click`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ searchEventId, documentId: document.id, rank: (page - 1) * 20 + index + 1 }),
-                })
-                  .then((res) => (res.ok ? res.json() : null))
-                  .then((data) => {
-                    // The document page adds its reading time to this click (E30.3 dwell).
-                    if (data?.clickId) {
-                      try { sessionStorage.setItem(`kms.searchClick.${document.id}`, data.clickId); } catch {}
-                    }
-                  })
-                  .catch(() => {});
-              } : undefined}
-              departments={departments}
-              onDocumentSignalChange={(docId, patch) =>
-                setDocuments((prev) =>
-                  prev.map((d) => (d.id === docId ? { ...d, ...patch } : d))
-                )
-              }
-              onLifecycleChange={(docId, newLifecycle) =>
-                setDocuments((prev) =>
-                  prev.map((d) => (d.id === docId ? { ...d, lifecycle: newLifecycle } : d))
-                )
-              }
-            />
-          ))}
-        </div>
-      )}
+          {loading ? (
+            <div className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+              Loading repository documents...
+            </div>
+          ) : documents.length === 0 ? (
+            <div className="rounded-xl border border-gray-200 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                No repository documents found
+              </h2>
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                Upload documents or adjust filters to see organization
+                knowledge.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {documents.map((document, index) => (
+                <RepositoryDocumentCard
+                  key={document.id}
+                  document={document}
+                  orgId={orgId}
+                  orgRole={orgRole}
+                  onSearchResultOpen={
+                    searchEventId
+                      ? () => {
+                          fetch(`/api/org/${orgId}/search/click`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              searchEventId,
+                              documentId: document.id,
+                              rank: (page - 1) * 20 + index + 1,
+                            }),
+                          })
+                            .then((res) => (res.ok ? res.json() : null))
+                            .then((data) => {
+                              // The document page adds its reading time to this click (E30.3 dwell).
+                              if (data?.clickId) {
+                                try {
+                                  sessionStorage.setItem(
+                                    `kms.searchClick.${document.id}`,
+                                    data.clickId,
+                                  );
+                                } catch {}
+                              }
+                            })
+                            .catch(() => {});
+                        }
+                      : undefined
+                  }
+                  departments={departments}
+                  onDocumentSignalChange={(docId, patch) =>
+                    setDocuments((prev) =>
+                      prev.map((d) =>
+                        d.id === docId ? { ...d, ...patch } : d,
+                      ),
+                    )
+                  }
+                  onLifecycleChange={(docId, newLifecycle) =>
+                    setDocuments((prev) =>
+                      prev.map((d) =>
+                        d.id === docId ? { ...d, lifecycle: newLifecycle } : d,
+                      ),
+                    )
+                  }
+                />
+              ))}
+            </div>
+          )}
 
-      {!loading && documents.length > 0 && totalPages > 1 ? (
-        <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-          <span>
-            Page {page} of {totalPages} ({total} documents)
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-50 dark:border-gray-600"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-50 dark:border-gray-600"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
+          {!loading && documents.length > 0 && totalPages > 1 ? (
+            <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+              <span>
+                Page {page} of {totalPages} ({total} documents)
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-50 dark:border-gray-600"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                  className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-50 dark:border-gray-600"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          ) : null}
 
-      <UploadToRepositoryModal
-        orgId={orgId}
-        userId={userId}
-        departments={departments}
-        open={canUpload && uploadOpen}
-        onClose={() => setUploadOpen(false)}
-        onUploaded={loadRepository}
-      />
-    </main>
-    </WatchProvider></Layout>
+          <UploadToRepositoryModal
+            orgId={orgId}
+            userId={userId}
+            departments={departments}
+            open={canUpload && uploadOpen}
+            onClose={() => setUploadOpen(false)}
+            onUploaded={loadRepository}
+          />
+        </main>
+      </WatchProvider>
+    </Layout>
   );
 }
