@@ -18,7 +18,7 @@ export async function GET(req, { params }) {
         include: { synonyms: true },
       })
     : await prisma.topic.findFirst({
-        where: { id, orgId: c.orgId, scope: "org" },
+        where: { id, orgId: c.orgId, scope: "repository" },
         select: { id: true, name: true, centroidEmbedding: true },
       });
   if (!hub) return reply({ error: "Not found" }, 404);
@@ -145,7 +145,7 @@ export async function GET(req, { params }) {
       orderBy: { createdAt: "desc" },
     }),
     prisma.topicDocument.findMany({
-      where: { document: where, topic: { orgId: c.orgId, scope: "org" } },
+      where: { document: where, topic: { orgId: c.orgId, scope: "repository" } },
       select: { topicId: true },
       distinct: ["topicId"],
     }),
@@ -160,15 +160,20 @@ export async function GET(req, { params }) {
     },
     select: { id: true },
   });
-  const experts = await prisma.topicExpertise.findMany({
+  const expertRows = await prisma.topicExpertise.findMany({
     where: {
       topicId: { in: safeTopics.map((t) => t.id) },
       user: { orgMembers: { some: { orgId: c.orgId } } },
     },
     orderBy: { score: "desc" },
-    take: 10,
+    take: 50,
     select: { topicId: true, userId: true, user: { select: { name: true } } },
   });
+  // A term hub spans several topics: list each person once, at their best score.
+  const seenExperts = new Set();
+  const experts = expertRows
+    .filter((e) => !seenExperts.has(e.userId) && seenExperts.add(e.userId))
+    .slice(0, 10);
   const nearby = term ? [] : await nearbyTopics(prisma, c.orgId, id, access);
   return reply({
     nearby,

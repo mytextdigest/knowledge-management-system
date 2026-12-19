@@ -6,7 +6,7 @@ const read = path => readFile(new URL(`../../../${path}`, import.meta.url), 'utf
 async function access() {
   const calls = [];
   const prisma = {
-    topic: { findFirst: async ({where}) => { calls.push(where); return where.orgId === 'o' && where.scope === 'org' && where.id === 't' ? {name:'Topic'} : null; } },
+    topic: { findFirst: async ({where}) => { calls.push(where); return where.orgId === 'o' && where.scope === 'repository' && where.id === 't' ? {name:'Topic'} : null; } },
     term: { findFirst: async ({where}) => { calls.push(where); return where.termSet.orgId === 'o' && where.status === 'active' && where.id === 'a' ? {label:'Term'} : null; } },
     document: { findMany: async () => { throw Error('Unexpected document scan'); }, findFirst: async () => ({filename:'Restricted'}) },
   };
@@ -17,6 +17,6 @@ async function access() {
   await mod.evaluate();
   return {target:mod.namespace.target,calls};
 }
-test('active term and org topic follow without document scans',async()=>{const {target}=await access();const c={orgId:'o',userId:'u',role:'member'};assert.equal((await target(c,'term','a')).label,'Term');assert.equal((await target(c,'topic','t')).label,'Topic');});
+test('active term and repository topic follow without document scans',async()=>{const {target}=await access();const c={orgId:'o',userId:'u',role:'member'};assert.equal((await target(c,'term','a')).label,'Term');assert.equal((await target(c,'topic','t')).label,'Topic');});
 test('foreign targets and inactive terms are rejected; document ACL retained',async()=>{const {target}=await access();const c={orgId:'o',userId:'u',role:'member'};assert.equal(await target({...c,orgId:'foreign'},'term','a'),null);assert.equal(await target({...c,orgId:'foreign'},'topic','t'),null);assert.equal(await target(c,'term','inactive'),null);assert.equal(await target(c,'document','d'),null);});
 test('repository cards share a provider outside the document map',async()=>{const page=await read('src/app/(app)/org/[orgId]/repository/page.jsx');assert.equal((page.match(/<WatchProvider\b/g)||[]).length,1);assert.ok(page.indexOf('<WatchProvider')<page.indexOf('documents.map'));const ui=await read('src/components/discovery/Discovery.jsx');assert.match(ui,/shared\s*\?\s*\(?\s*<FollowControl\b/);assert.doesNotMatch(ui,/window\.(prompt|confirm|alert)/);});

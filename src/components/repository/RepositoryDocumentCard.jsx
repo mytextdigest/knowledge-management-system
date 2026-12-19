@@ -495,9 +495,9 @@ export default function RepositoryDocumentCard({
         {document?.topic?.name ? (
           <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">
             Topic:{" "}
-            {orgId && document.topic.scope === "org" && document.topic.id ? (
+            {orgId && document.topic.scope === "repository" && document.topic.id ? (
               <a
-                className="underline"
+                className="text-primary-600 hover:underline dark:text-primary-400"
                 onClick={(e) => e.stopPropagation()}
                 href={`/org/${encodeURIComponent(orgId)}/topics/${encodeURIComponent(document.topic.id)}`}
               >
@@ -793,7 +793,7 @@ export default function RepositoryDocumentCard({
         >
           <Tag className="h-3.5 w-3.5" /> Tags
         </button>
-        {orgId && document?.topic?.scope === "org" && document?.topic?.id && (
+        {orgId && document?.topic?.scope === "repository" && document?.topic?.id && (
           <Follow
             orgId={orgId}
             targetType="topic"

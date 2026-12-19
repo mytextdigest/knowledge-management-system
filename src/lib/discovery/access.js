@@ -103,7 +103,7 @@ export async function target(c, type, id) {
             where: {
               id,
               orgId: c.orgId,
-              scope: "org",
+              scope: "repository",
             },
           })
         : await prisma.term.findFirst({

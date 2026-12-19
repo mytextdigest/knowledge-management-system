@@ -4,7 +4,7 @@ export async function nearbyTopics(db, orgId, id, access) {
   const rows = await db.topic.findMany({
     where: {
       orgId,
-      scope: "org",
+      scope: "repository",
       topicDocuments: {
         some: { document: access },
         none: { document: { NOT: access } },
