@@ -11,7 +11,6 @@ from openpyxl.utils import get_column_letter
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "EKP_E2E_Test_Plan_11_30_2026.xlsx")
 # Preserve tester evidence and bug entries when rebuilding from generator data.
 previous = load_workbook(OUT) if os.path.exists(OUT) else None
-previous_results = {row[0]: row[11:27] for row in list(previous["Test Cases"].values)[1:]} if previous else {}
 F = "Calibri"
 NAVY = "1F3864"; TEAL = "2E75B6"; GREY = "F2F2F2"
 thin = Side(style="thin", color="BFBFBF"); BORDER = Border(left=thin, right=thin, top=thin, bottom=thin)
@@ -87,6 +86,9 @@ rm.sheet_view.showGridLines = False
 # ---------------- Test Cases ----------------
 ws = wb.create_sheet("Test Cases")
 TESTERS = [("Tanzeela", "375623"), ("Azizur", "7030A0"), ("Simran", "C55A11"), ("Sandeep", "2F5597")]
+# Each tester has 4 result columns starting at column L (index 11).
+RESULT_SPAN = slice(11, 11 + 4 * len(TESTERS))
+previous_results = {row[0]: row[RESULT_SPAN] for row in list(previous["Test Cases"].values)[1:]} if previous else {}
 cols = [("Test ID", 9), ("NYPA Req", 8), ("Area", 12), ("Test", 30), ("Where", 14), ("Accounts", 13),
         ("Before you start", 32), ("Steps (click path)", 62), ("Expected result", 48), ("Test files", 22), ("Overall", 11)]
 fills = [H_FILL] * 10 + [PatternFill("solid", fgColor="404040")]
