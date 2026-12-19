@@ -228,7 +228,7 @@ The owner details these entries in their workstream document under `docs/ekp/pha
 
 **E5: Role-based discovery, personalized homepages, topic hubs, saved searches, watchlists** 🟡
 - **Done when:** users can save searches, follow topics or documents (watchlist) and get notified of changes, and have a personal home showing their watchlist, recommendations and recent items. Topic hubs exist per term/topic.
-- **Today:** starred documents, department pages, expert topic pages.
+- **Status (17 Dec 2026):** F2-M1 merged (#47); F2-M2 (#49) and F2-M3 (#50) under corrective review. E5 acceptance cases are in the canonical workbook. Shared database deployment and live F2-16 acceptance remain pending.
 
 **E7: Natural-language answers alongside traditional search results** ✅ (UX alignment)
 - **Done when:** the search results page shows an AI answer box with citations above the result list.
@@ -331,7 +331,7 @@ The single status board. **Update it in the same PR that completes a requirement
 | E2 | Unified search across SharePoint/Content Server/ServiceNow, permission-aware | A | Johurul | 1 | 🟡 SharePoint + ServiceNow ✅; Content Server after award (`A-18`) |
 | E3 | Hybrid + ontology search | C | Sandeep | 2 | 🟡 C-M4 weight validation/reset wiring tested; live ranking and nDCG pending |
 | E4 | Taxonomy facets | C | Sandeep | 2 | 🟡 C-M4 full corpus and pre-retrieval filters implemented; authenticated parity pending |
-| E5 | Personal home, saved searches, watchlists | F | Sandeep | 3 | 🟡 F2-M1 merged (#47); F2-M2 (#49) in review. Watch notifications, saved-search scanning and term/topic hubs implemented. Live acceptance and migration deployment pending. |
+| E5 | Personal home, saved searches, watchlists | F | Sandeep | 3 | 🟡 F2-M1 merged (#47); F2-M2 (#49) and F2-M3 (#50) in review. Saved searches, watch notifications, term/topic hubs, My Feed and landing widget implemented; E5-01 to E5-27 documented in QA workbook. Live F2-16 acceptance and migration deployment pending. |
 | E6 | Recommendations & trending | — | — | — | ✅ |
 | E7 | NL answers alongside results | F | TBD | TBD | ✅ (UX polish) |
 | E8 | Cited, permission-aware answers | — | — | — | ✅ |

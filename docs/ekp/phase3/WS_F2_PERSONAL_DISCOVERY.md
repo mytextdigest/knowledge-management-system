@@ -177,12 +177,12 @@ Export a compact `MyHomeSummary` component for F1's landing-page widget (F1-M2 u
 | `F2-11` | M2 · Term and topic hubs with Follow | `IN REVIEW` | `F2-4` | #49 | 2026-12-17 | |
 | `F2-12` | M2 · Test cases added to the workbook | `IN REVIEW` | `F2-11` | #49 | 2026-12-17 | |
 | `F2-M2` | **Milestone PR + demo: Stay informed + topic hubs** (Thu 10 Dec) | `IN REVIEW` | `F2-7`–`F2-12` | #49 | 2026-12-17 | |
-| `F2-13` | M3 · My Home page + sidebar | `TODO` | `F2-M2` | | | |
-| `F2-14` | M3 · `MyHomeSummary` for the landing widget | `TODO` | `F2-13` | | | |
-| `F2-15` | M3 · Test cases added to the workbook | `TODO` | `F2-13` | | | |
+| `F2-13` | M3 · My Home page + sidebar | `IN REVIEW` | `F2-M2` | #50 | 2026-12-17 | |
+| `F2-14` | M3 · `MyHomeSummary` for the landing widget | `IN REVIEW` | `F2-13` | #50 | 2026-12-17 | |
+| `F2-15` | M3 · Test cases added to the workbook | `IN REVIEW` | `F2-13` | #50 | 2026-12-17 | |
 | `F2-16` | M3 · E5 end-to-end acceptance test | `TODO` | `F2-13` | | | |
-| `F2-M3` | **Milestone PR + demo: My Home** (Mon 14 Dec) | `TODO` | `F2-13`–`F2-16` | | | |
-| `F2-17` | Update RTM for E5; join `P3-INT` | `TODO` | `F2-M3` | | | |
+| `F2-M3` | **Milestone PR + demo: My Home** (Mon 14 Dec) | `IN REVIEW` | `F2-13`–`F2-16` | #50 | 2026-12-17 | |
+| `F2-17` | Update RTM for E5; join `P3-INT` | `IN REVIEW` | `F2-M3` | #50 | 2026-12-17 | |
 
 ## 7. Implementation notes
 

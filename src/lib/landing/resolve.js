@@ -115,17 +115,17 @@ async function recentlyPublished(db, { orgId, userId, superAdmin, limit = 6 }) {
 async function trendingTopics(db, { orgId, userId, superAdmin, limit = 6 }) {
   const access = searchAccessSql({ userId, orgId, isSuperAdmin: superAdmin, alias: "d" });
   const rows = await db.$queryRaw`
-    SELECT t.id, t.name,
+    SELECT t.id, t.name, t.scope,
       COUNT(*) FILTER (WHERE d.created_at > NOW() - INTERVAL '90 days')::int AS "recentCount",
       COUNT(*)::int AS "documentCount"
     FROM "Topic" t
     JOIN "TopicDocument" td ON td."topicId" = t.id
     JOIN "Document" d ON d.id = td."documentId"
     WHERE ${orgDocSql(orgId)} AND ${access}
-    GROUP BY t.id, t.name
+    GROUP BY t.id, t.name, t.scope
     ORDER BY "recentCount" DESC, "documentCount" DESC, t.name ASC
     LIMIT ${limit}`;
-  return rows.map((r) => ({ id: r.id, label: r.name, documentCount: r.documentCount, href: searchHref(orgId, r.name) }));
+  return rows.map((r) => ({ id: r.id, label: r.name, scope: r.scope, documentCount: r.documentCount, href: searchHref(orgId, r.name) }));
 }
 
 /** The landing page for one viewer. `config` defaults to the saved one. */
