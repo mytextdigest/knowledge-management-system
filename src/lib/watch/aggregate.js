@@ -17,12 +17,14 @@ export async function aggregateMatch(db, watch, documentId, link, now) {
     const body = `${next.length} new documents match your watchlist.`;
     let notificationId = first ? null : w.burstNotificationId;
     if (pref?.inApp !== false) {
-      if (notificationId) {
-        await tx.notification.updateMany({
-          where: { id: notificationId, orgId: w.orgId, userId: w.userId },
-          data: { body },
-        });
-      } else {
+      // Re-surface the grouped notice: unread again and back at the top.
+      const updated = notificationId
+        ? await tx.notification.updateMany({
+            where: { id: notificationId, orgId: w.orgId, userId: w.userId },
+            data: { body, readAt: null, createdAt: now },
+          })
+        : { count: 0 };
+      if (!updated.count) {
         const n = await tx.notification.create({
           data: {
             orgId: w.orgId,
@@ -55,8 +57,10 @@ export async function aggregateChange(db, watch, kind, link, now) {
     if (!w || w.orgId !== watch.orgId || w.userId !== watch.userId)
       return false;
     const first = !w.lastNotifiedAt || w.lastNotifiedAt <= hourAgo(now);
+    // For direct watches burstDocumentIds holds this hour's change kinds.
     const changes = [...(first ? [] : w.burstDocumentIds), kind];
-    const body = `${changes.length} changes: ${changes.join(", ")}.`;
+    const kinds = [...new Set(changes)];
+    const body = `${changes.length} changes: ${kinds.join(", ")}.`;
     const pref = await tx.notificationPreference.findUnique({
       where: {
         userId_type: { userId: w.userId, type: "watch.document_changed" },
@@ -64,12 +68,14 @@ export async function aggregateChange(db, watch, kind, link, now) {
     });
     let notificationId = first ? null : w.burstNotificationId;
     if (pref?.inApp !== false) {
-      if (notificationId) {
-        await tx.notification.updateMany({
-          where: { id: notificationId, orgId: w.orgId, userId: w.userId },
-          data: { body, link },
-        });
-      } else {
+      // Re-surface the grouped notice: unread again and back at the top.
+      const updated = notificationId
+        ? await tx.notification.updateMany({
+            where: { id: notificationId, orgId: w.orgId, userId: w.userId },
+            data: { body, link, readAt: null, createdAt: now },
+          })
+        : { count: 0 };
+      if (!updated.count) {
         const notice = await tx.notification.create({
           data: {
             orgId: w.orgId,

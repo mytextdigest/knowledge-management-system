@@ -133,9 +133,9 @@ export default function ExpertsPage() {
                       {expert.name || expert.email}
                     </h2>
                     <p className="text-sm text-gray-500">
-                      {expert.topicScope === "org" ? (
+                      {expert.topicScope === "repository" ? (
                         <Link
-                          className="underline"
+                          className="text-primary-600 hover:underline"
                           href={`/org/${orgId}/topics/${expert.topicId}`}
                         >
                           {expert.topic}

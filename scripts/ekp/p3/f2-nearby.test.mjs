@@ -8,7 +8,7 @@ test("nearby uses complete readable corpus and returns only ranked names and ids
       findMany: async (q) => {
         assert.deepEqual(q.where, {
           orgId: "o",
-          scope: "org",
+          scope: "repository",
           topicDocuments: {
             some: { document: access },
             none: { document: { NOT: access } },

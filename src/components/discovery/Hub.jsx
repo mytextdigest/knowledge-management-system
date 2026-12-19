@@ -52,7 +52,7 @@ export default function Hub({ orgId, type, id }) {
     return (
       <p
         role="alert"
-        className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800"
+        className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
       >
         {error}
       </p>
@@ -78,7 +78,7 @@ export default function Hub({ orgId, type, id }) {
         <span>{data.name}</span>
       </nav>
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">{data.name}</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{data.name}</h1>
         <Follow orgId={orgId} targetType={type} targetId={id} />
       </div>
       <p className="text-gray-600 dark:text-gray-300">

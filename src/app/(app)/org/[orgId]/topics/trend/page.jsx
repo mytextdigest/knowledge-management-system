@@ -75,7 +75,7 @@ export default function TopicTrendsPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="font-semibold">
-                    {topic.topicId && !topic.retired ? (
+                    {topic.topicId && !topic.retired && topic.scope === "repository" ? (
                       <Link
                         className="text-primary-600 hover:underline"
                         onClick={(e) => e.stopPropagation()}

@@ -2615,17 +2615,32 @@ async function processJob(job) {
   if (job.type === "transcribe") return mediaJobs.processTranscribeJob(job);
   if (job.type === "segment") return mediaJobs.processSegmentJob(job);
   if (job.type === "cluster") {
+    const topicOf = async () =>
+      (
+        await prisma.topicDocument.findUnique({
+          where: { documentId: job.docId },
+          select: { topicId: true },
+        })
+      )?.topicId ?? null;
+    const topicBefore = await topicOf();
     const result = await processClusterJobWorker(
       job.docId,
       job.projectId,
       job.recluster ?? false,
     );
-    await emitDocumentEvent({ id: job.docId }, "match", job.userId);
     try {
       await processKnowledgeContext(job.docId);
     } catch (error) {
       console.error("Knowledge context job failed", error);
     }
+    // Compare after the Knowledge Context step, which assigns the repository
+    // topic. Only a newly assigned topic is a "new match"; re-clustering into the
+    // same topic (repair, re-processing) must not re-notify followers.
+    const topicAfter = await topicOf();
+    if (topicAfter && topicAfter !== topicBefore)
+      await emitDocumentEvent({ id: job.docId }, "match", job.userId, {
+        addedTopicId: topicAfter,
+      });
     return result;
   }
   if (job.type === "sharepoint_sync") return processSharePointSyncJob(job);
