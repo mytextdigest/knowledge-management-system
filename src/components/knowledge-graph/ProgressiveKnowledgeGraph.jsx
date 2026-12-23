@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 const typeConfig = {
-  document: { icon: FileText, label: "Document", fill: "#2563eb", ring: 1 },
+  document: { icon: FileText, label: "Document", fill: "#074dc0", ring: 1 },
   project: { icon: FolderKanban, label: "Project", fill: "#7c3aed", ring: 1 },
   topic: { icon: Tag, label: "Topic", fill: "#0891b2", ring: 2 },
   entity: { icon: CircleDot, label: "Entity", fill: "#0f766e", ring: 2 },

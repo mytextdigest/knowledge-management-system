@@ -6,7 +6,7 @@ const Card = forwardRef(({ className, children, hover = false, ...props }, ref) 
   <motion.div
     ref={ref}
     className={cn(
-      "rounded-xl border border-gray-200 bg-white shadow-soft w-full",
+      "rounded-xl border border-gray-200 bg-white w-full",
       "dark:border-gray-700 dark:bg-gray-800",
       hover && "transition-all duration-200 hover:shadow-medium hover:-translate-y-1",
       className
@@ -36,7 +36,7 @@ const CardTitle = forwardRef(({ className, children, ...props }, ref) => (
   <h3
     ref={ref}
     className={cn(
-      "text-lg font-semibold leading-none tracking-tight text-gray-900 dark:text-white",
+      "text-section font-semibold leading-none text-gray-900 dark:text-white",
       className
     )}
     {...props}

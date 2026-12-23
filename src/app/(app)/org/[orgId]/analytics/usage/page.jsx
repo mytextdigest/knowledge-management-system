@@ -12,7 +12,7 @@ const card = 'rounded-xl border border-gray-200 dark:border-gray-700';
 const control = 'mt-1 block rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
 const heading = 'mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
 const ROLE_LABELS = { super_admin: 'Super admin', dept_admin: 'Department admin', member: 'Member', guest: 'Guest', unknown: 'Unknown' };
-const SERIES_COLORS = ['#2563eb', '#d97706'];
+const SERIES_COLORS = ['#074dc0', '#d97706'];
 
 const pct = (n) => `${(100 * (n || 0)).toFixed(1)}%`;
 const ms = (n) => (n === null || n === undefined ? '—' : n >= 10000 ? `${(n / 1000).toFixed(1)} s` : `${Math.round(n)} ms`);

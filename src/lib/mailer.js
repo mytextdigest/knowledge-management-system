@@ -16,7 +16,7 @@ function wrapEmail(bodyHtml) {
   return `
     <div style="background:#f3f4f6;padding:32px 16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
       <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
-        <div style="background:#2563eb;padding:20px 24px;">
+        <div style="background:#074dc0;padding:20px 24px;">
           <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.3px;">KMS</span>
         </div>
         <div style="padding:28px 24px;color:#111827;font-size:15px;line-height:1.6;">
@@ -58,7 +58,7 @@ export async function sendSyncDigestEmail({ to, orgName, source, filesFound, nee
     html: wrapEmail(`
       <p style="margin:0 0 12px;">A ${source} sync just finished for <strong>${orgName}</strong>.</p>
       <p style="margin:0 0 20px;"><strong>${filesFound}</strong> document${plural} ${filesFound === 1 ? "is" : "are"} now awaiting review.</p>
-      <p style="margin:0;"><a href="${needsReviewUrl}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#ffffff;border-radius:6px;text-decoration:none;font-weight:500;">Review now</a></p>
+      <p style="margin:0;"><a href="${needsReviewUrl}" style="display:inline-block;padding:10px 20px;background:#074dc0;color:#ffffff;border-radius:6px;text-decoration:none;font-weight:500;">Review now</a></p>
     `),
   });
 }
