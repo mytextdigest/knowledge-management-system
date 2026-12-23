@@ -33,7 +33,7 @@ never hard-code the blue: a custom-branded org would not get its own colour.
 | Chips, dropdown values | `#374151` | `text-gray-700` |
 | Stat labels | `#4b5563` | `text-gray-600` |
 | Descriptions, dates | `#6b7280` | `text-gray-500` |
-| Uppercase labels | `#8a8fa3` | `text-(--overline)` |
+| Uppercase labels | `#6b7085` (Figma has `#8a8fa3`, too faint for WCAG AA) | `text-(--overline)` |
 | Placeholders | `#9ca3af` | `placeholder:text-gray-400` |
 
 ### Pills
