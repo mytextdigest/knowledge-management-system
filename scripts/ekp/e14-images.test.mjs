@@ -89,6 +89,6 @@ test("wiring: the chunk job reads images, marks chunks kind=image, explains the 
   assert.match(worker, /metadata: \{ kind: "image"/);
   assert.match(worker, /status: "no_text_found"/);
   assert.match(worker, /status: "unreadable_file"/);
-  assert.match(read("src/components/repository/RepositoryDocumentCard.jsx"), /no_text_found/);
+  assert.match(read("src/components/repository/documentDisplay.js"), /no_text_found/);
   assert.match(read("src/app/(app)/document/page.jsx"), /What KMS read from this image/);
 });

@@ -56,7 +56,7 @@ test('duplicate detection handles early candidates and runs a final pass', () =>
 
 test('repository surfaces suggested project links for confirmation or dismissal', () => {
   assert.match(read('src/app/api/org/[orgId]/repository/route.js'), /projectLinks:/);
-  const card = read('src/components/repository/RepositoryDocumentCard.jsx');
+  const card = read('src/components/repository/DocumentSignals.jsx');
   assert.match(card, /Suggested for project:/);
   assert.match(card, /Add to project/);
 });

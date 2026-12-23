@@ -92,5 +92,5 @@ test("repository search cards say where they matched", () => {
   const route = read("src/app/api/org/[orgId]/repository/route.js");
   assert.match(route, /bestChunks\.set\(row\.document_id, row\);/);
   assert.match(route, /match: matchOf\(d\),/);
-  assert.match(read("src/components/repository/RepositoryDocumentCard.jsx"), /Matched at \{document\.match\.locator\}/);
+  assert.match(read("src/components/repository/DocumentParts.jsx"), /Matched at \{document\.match\.locator\}/);
 });

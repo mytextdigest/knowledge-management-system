@@ -41,6 +41,7 @@ export default function DepartmentPage({ params }) {
 
   const [tab, setTab] = useState("documents");
   const [department, setDepartment] = useState(null);
+  const [departments, setDepartments] = useState([]);
 
   // Documents tab state
   const [documents, setDocuments] = useState([]);
@@ -105,6 +106,7 @@ export default function DepartmentPage({ params }) {
       .then((data) => {
         const dept = Array.isArray(data) ? data.find((d) => d.id === deptId) : null;
         setDepartment(dept || null);
+        setDepartments(Array.isArray(data) ? data : []);
       })
       .catch(() => {});
 
@@ -463,11 +465,10 @@ export default function DepartmentPage({ params }) {
                 <RepositoryDocumentCard
                   key={document.id}
                   document={document}
-                  orgRole={orgRole}
-                  onLifecycleChange={(docId, newLifecycle) =>
-                    setDocuments((prev) =>
-                      prev.map((d) => (d.id === docId ? { ...d, lifecycle: newLifecycle } : d))
-                    )
+                  orgId={orgId}
+                  departments={departments}
+                  onChange={(docId, patch) =>
+                    setDocuments((prev) => prev.map((d) => (d.id === docId ? { ...d, ...patch } : d)))
                   }
                 />
               ))}

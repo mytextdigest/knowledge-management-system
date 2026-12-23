@@ -129,6 +129,7 @@ test("wiring: the worker queues, makes and removes thumbnails; the API and cards
   const card = read("src/components/repository/RepositoryDocumentCard.jsx");
   assert.match(card, /src=\{document\.thumbnailUrl\}/);
   assert.match(card, /onError=\{\(\) => setThumbFailed\(true\)\}/);
-  assert.match(card, /preview\?\.kind === "image"/);
-  assert.match(card, /preview\?\.kind === "video"/);
+  const preview = read("src/components/repository/DocumentPreview.jsx");
+  assert.match(preview, /preview\.kind === "image"/);
+  assert.match(preview, /preview\.kind === "video"/);
 });
