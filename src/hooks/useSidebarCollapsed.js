@@ -23,11 +23,15 @@ function subscribe(onChange) {
     window.removeEventListener(CHANGED, onChange);
   };
 }
-const snapshot = () => stored() && window.matchMedia(DESKTOP).matches;
+const isDesktop = () => window.matchMedia(DESKTOP).matches;
+const snapshot = () => stored() && isDesktop();
 const serverSnapshot = () => false;
 
-export function useSidebarCollapsed() {
-  const collapsed = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+// forced: collapse for now (a page that needs the room), without changing the saved choice.
+export function useSidebarCollapsed(forced = false) {
+  const saved = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const desktop = useSyncExternalStore(subscribe, isDesktop, serverSnapshot);
+  const collapsed = forced ? desktop : saved;
   const setCollapsed = useCallback((value) => {
     fallback = value;
     try { localStorage.setItem(KEY, value ? "1" : "0"); } catch {}

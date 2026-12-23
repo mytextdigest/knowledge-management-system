@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing, Bookmark, BookmarkPlus, ChevronDown, ListChecks } from "lucide-react";
 import {
   Modal,
   ModalHeader,
@@ -10,6 +10,7 @@ import {
   ModalContent,
   ModalFooter,
 } from "@/components/ui/Modal";
+import Popover, { menuItemClass } from "@/components/ui/Popover";
 import { useToast } from "@/components/ui/Toast";
 
 const cls =
@@ -100,7 +101,7 @@ export function WatchProvider({ orgId, children }) {
   );
 }
 
-function FollowControl({ targetType, targetId, label, compact }) {
+function FollowControl({ targetType, targetId, label, compact, className }) {
   const { rows, ready, pending, toggle } = useContext(WatchContext);
   const following = rows.some(
     (w) => w.targetType === targetType && w.targetId === targetId,
@@ -114,7 +115,7 @@ function FollowControl({ targetType, targetId, label, compact }) {
       disabled={!ready || pending[`${targetType}:${targetId}`]}
       onClick={() => toggle(targetType, targetId)}
       title={text}
-      className={`inline-flex min-w-0 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-white font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 ${compact ? "px-2.5 py-1.5 text-xs" : "h-8 px-2 text-xs"}`}
+      className={className || `inline-flex min-w-0 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-white font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 ${compact ? "px-2.5 py-1.5 text-xs" : "h-8 px-2 text-xs"}`}
     >
       <Icon className={`${compact ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0`} />
       <span className="truncate">{text}</span>
@@ -148,7 +149,7 @@ function useRun(orgId) {
   };
 }
 
-export function SavedMenu({ orgId, filters, facets, orgRole }) {
+export function SavedMenu({ orgId, filters, facets, orgRole, className = cls }) {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
@@ -205,36 +206,63 @@ export function SavedMenu({ orgId, filters, facets, orgRole }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className={cls}
-        onClick={() => {
-          setOpen(true);
-          setReplace(false);
-          setError("");
-        }}
+      <Popover
+        role="menu"
+        align="end"
+        label="Saved searches"
+        className={className}
+        panelClassName="min-w-60 py-1"
+        trigger={
+          <>
+            <Bookmark className="h-4 w-4" aria-hidden /> Saved{" "}
+            <ChevronDown className="h-3.5 w-3.5 text-gray-500" aria-hidden />
+          </>
+        }
       >
-        Save search
-      </button>
-      <select
-        className={cls}
-        aria-label="Run saved search"
-        value=""
-        onChange={(e) => {
-          if (e.target.value)
-            run(e.target.value).catch((x) => setError(x.message));
-        }}
-      >
-        <option value="">Saved searches</option>
-        {rows.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </select>
-      <Link className={cls} href={`/org/${orgId}/discovery`}>
-        Following &amp; saved searches
-      </Link>
+        {(close) => (
+          <>
+            <button
+              type="button"
+              className={menuItemClass}
+              onClick={() => {
+                close();
+                setOpen(true);
+                setReplace(false);
+                setError("");
+              }}
+            >
+              <BookmarkPlus className="h-4 w-4 text-gray-500" aria-hidden /> Save
+              this search
+            </button>
+            <div className="my-1 max-h-64 overflow-y-auto border-y border-gray-100 py-1 dark:border-gray-700">
+              {rows.length ? (
+                rows.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={menuItemClass}
+                    title={`Run ${s.name}`}
+                    onClick={() => {
+                      close();
+                      run(s.id).catch((x) => setError(x.message));
+                    }}
+                  >
+                    <span className="max-w-64 truncate">{s.name}</span>
+                  </button>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                  No saved searches yet.
+                </p>
+              )}
+            </div>
+            <Link className={menuItemClass} href={`/org/${orgId}/discovery`}>
+              <ListChecks className="h-4 w-4 text-gray-500" aria-hidden />{" "}
+              Following &amp; saved searches
+            </Link>
+          </>
+        )}
+      </Popover>
       {!open && error && (
         <div role="alert" className={errorClass}>
           {error}

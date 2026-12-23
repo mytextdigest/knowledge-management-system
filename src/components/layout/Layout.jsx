@@ -11,9 +11,19 @@ import { useApiKeyCheck } from '@/hooks/useApiKeyCheck';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { cn } from '@/lib/utils';
 
-const Layout = ({ children, className, orgId: orgIdProp, fullBleed = false, fixedHeight = false }) => {
+const Layout = ({ children, className, orgId: orgIdProp, fullBleed = false, fixedHeight = false, compactSidebar = false }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  // compactSidebar: icons only while a page needs the room (repository split
+  // view). Opening it by hand then lasts until the page lets go.
+  const [reopened, setReopened] = useState(false);
+  const forced = compactSidebar && !reopened;
+  const [collapsed, setSavedCollapsed] = useSidebarCollapsed(forced);
+  const setCollapsed = (value) => {
+    if (!compactSidebar) return setSavedCollapsed(value);
+    setReopened(!value);
+    if (!value) setSavedCollapsed(false);
+  };
+  useEffect(() => { if (!compactSidebar) setReopened(false); }, [compactSidebar]);
   const [resolvedOrgId, setResolvedOrgId] = useState(orgIdProp || null);
   const { hasApiKey, isLoading, refreshApiKeyStatus } = useApiKeyCheck();
 

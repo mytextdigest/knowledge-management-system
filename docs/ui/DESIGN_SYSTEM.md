@@ -46,6 +46,7 @@ never hard-code the blue: a custom-branded org would not get its own colour.
 | Policies, knowledge categories | `#7c3aed` | `#f1ecfd` | `bg-violet-50 text-violet-600` |
 | Related | `#0f766e` | `#e6f6f1` | `bg-teal-50 text-teal-700` |
 | Department, info | `#074dc0` | `#eaf3fd` | `bg-primary-50 text-primary-600` |
+| Needs action (stat cards); PowerPoint preview stage | `#ea580c` | `#fdf1e7` | `text-orange-600` / `bg-orange-50` |
 | Neutral | `#6b7280` | `#f1f2f5` | `bg-gray-100 text-gray-500` |
 
 ## Type: Inter
