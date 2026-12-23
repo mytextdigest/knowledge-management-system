@@ -134,7 +134,7 @@ export function Follow(props) {
   );
 }
 
-function useRun(orgId) {
+export function useRun(orgId) {
   return async (id) => {
     const data = await api(
       orgId,

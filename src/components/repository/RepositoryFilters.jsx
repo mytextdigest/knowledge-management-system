@@ -11,7 +11,7 @@ import { formatDay } from "./documentDisplay";
 export const controlClass =
   "inline-flex h-[42px] items-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800";
 
-const FILE_TYPES = [
+export const FILE_TYPES = [
   ["pdf", "PDF"], ["spreadsheet", "Spreadsheet"], ["doc", "Word"], ["text", "Text"], ["slides", "PowerPoint"],
   ["recording", "Recording"], ["image", "Image"], ["asset", "Written from a template"],
 ];
@@ -19,9 +19,9 @@ const LIFECYCLES = [
   ["published", "Published"], ["draft", "Draft"], ["in_review", "In review"], ["archived", "Archived"],
   ["retired", "Retired"], ["suggested_review", "Needs lifecycle review"],
 ];
-const SOURCES = [["manual", "Uploaded in KMS"], ["sharepoint", "SharePoint"], ["servicenow", "ServiceNow"]];
+export const SOURCES = [["manual", "Uploaded in KMS"], ["sharepoint", "SharePoint"], ["servicenow", "ServiceNow"]];
 
-function Select({ label, value, onChange, all, options, className }) {
+export function Select({ label, value, onChange, all, options, className }) {
   return (
     <span className={cn("relative inline-flex", className)}>
       <select
