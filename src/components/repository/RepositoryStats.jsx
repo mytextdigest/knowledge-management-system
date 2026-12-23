@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 
 const shortDay = (value) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-/** The four numbers over every document the person can browse. `stats` is null while loading. */
-export default function RepositoryStats({ stats, canReview = false }) {
+/** The four numbers super admins see above the repository. `stats` is null while loading. */
+export default function RepositoryStats({ stats }) {
   const cards = [
     { label: "Total documents", icon: Book, value: stats?.total, note: stats && `${stats.categories} ${stats.categories === 1 ? "category" : "categories"}` },
     { label: "Classified", icon: SquareCheck, value: stats?.classified, note: stats?.averageConfidence != null && `avg ${Math.round(stats.averageConfidence * 100)}%` },
-    { label: "Pending review", icon: Clock4, value: stats?.pendingReview, note: stats?.pendingReview > 0 && (canReview ? "needs action" : "to be classified"), attention: canReview },
+    { label: "Pending review", icon: Clock4, value: stats?.pendingReview, note: stats?.pendingReview > 0 && "needs action", attention: true },
     { label: "Added this week", icon: TrendingUp, value: stats?.addedThisWeek, note: stats && `since ${shortDay(stats.since)}` },
   ];
   return (

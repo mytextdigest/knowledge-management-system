@@ -89,6 +89,11 @@ test("display: project department, pending confidence, readiness and attention",
   assert.deepEqual(attentionReasons({ duplicatesAsDocument: [{}], lifecycleSuggestion: "archived" }), ["Possible duplicate", "May be outdated"]);
 });
 
+test("only super admins get the numbers bar, on the page and from the API", () => {
+  assert.match(read("src/app/api/org/[orgId]/repository/stats/route.js"), /!isSuperAdmin\(role\)\) return NextResponse\.json\(\{ error: "Forbidden" \}, \{ status: 403 \}\)/);
+  assert.match(read("src/app/(app)/org/[orgId]/repository/page.jsx"), /\{isSuperAdmin \? <RepositoryStats stats=\{stats\} \/> : null\}/);
+});
+
 test("stats use the listing's access rule; clicks report the search rank", () => {
   assert.match(read("src/app/api/org/[orgId]/repository/stats/route.js"), /repositoryAccessWhere\(/);
   assert.match(read("src/app/(app)/org/[orgId]/repository/page.jsx"), /rank: document\.searchRank/);

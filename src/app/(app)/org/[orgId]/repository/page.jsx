@@ -82,6 +82,7 @@ export default function RepositoryPage({ params }) {
   const latestRequestId = useRef(0);
   const categoriesFor = useRef(null);
   const stepTo = useRef(null); // "first" | "last": which document to open once the next page loads
+  const isSuperAdmin = orgRole === "super_admin";
   const canUpload = orgRole !== null && orgRole !== "guest";
 
   const query = useMemo(
@@ -190,10 +191,12 @@ export default function RepositoryPage({ params }) {
     }
   }, [orgId, query, page]);
 
+  // The numbers bar is for super admins only; the API refuses everyone else.
   const loadStats = useCallback(async () => {
+    if (!isSuperAdmin) return;
     const res = await fetch(`/api/org/${orgId}/repository/stats`).catch(() => null);
     if (res?.ok) setStats(await res.json());
-  }, [orgId]);
+  }, [orgId, isSuperAdmin]);
 
   useEffect(() => { if (restored) loadRepository(); }, [loadRepository, restored]);
   useEffect(() => { loadStats(); }, [loadStats]);
@@ -378,7 +381,7 @@ export default function RepositoryPage({ params }) {
             {canUpload ? (
               <div className="flex flex-wrap items-center gap-4">
                 {/* E14: write a How-To, FAQ, SOP… in KMS from a template */}
-                <NewFromTemplateButton orgId={orgId} isSuperAdmin={orgRole === "super_admin"} />
+                <NewFromTemplateButton orgId={orgId} isSuperAdmin={isSuperAdmin} />
                 <button
                   type="button"
                   onClick={() => setUploadOpen(true)}
@@ -421,7 +424,7 @@ export default function RepositoryPage({ params }) {
             />
           ) : (
             <>
-              <RepositoryStats stats={stats} canReview={orgRole === "super_admin" || orgRole === "dept_admin"} />
+              {isSuperAdmin ? <RepositoryStats stats={stats} /> : null}
               <RepositoryFilters {...filterProps} sort={sort} activeSort={listing.sort} onSortChange={changeSort} view={view} onViewChange={wide ? setView : undefined} />
               <section aria-label="Documents" aria-busy={loading} className={cn(panel, "overflow-hidden")}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 dark:border-gray-700">
