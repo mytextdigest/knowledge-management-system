@@ -53,6 +53,9 @@ test("permissions match the update endpoints", () => {
   assert.equal(can(doc, { userId: "x", role: "dept_admin", adminDeptIds: ["d1"] }).lifecycleRole, "dept_admin");
   assert.equal(can(doc, { userId: "x", role: "dept_admin", adminDeptIds: ["d2"] }).lifecycleRole, null);
   assert.equal(can({ ...doc, departmentId: null }, { userId: "x", role: "dept_admin", adminDeptIds: ["d1"] }).classify, false);
+  const deptAdmin = can(doc, { userId: "x", role: "dept_admin", adminDeptIds: ["d1"] });
+  assert.ok(deptAdmin.classify && deptAdmin.reviewDuplicates);
+  assert.equal(can(doc, { userId: "x", role: "dept_admin", adminDeptIds: ["d2"] }).reviewDuplicates, false);
   // A project's document: its department comes from the project, and it has no lifecycle to change.
   const inProject = { scope: "project", orgId: null, departmentId: null, project: { departmentId: "d1" }, user: { id: "author" } };
   assert.equal(can(inProject, { userId: "x", role: "dept_admin", adminDeptIds: ["d1"] }).classify, true);

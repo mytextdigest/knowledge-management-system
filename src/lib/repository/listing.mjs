@@ -86,11 +86,11 @@ export function documentPermissions(doc, { userId, role, adminDeptIds = [] }) {
   const isOwner = doc.user?.id === userId;
   const administers = (id) => isDeptAdmin && Boolean(id) && adminDeptIds.includes(id);
   const canChangeLifecycle = doc.scope === "repository" && (isSuper || administers(doc.departmentId));
+  const canManage = isOwner || isSuper || administers(doc.departmentId ?? doc.project?.departmentId);
   return {
-    // PATCH classification (canManageDocument)
-    classify: isOwner || isSuper || administers(doc.departmentId ?? doc.project?.departmentId),
-    // PATCH duplicates/[duplicateId]: refuses dept admins today (it doesn't load the document id).
-    reviewDuplicates: isOwner || isSuper,
+    // PATCH classification and duplicates/[duplicateId] (canManageDocument)
+    classify: canManage,
+    reviewDuplicates: canManage,
     // PATCH project-links/[linkId] (canManageProjectLink)
     reviewProjects: Boolean(doc.orgId) && (isOwner || isSuper || isDeptAdmin),
     // PATCH lifecycle: the role to pass to allowedTransitions, or null.
