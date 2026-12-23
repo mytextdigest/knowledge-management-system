@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/Button';
 import { ToastProvider } from '@/components/ui/Toast';
 import ApiKeyRequiredModal from '@/components/modals/ApiKeyRequiredModal';
 import { useApiKeyCheck } from '@/hooks/useApiKeyCheck';
+import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { cn } from '@/lib/utils';
 
 const Layout = ({ children, className, orgId: orgIdProp, fullBleed = false, fixedHeight = false }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [resolvedOrgId, setResolvedOrgId] = useState(orgIdProp || null);
   const { hasApiKey, isLoading, refreshApiKeyStatus } = useApiKeyCheck();
 
@@ -51,6 +53,9 @@ const Layout = ({ children, className, orgId: orgIdProp, fullBleed = false, fixe
           orgId={resolvedOrgId}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          collapsed={collapsed}
+          onCollapsedChange={setCollapsed}
+          toggleInside={fullBleed}
         />
 
         <Button
@@ -58,6 +63,7 @@ const Layout = ({ children, className, orgId: orgIdProp, fullBleed = false, fixe
           size="icon"
           className="fixed top-4 left-4 z-20 lg:hidden bg-white dark:bg-gray-800 shadow-md"
           onClick={() => setSidebarOpen(true)}
+          aria-label="Open menu"
         >
           <Menu className="h-5 w-5" />
         </Button>
@@ -67,7 +73,8 @@ const Layout = ({ children, className, orgId: orgIdProp, fullBleed = false, fixe
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3 }}
           className={cn(
-            "lg:pl-[268px]",
+            "transition-[padding] duration-200",
+            collapsed ? "lg:pl-[68px]" : "lg:pl-[284px]",
             fixedHeight ? "h-screen flex flex-col overflow-hidden" : "min-h-screen",
             className
           )}

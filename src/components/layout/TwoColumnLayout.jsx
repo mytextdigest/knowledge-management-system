@@ -17,7 +17,7 @@ const MIN_COLUMN_PX = 420;
 // Mount only the layout that matches the screen. Rendering both and hiding one
 // with CSS mounted every column twice (two PDF loads, two chat panels).
 // minDesktopWidth: 1024 (Tailwind lg) by default; the document page uses 1280
-// because the KMS sidebar takes 268px of it.
+// because the KMS sidebar takes 284px of it.
 function useIsDesktop(minWidth) {
   const [isDesktop, setIsDesktop] = useState(true);
   useEffect(() => {
