@@ -15,7 +15,7 @@ export async function PATCH(req, { params }) {
 
   const doc = await prisma.document.findUnique({
     where: { id },
-    select: { userId: true, orgId: true, departmentId: true, project: { select: { orgId: true, departmentId: true } } },
+    select: { id: true, userId: true, orgId: true, departmentId: true, project: { select: { orgId: true, departmentId: true } } },
   });
   if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { user, role } = await resolveOrgRole(session.user.email, doc.orgId || doc.project?.orgId || "");

@@ -248,8 +248,9 @@ export async function getAdminDepartmentIds(userId, { db = prisma } = {}) {
  * Who may manage a document (correct its classification, review duplicate
  * signals): the uploader, super_admin, or a dept_admin who administers the
  * document's department. A dept_admin never manages other departments'
- * documents, nor documents with no department. `document` needs userId,
- * departmentId and `project.departmentId`.
+ * documents, nor documents with no department. `document` needs id (without
+ * it every dept_admin is refused), userId, departmentId and
+ * `project.departmentId`.
  */
 export async function canManageDocument(
   document,
