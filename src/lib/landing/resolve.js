@@ -112,7 +112,7 @@ async function recentlyPublished(db, { orgId, userId, superAdmin, limit = 6 }) {
 
 // Topics with the most documents the viewer can open added in the last 90
 // days, then the most documents overall.
-async function trendingTopics(db, { orgId, userId, superAdmin, limit = 6 }) {
+export async function trendingTopics(db, { orgId, userId, superAdmin, limit = 6 }) {
   const access = searchAccessSql({ userId, orgId, isSuperAdmin: superAdmin, alias: "d" });
   const rows = await db.$queryRaw`
     SELECT t.id, t.name, t.scope,
