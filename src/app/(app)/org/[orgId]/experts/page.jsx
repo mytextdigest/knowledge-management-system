@@ -7,7 +7,7 @@ import Layout from "@/components/layout/Layout";
 import ExpertCard from "@/components/experts/ExpertCard";
 import ExpertScoreModal from "@/components/experts/ExpertScoreModal";
 import { Select } from "@/components/repository/RepositoryFilters";
-import { useToast } from "@/components/ui/Toast";
+import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { EXPERT_SORTS, exampleTopics, readExpertsState, sortPeople, writeExpertsState } from "@/lib/experts/people.mjs";
 
 const START = { query: "", topicId: "", departmentId: "", sort: "score" };
@@ -33,8 +33,7 @@ function Loading() {
   );
 }
 
-export default function ExpertsPage({ params }) {
-  const { orgId } = use(params);
+function Experts({ orgId }) {
   const toast = useToast();
   const [input, setInput] = useState("");
   // `run` changes when the list must be fetched again without a new search.
@@ -267,4 +266,10 @@ export default function ExpertsPage({ params }) {
       <ExpertScoreModal key={explaining?.id} person={explaining} onClose={() => setExplaining(null)} />
     </Layout>
   );
+}
+
+// Layout has its own provider, but the page itself reports errors too.
+export default function ExpertsPage({ params }) {
+  const { orgId } = use(params);
+  return <ToastProvider><Experts orgId={orgId} /></ToastProvider>;
 }
