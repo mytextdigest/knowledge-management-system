@@ -101,7 +101,7 @@ export function WatchProvider({ orgId, children }) {
   );
 }
 
-function FollowControl({ targetType, targetId, label, compact, className }) {
+function FollowControl({ targetType, targetId, label, compact, iconOnly, className }) {
   const { rows, ready, pending, toggle } = useContext(WatchContext);
   const following = rows.some(
     (w) => w.targetType === targetType && w.targetId === targetId,
@@ -115,10 +115,11 @@ function FollowControl({ targetType, targetId, label, compact, className }) {
       disabled={!ready || pending[`${targetType}:${targetId}`]}
       onClick={() => toggle(targetType, targetId)}
       title={text}
+      aria-label={iconOnly ? text : undefined}
       className={className || `inline-flex min-w-0 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-white font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700 ${compact ? "px-2.5 py-1.5 text-xs" : "h-8 px-2 text-xs"}`}
     >
       <Icon className={`${compact ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0`} />
-      <span className="truncate">{text}</span>
+      {iconOnly ? null : <span className="truncate">{text}</span>}
     </button>
   );
 }

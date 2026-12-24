@@ -5,6 +5,9 @@ import { search } from "@/lib/search/searchService";
 import { expandWithRelatedDocuments } from "@/lib/knowledgeContext";
 import { getOrgOpenAIKey } from "@/utils/key_helper";
 import { accumulateFeedbackWeight, scoreRecommendation } from "@/lib/recommendationRankingPolicy.mjs";
+import { mixReasons } from "@/lib/recommendationFeed.mjs";
+import { describeDocuments, recommendationVotes, signalRecommendations } from "@/lib/recommendationSignals";
+import { searchAccessSql } from "@/lib/access/documentAccess";
 
 const DEFAULT_LIMIT = 6;
 const MAX_LIMIT = 12;
@@ -106,7 +109,7 @@ async function relatedInteractionCandidates({ orgId, userId, isSuperAdmin }) {
   return expanded.filter((row) => row.relationshipDerived);
 }
 
-export async function getDepartmentRecommendations({ orgId, departmentId, limit = DEFAULT_LIMIT }) {
+export async function getDepartmentRecommendations({ orgId, departmentId, userId, isSuperAdmin = false, limit = DEFAULT_LIMIT }) {
   const safeLimit = Math.min(Math.max(Number(limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
   const since = new Date(Date.now() - 30 * 86400000);
   const rows = await prisma.$queryRaw`
@@ -127,6 +130,7 @@ export async function getDepartmentRecommendations({ orgId, departmentId, limit 
         d.scope = 'repository'
         OR (d."projectId" IS NOT NULL AND p.scope = 'org' AND p."orgId" = ${orgId})
       )
+      AND ${searchAccessSql({ userId, orgId, isSuperAdmin })}
     GROUP BY d.id, d.filename, d.category, COALESCE(d."departmentId", p."departmentId"), d."projectId"
     ORDER BY "uniqueUsers" DESC, "interactionCount" DESC
     LIMIT ${safeLimit}
@@ -134,15 +138,16 @@ export async function getDepartmentRecommendations({ orgId, departmentId, limit 
   return {
     mode: "department",
     topics: [],
-    recommendations: rows.map((row) => ({
+    recommendations: await describeDocuments(rows.map((row) => ({
+      kind: "trending",
       documentId: row.documentId,
       filename: row.filename || "Untitled document",
       category: row.category || null,
       departmentId: row.departmentId,
       projectId: row.projectId,
       score: Number(row.uniqueUsers || 0) + Number(row.interactionCount || 0) * 0.1,
-      reason: `Trending in your department · ${row.uniqueUsers} people engaged recently.`,
-    })),
+      reason: `Opened by ${row.uniqueUsers} ${row.uniqueUsers === 1 ? "person" : "people"} in the last 30 days (${row.interactionCount} ${row.interactionCount === 1 ? "view" : "views"}).`,
+    }))),
   };
 }
 
@@ -158,6 +163,10 @@ export async function recordRecommendationImpressions({ orgId, userId, recommend
  * Shared implementation for predictive and proactive recommendations.
  * Base candidates stay RBAC-scoped through hybridOrgSearch; relationship
  * candidates use the Rank 8 graph expansion path with the same SQL access rule.
+ *
+ * `feed` is the Recommendations page: it adds the reasons in
+ * recommendationSignals, and still works without an OpenAI key unless a topic
+ * was asked for.
  */
 export async function getRecommendations({
   orgId,
@@ -167,6 +176,7 @@ export async function getRecommendations({
   departmentId = null,
   excludeProjectId = null,
   limit = DEFAULT_LIMIT,
+  feed = false,
 }) {
   const safeLimit = Math.min(Math.max(Number(limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
   const requestedQuery = cleanText(query);
@@ -174,13 +184,31 @@ export async function getRecommendations({
   const topics = unique(memory.map((item) => item.topic));
   const seedQueries = unique([requestedQuery, ...topics]);
 
-  const [feedbackWeights, relationshipRows] = await Promise.all([
+  const [feedbackWeights, relationshipCandidates, votes, signals] = await Promise.all([
     getUserFeedbackWeights(orgId, userId),
     relatedInteractionCandidates({ orgId, userId, isSuperAdmin }),
+    recommendationVotes({ orgId, userId }),
+    feed && !requestedQuery ? signalRecommendations({ orgId, userId, isSuperAdmin }) : null,
   ]);
+  // Thumbs down takes a document out of this person's recommendations; up ranks it higher.
+  const hidden = new Set([...votes].filter(([, vote]) => vote === "down").map(([id]) => id));
+  for (const [id, vote] of votes) feedbackWeights.set(id, accumulateFeedbackWeight(feedbackWeights.get(id) || 0, vote));
+  const relationshipRows = relationshipCandidates.filter((row) => !hidden.has(row.document_id));
 
   let rows = [];
+  let aiUnavailable = false;
   if (seedQueries.length > 0) {
+    try {
+      rows = await searchBySeeds();
+    } catch (error) {
+      if (!feed || requestedQuery) throw error;
+      if (error?.message !== "ORG_OPENAI_KEY_MISSING") console.error("Recommendations from recent work failed:", error);
+      aiUnavailable = true;
+    }
+    rows = rows.filter((row) => !hidden.has(row.document_id));
+  }
+
+  async function searchBySeeds() {
     const apiKey = await getOrgOpenAIKey(orgId);
     if (!apiKey) throw new Error("ORG_OPENAI_KEY_MISSING");
 
@@ -200,7 +228,28 @@ export async function getRecommendations({
       isSuperAdmin,
       diversify: !departmentId,
     });
-    rows = retrievedRows;
+    return retrievedRows;
+  }
+
+  if (feed) {
+    const ranked = (from, kind) => collapseByDocument(from, { limit: safeLimit, topics, requestedQuery, excludeProjectId, feedbackWeights })
+      .map(({ documentId, reason }) => ({ documentId, reason, kind }));
+    const lists = requestedQuery
+      ? [ranked(rows, "topic")]
+      : [ranked(relationshipRows, "related"), signals.conflict, signals.updated, signals.saved, signals.trending, ranked(rows, "work")];
+    const items = mixReasons(lists, { hidden, limit: safeLimit });
+    return {
+      mode: requestedQuery ? "predictive" : "proactive",
+      topics,
+      recommendations: (await describeDocuments(items)).map((item) => ({ ...item, vote: votes.get(item.documentId) || null })),
+      aiUnavailable,
+      sources: signals && {
+        viewedThisWeek: signals.viewedThisWeek,
+        topics: rows.length ? topics.length : 0,
+        savedSearches: new Set(signals.saved.map((s) => s.search)).size,
+        votes: votes.size,
+      },
+    };
   }
 
   rows = [...rows, ...relationshipRows];

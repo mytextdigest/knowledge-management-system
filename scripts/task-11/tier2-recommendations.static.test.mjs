@@ -55,9 +55,10 @@ test("11-G effectiveness is aggregate-only, project-aware, and visible to admins
   assert.match(route, /COUNT\(\*\)::int AS engagements/);
   assert.match(route, /COALESCE\(d\."departmentId", p\."departmentId"\)/);
   assert.doesNotMatch(route, /userId.*SELECT/i);
-  assert.match(page, /Recommendation impressions/);
-  assert.match(page, /Zero-click documents/);
-  assert.match(page, /most recommended documents/i);
+  const effectiveness = read("src/components/recommendations/DepartmentEffectiveness.jsx");
+  assert.match(effectiveness, /Recommendation impressions/);
+  assert.match(effectiveness, /Zero-click documents/);
+  assert.match(effectiveness, /most recommended documents/i);
   assert.match(page, /\?mine=1/);
 });
 
