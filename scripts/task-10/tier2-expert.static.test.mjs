@@ -54,7 +54,7 @@ test("10-B/10-G standalone directory and document expert surfaces remain reachab
   const expertsPage = read("src/app/(app)/org/[orgId]/experts/page.jsx");
   const sidebar = read("src/components/layout/AppSidebar.jsx");
   assert.match(expertsPage, />Experts<\/h1>/);
-  assert.match(expertsPage, /mailto:/);
+  assert.match(read("src/components/experts/ExpertCard.jsx"), /mailto:/);
   assert.match(sidebar, /\/experts/);
   assert.match(read("src/app/(app)/document/page.jsx"), /People who know this/);
   assert.match(read("src/app/api/documents/[id]/route.js"), /getAccessibleExperts/);
