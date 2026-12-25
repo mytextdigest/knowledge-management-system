@@ -50,8 +50,8 @@ test("org chat: transcript lines are tagged with times, cited as the recording",
   assert.match(route, /await linkedRecordings\(/);
   assert.match(route, /\.\.\.timeCitation\(g\.documentId, g\.times, g\.recording\)/);
   assert.match(route, /\(transcript of the recording \$\{g\.recording\.filename\}\)/);
-  const page = read("src/app/(app)/org/[orgId]/chat/page.jsx");
-  assert.match(page, /Play from \$\{selectedSource\.locator\.split\(","\)\[0\]\}/);
+  const page = read("src/components/org-chat/SourceDialogs.jsx");
+  assert.match(page, /Play from \$\{source\.locator\.split\(","\)\[0\]\}/);
 });
 
 test("document chat on a recording answers from its linked transcripts, with times", () => {

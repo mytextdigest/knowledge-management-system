@@ -252,10 +252,10 @@ test("wiring: chat route, history, feedback, gap route and E30", () => {
   assert.match(gap, /userId: user\.id/); // only the asker's own answers
   assert.match(gap, /KNOWLEDGE_GAP_REPORTED/);
   assert.match(read("src/lib/analytics/quality.mjs"), /feedbackReasons/);
-  const page = read("src/app/(app)/org/[orgId]/chat/page.jsx");
+  const page = read("src/components/org-chat/ChatMessages.jsx");
   assert.match(page, /<WhyThisAnswer/);
   assert.match(page, /<LowConfidenceBanner/);
   assert.match(page, /<AnswerFeedback/);
   // Feedback buttons on every finished answer, not only ones with sources.
-  assert.match(page, /m\.role === 'assistant' && !m\.streaming && \(\s*<AnswerFeedback/);
+  assert.match(page, /\{finished \? \([^?]*<AnswerFeedback/);
 });
