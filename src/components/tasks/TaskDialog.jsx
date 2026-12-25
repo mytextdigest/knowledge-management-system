@@ -12,7 +12,7 @@ import ReviewOutcomeForm, { REVIEW_SAVED } from "./ReviewOutcomeForm";
 const person = (p) => p?.name || p?.email || "a former member";
 
 function approvalOptions({ kind }) {
-  const back = kind === "decommission" ? "The document stays as it is and the submitter is told why." : "The document goes back to draft and the submitter is told why.";
+  const back = kind === "decommission" ? "The document stays as it is and the submitter is notified." : "The document goes back to draft and the submitter is notified.";
   return [["approve", "Approve", null], ["request_changes", "Request changes", back], ["reject", "Reject", back]];
 }
 
