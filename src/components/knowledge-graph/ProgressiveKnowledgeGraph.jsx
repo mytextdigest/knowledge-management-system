@@ -1,268 +1,236 @@
 "use client";
 
-import { useMemo } from "react";
-import {
-  Building2,
-  CircleDot,
-  FileText,
-  FolderKanban,
-  Lightbulb,
-  Tag,
-  UserRound,
-  BookOpenCheck,
-  ExternalLink,
-  Maximize2,
-  Minimize2,
-  Network,
-  Sparkles,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Maximize2, Minimize2, Minus, Plus, RefreshCw, Scan, Search } from "lucide-react";
+import { IconButton } from "@/components/repository/DocumentParts";
+import { labelLines, layoutGraph, linesBetween, matchNodes } from "@/lib/knowledgeGraphView.mjs";
+import { cn } from "@/lib/utils";
+import GraphInsights from "./GraphInsights";
+import { NODE_TYPES, nodeType, outlineButton, panel } from "./graphNodes";
 
-const typeConfig = {
-  document: { icon: FileText, label: "Document", fill: "#2563eb", ring: 1 },
-  project: { icon: FolderKanban, label: "Project", fill: "#7c3aed", ring: 1 },
-  topic: { icon: Tag, label: "Topic", fill: "#0891b2", ring: 2 },
-  entity: { icon: CircleDot, label: "Entity", fill: "#0f766e", ring: 2 },
-  expert: { icon: UserRound, label: "Expert", fill: "#c2410c", ring: 2 },
-  decision: { icon: Lightbulb, label: "Decision", fill: "#a16207", ring: 2 },
-  lesson: { icon: BookOpenCheck, label: "Lesson", fill: "#4d7c0f", ring: 2 },
-  department: { icon: Building2, label: "Department", fill: "#475569", ring: 1 },
+const LINE = {
+  normal: "text-gray-300 dark:text-gray-600",
+  suggested: "text-gray-400 dark:text-gray-500",
+  conflict: "text-red-500 dark:text-red-400",
 };
+const MAX_ZOOM = 4;
+const WHOLE = { zoom: 1, x: 0, y: 0 }; // x, y: how far the middle has moved
 
-const edgeLabel = (edge) => edge.type?.replaceAll("_", " ") || "connected to";
-const isExpertEdge = (e) => e.type==="expert_in";
-const confidenceLabel = (edge) => {
-  if (edge.weight == null) return null;
-  if (isExpertEdge(edge)) return `expertise score ${Number(edge.weight).toFixed(2)}`;
-  return `${Math.round(Number(edge.weight) * 100)}% confidence`;
-};
+export default function ProgressiveKnowledgeGraph({ orgId, data, selectedId, startId, busy, onSelect, onExplore, onRegenerate, footer }) {
+  const { nodes, edges } = data;
+  const [hidden, setHidden] = useState(() => (startId?.startsWith("entity:") ? [] : ["entity"]));
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState(WHOLE);
+  const [fullscreen, setFullscreen] = useState(false);
+  const areaRef = useRef(null);
+  const svgRef = useRef(null);
+  const drag = useRef(null);
 
-function layoutGraph(nodes, edges, selectedId) {
-  const width = 980;
-  const height = 600;
-  const cx = width / 2;
-  const cy = height / 2;
-  const selected = nodes.find((n) => n.id === selectedId) || nodes[0];
-  const positions = new Map();
-  if (!selected) return { width, height, positions };
-  positions.set(selected.id, { x: cx, y: cy });
+  const counts = useMemo(() => {
+    const result = {};
+    for (const node of nodes) result[node.type] = (result[node.type] || 0) + 1;
+    return result;
+  }, [nodes]);
+  // Never an empty map because its only nodes start hidden.
+  const visible = useMemo(() => {
+    const shown = nodes.filter((node) => !hidden.includes(node.type) || node.id === startId);
+    return shown.length || hidden.join() !== "entity" ? shown : nodes;
+  }, [nodes, hidden, startId]);
+  const { positions, bounds, lines } = useMemo(() => {
+    const ids = new Set(visible.map((node) => node.id));
+    const between = edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target));
+    return { ...layoutGraph(visible, between), lines: linesBetween(between) };
+  }, [visible, edges]);
+  useEffect(() => setView(WHOLE), [bounds]);
 
-  const neighbors = new Set();
-  edges.forEach((edge) => {
-    if (edge.source === selected.id) neighbors.add(edge.target);
-    if (edge.target === selected.id) neighbors.add(edge.source);
-  });
+  const selected = nodes.find((node) => node.id === selectedId) || null;
+  const matches = useMemo(() => matchNodes(nodes, query), [nodes, query]);
+  const searching = query.trim() !== "";
+  const matched = useMemo(() => new Set(matches.map((node) => node.id)), [matches]);
+  const near = useMemo(() => {
+    const ids = new Set([selectedId]);
+    for (const line of lines) {
+      if (line.source === selectedId) ids.add(line.target);
+      if (line.target === selectedId) ids.add(line.source);
+    }
+    return ids;
+  }, [lines, selectedId]);
+  const faded = (id) => (searching ? !matched.has(id) : positions.has(selectedId) && !near.has(id));
 
-  const firstRing = nodes.filter((n) => n.id !== selected.id && neighbors.has(n.id));
-  const secondRing = nodes.filter((n) => n.id !== selected.id && !neighbors.has(n.id));
-
-  const placeRing = (items, radiusX, radiusY, offset = 0) => {
-    items.forEach((node, index) => {
-      const angle = offset + (Math.PI * 2 * index) / Math.max(items.length, 1);
-      positions.set(node.id, {
-        x: cx + Math.cos(angle) * radiusX,
-        y: cy + Math.sin(angle) * radiusY,
-      });
-    });
+  // Choosing something from a hidden type shows that type.
+  const select = (node) => {
+    setHidden((types) => (types.includes(node.type) ? types.filter((type) => type !== node.type) : types));
+    onSelect(node);
+  };
+  const findNext = (event) => {
+    event.preventDefault();
+    if (!matches.length) return;
+    select(matches[(matches.findIndex((node) => node.id === selectedId) + 1) % matches.length]);
   };
 
-  placeRing(firstRing, 245, 185, -Math.PI / 2);
-  placeRing(secondRing, 410, 255, -Math.PI / 2 + 0.35);
-  return { width, height, positions };
-}
+  const size = { width: bounds.width / view.zoom, height: bounds.height / view.zoom };
+  const corner = { x: bounds.x + bounds.width / 2 + view.x - size.width / 2, y: bounds.y + bounds.height / 2 + view.y - size.height / 2 };
+  const moveTo = (zoom, x, y) => {
+    const next = Math.min(MAX_ZOOM, Math.max(1, zoom));
+    const limitX = (bounds.width / 2) * (1 - 1 / next);
+    const limitY = (bounds.height / 2) * (1 - 1 / next);
+    setView({ zoom: next, x: Math.min(limitX, Math.max(-limitX, x)), y: Math.min(limitY, Math.max(-limitY, y)) });
+  };
 
-export default function ProgressiveKnowledgeGraph({
-  nodes,
-  edges,
-  selectedNodeId,
-  onSelect,
-  onExplore,
-  onOpenDocument,
-  isFullscreen = false,
-  onToggleFullscreen,
-  scopeLabel = null,
-}) {
-  const selected = nodes.find((n) => n.id === selectedNodeId) || nodes[0] || null;
-  const selectedId = selected?.id || null;
-  const { width, height, positions } = useMemo(
-    () => layoutGraph(nodes, edges, selectedId),
-    [nodes, edges, selectedId]
-  );
+  const startDrag = (event) => {
+    if (event.button || view.zoom === 1) return;
+    drag.current = { x: event.clientX, y: event.clientY, from: view, moved: false };
+  };
+  const onDrag = (event) => {
+    const from = drag.current;
+    if (!from) return;
+    const dx = event.clientX - from.x;
+    const dy = event.clientY - from.y;
+    if (!from.moved && Math.hypot(dx, dy) < 5) return;
+    if (!from.moved) {
+      // From here the pointer belongs to the map, so letting go over a node doesn't select it.
+      from.moved = true;
+      svgRef.current.setPointerCapture?.(event.pointerId);
+    }
+    const box = svgRef.current.getBoundingClientRect();
+    const scale = Math.min(box.width / size.width, box.height / size.height) || 1;
+    moveTo(from.from.zoom, from.from.x - dx / scale, from.from.y - dy / scale);
+  };
+  const endDrag = () => { drag.current = null; };
 
-  const connectedEdges = useMemo(
-    () => edges.filter((e) => e.source === selectedId || e.target === selectedId),
-    [edges, selectedId]
-  );
-
-  const connectedNodes = useMemo(() => {
-    const byId = new Map(nodes.map((n) => [n.id, n]));
-    return connectedEdges
-      .map((edge) => byId.get(edge.source === selectedId ? edge.target : edge.source))
-      .filter(Boolean);
-  }, [nodes, connectedEdges, selectedId]);
-
-  const counts = useMemo(
-    () => nodes.reduce((acc, node) => ({ ...acc, [node.type]: (acc[node.type] || 0) + 1 }), {}),
-    [nodes]
-  );
-
-  if (!nodes.length) return null;
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(areaRef.current) && document.fullscreenElement === areaRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await areaRef.current?.requestFullscreen();
+    } catch {
+      // The browser refused; the normal view keeps working.
+    }
+  };
 
   return (
-    <div className={`grid gap-4 xl:grid-cols-[minmax(0,1fr)_330px] ${isFullscreen ? "h-full" : "min-h-[650px]"}`}>
-      <section className="overflow-hidden rounded-2xl border bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 dark:border-gray-700">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Network className="h-4 w-4 text-primary-600" />
-            Knowledge connections
-            {isFullscreen && scopeLabel ? <span className="font-normal text-gray-500">· {scopeLabel}</span> : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300">
-            {Object.entries(counts).map(([type, count]) => (
-              <span key={type} className="rounded-full border px-2 py-1 dark:border-gray-700">
-                {count} {type}
-              </span>
-            ))}
-            {onToggleFullscreen && (
-              <button
-                type="button"
-                onClick={onToggleFullscreen}
-                className="ml-1 flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium hover:border-primary-400 dark:border-gray-700"
-                title={isFullscreen ? "Exit full screen (Esc)" : "Full screen"}
-              >
-                {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                {isFullscreen ? "Exit full screen" : "Full screen"}
-              </button>
-            )}
-          </div>
+    <div ref={areaRef} className={cn("grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_330px]", fullscreen && "h-full overflow-auto bg-background p-4 dark:bg-gray-900")}>
+      <section aria-label="Knowledge graph" aria-busy={busy} className={cn(panel, "min-w-0 overflow-hidden")}>
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-gray-200 p-3 dark:border-gray-700">
+          <form role="search" onSubmit={findNext} className="flex h-[42px] min-w-0 flex-1 basis-60 items-center gap-2.5 rounded-lg border border-gray-300 bg-white px-3.5 focus-within:ring-2 focus-within:ring-ring dark:border-gray-600 dark:bg-gray-900">
+            <Search className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden />
+            <input
+              type="search"
+              aria-label="Find in this graph"
+              placeholder="Find in this graph…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400 dark:text-gray-100"
+            />
+            <span role="status" className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{searching ? (matches.length ? `${matches.length} found` : "Not found") : ""}</span>
+            <button type="submit" disabled={!matches.length} className={searching && matches.length ? "shrink-0 text-label font-semibold text-primary-600 hover:underline dark:text-primary-300" : "sr-only"}>Next</button>
+          </form>
+          <button type="button" onClick={onRegenerate} disabled={busy} className={outlineButton}>
+            <RefreshCw className={cn("h-4 w-4", busy && "animate-spin")} aria-hidden /> Regenerate
+          </button>
+          <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "Full screen"} title={fullscreen ? "Exit full screen (Esc)" : "Full screen"} className={cn(outlineButton, "w-[42px] px-0")}>
+            {fullscreen ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+          </button>
         </div>
 
-        <div className={`relative overflow-auto bg-slate-50/70 dark:bg-slate-950/40 ${isFullscreen ? "" : "min-h-[600px]"}`}>
-          <svg viewBox={`0 0 ${width} ${height}`} className={`min-w-[760px] w-full ${isFullscreen ? "h-[calc(100vh-6.5rem)]" : "h-[600px]"}`} role="img" aria-label="Interactive organizational knowledge graph">
-            <defs>
-              <marker id="kg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
-              </marker>
-            </defs>
+        <div role="group" aria-label="Show or hide" className="flex flex-wrap gap-2 px-3 pt-3">
+          {Object.entries(NODE_TYPES).filter(([type]) => counts[type]).map(([type, { label, plural, color }]) => {
+            const on = !hidden.includes(type) || visible === nodes;
+            return (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={on}
+                title={`${on ? "Hide" : "Show"} ${plural.toLowerCase()}`}
+                onClick={() => setHidden(on ? [...hidden.filter((t) => t !== type), type] : hidden.filter((t) => t !== type))}
+                className={cn("inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-label font-medium hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-gray-700", on ? "border-gray-200 text-gray-600 dark:border-gray-600 dark:text-gray-300" : "border-dashed border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400")}
+              >
+                <span className={cn("h-2.5 w-2.5 rounded-full", color, on ? "bg-current" : "border-2 border-current")} aria-hidden />
+                <span className={cn("font-bold", on && "text-gray-900 dark:text-gray-100")}>{counts[type]}</span>
+                {counts[type] === 1 ? label : plural}
+              </button>
+            );
+          })}
+        </div>
 
-            {edges.map((edge, index) => {
-              const a = positions.get(edge.source);
-              const b = positions.get(edge.target);
-              if (!a || !b) return null;
-              const active = edge.source === selectedId || edge.target === selectedId;
+        <div className="relative m-3 rounded-lg bg-surface-subtle">
+          <svg
+            ref={svgRef}
+            viewBox={`${corner.x} ${corner.y} ${size.width} ${size.height}`}
+            role="group"
+            aria-label={`Map of ${visible.length} connected items`}
+            onPointerDown={startDrag}
+            onPointerMove={onDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className={cn("block w-full select-none", fullscreen ? "h-[calc(100dvh-14rem)] min-h-[420px]" : "h-[460px] md:h-[600px]", view.zoom > 1 && "cursor-grab touch-none active:cursor-grabbing")}
+          >
+            {lines.map((line) => {
+              const a = positions.get(line.source);
+              const b = positions.get(line.target);
+              const active = line.source === selectedId || line.target === selectedId;
+              const strong = active && !searching;
               return (
                 <line
-                  key={`${edge.source}-${edge.target}-${edge.type}-${index}`}
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  stroke={active ? "#64748b" : "#cbd5e1"}
-                  strokeWidth={active ? 2.2 : 1.25}
-                  strokeDasharray={edge.provenance === "suggested" ? "6 5" : undefined}
-                  markerEnd="url(#kg-arrow)"
+                  key={line.key}
+                  x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                  stroke="currentColor"
+                  strokeWidth={strong ? 2.2 : 1.3}
+                  strokeDasharray={line.kind === "suggested" ? "6 5" : undefined}
+                  className={strong && line.kind !== "conflict" ? "text-primary-400" : LINE[line.kind]}
                 />
               );
             })}
-
-            {nodes.map((node) => {
-              const p = positions.get(node.id);
-              if (!p) return null;
-              const config = typeConfig[node.type] || { fill: "#64748b", label: node.type };
+            {visible.map((node) => {
+              const { x, y } = positions.get(node.id);
+              const { icon: Icon, label, color } = nodeType(node.type);
               const active = node.id === selectedId;
-              const shortLabel = node.label?.length > 30 ? `${node.label.slice(0, 28)}…` : node.label;
+              const r = active ? 23 : 18;
+              const shape = { stroke: "currentColor", strokeWidth: active ? 3.5 : 2, className: "fill-white dark:fill-gray-900" };
               return (
                 <g
                   key={node.id}
-                  transform={`translate(${p.x},${p.y})`}
+                  transform={`translate(${x},${y})`}
                   onClick={() => onSelect(node)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(node); } }}
                   role="button"
-                  tabIndex="0"
-                  aria-label={`Select ${node.label}`}
-                  onKeyDown={(e) => e.key === "Enter" && onSelect(node)}
+                  tabIndex={0}
+                  aria-label={`${label}: ${node.label}`}
+                  aria-pressed={active}
+                  className={cn("group cursor-pointer outline-none", color)}
                 >
-                  <circle r={active ? 34 : 27} fill="white" stroke={config.fill} strokeWidth={active ? 5 : 3} />
-                  <circle r={active ? 23 : 18} fill={config.fill} opacity="0.14" />
-                  <circle r={active ? 9 : 7} fill={config.fill} />
-                  <rect x="-76" y={active ? 42 : 36} width="152" height="42" rx="9" fill="white" stroke={active ? config.fill : "#cbd5e1"} strokeWidth={active ? 2 : 1} />
-                  <text x="0" y={active ? 58 : 52} textAnchor="middle" fontSize="11" fontWeight="600" fill="#0f172a">
-                    {shortLabel}
-                  </text>
-                  <text x="0" y={active ? 72 : 66} textAnchor="middle" fontSize="9" fill="#64748b">
-                    {config.label}
-                  </text>
+                  <title>{`${label}: ${node.label}`}</title>
+                  <circle r={r} className="fill-surface-subtle" />
+                  <g className={cn("transition-opacity motion-reduce:transition-none", faded(node.id) && "opacity-40 group-hover:opacity-100 group-focus-visible:opacity-100")}>
+                    <circle r={r + 5} className="fill-none stroke-transparent group-focus-visible:stroke-ring" strokeWidth="3" />
+                    {node.type === "department" ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx="9" {...shape} /> : <circle r={r} {...shape} />}
+                    <Icon x={-8} y={-8} width={16} height={16} aria-hidden />
+                    <text y={r + 15} textAnchor="middle" fontSize="12" fontWeight={active ? 700 : 500} strokeWidth="3" paintOrder="stroke" className="fill-gray-900 stroke-surface-subtle dark:fill-gray-100">
+                      {labelLines(node.label).map((text, i) => <tspan key={i} x="0" dy={i ? 13 : 0}>{text}</tspan>)}
+                    </text>
+                  </g>
                 </g>
               );
             })}
           </svg>
+          {visible.length ? null : <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-gray-500 dark:text-gray-400">Every type is hidden. Select one above to show it.</p>}
+          <div className="absolute bottom-3 right-3 flex gap-1.5">
+            <IconButton icon={Minus} label="Zoom out" disabled={view.zoom <= 1} onClick={() => moveTo(view.zoom / 1.4, view.x, view.y)} />
+            <IconButton icon={Plus} label="Zoom in" disabled={view.zoom >= MAX_ZOOM} onClick={() => {
+              const at = view.zoom === 1 ? positions.get(selectedId) : null; // the first step goes towards the selected node
+              moveTo(view.zoom * 1.4, at ? at.x - bounds.x - bounds.width / 2 : view.x, at ? at.y - bounds.y - bounds.height / 2 : view.y);
+            }} />
+            <IconButton icon={Scan} label="Show the whole graph" disabled={view.zoom === 1} onClick={() => setView(WHOLE)} />
+          </div>
         </div>
+        <p className="px-4 pb-3.5 text-xs text-(--overline)">{footer}</p>
       </section>
 
-      <aside className={`rounded-2xl border bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900 ${isFullscreen ? "max-h-[calc(100vh-2rem)] overflow-y-auto" : ""}`}>
-        <div className="border-b px-4 py-3 dark:border-gray-700">
-          <div className="flex items-center gap-2 font-semibold">
-            <Sparkles className="h-4 w-4 text-primary-600" />
-            Insights
-          </div>
-          <p className="mt-1 text-xs text-gray-500">Built from stored graph evidence. Selecting a node does not open a document.</p>
-        </div>
-
-        {selected ? (
-          <div className="space-y-5 p-4">
-            <div>
-              <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {typeConfig[selected.type]?.label || selected.type}
-              </span>
-              <h2 className="mt-2 break-words text-base font-semibold">{selected.label}</h2>
-              <p className="mt-1 text-sm text-gray-500">{connectedEdges.length} direct connection{connectedEdges.length === 1 ? "" : "s"} in this view</p>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Why it is connected</h3>
-              <div className="mt-2 space-y-2">
-                {connectedEdges.length ? connectedEdges.slice(0, 8).map((edge, index) => {
-                  const otherId = edge.source === selectedId ? edge.target : edge.source;
-                  const other = nodes.find((n) => n.id === otherId);
-                  return (
-                    <button key={`${edge.type}-${index}`} onClick={() => other && onSelect(other)} className="w-full rounded-xl border p-3 text-left hover:border-primary-300 dark:border-gray-700">
-                      <div className="text-sm font-medium">{other?.label || "Connected knowledge"}</div>
-                      <div className="mt-1 text-xs text-gray-500">
-                        {edgeLabel(edge)} · {edge.provenance}
-                        {confidenceLabel(edge) ? ` · ${confidenceLabel(edge)}` : ""}
-                      </div>
-                      {edge.evidence?.sharedEntities?.length > 0 && (
-                        <div className="mt-1 text-xs text-gray-500">Shared entities: {edge.evidence.sharedEntities.slice(0, 3).join(", ")}</div>
-                      )}
-                      {edge.evidence?.projectContext ? <div className="mt-1 text-xs text-gray-500">Same project context</div> : null}
-                    </button>
-                  );
-                }) : <p className="text-sm text-gray-500">No direct connections in the current filtered view.</p>}
-              </div>
-            </div>
-
-            {connectedNodes.length > 0 && (
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Connected knowledge</h3>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                  {connectedNodes.slice(0, 5).map((n) => n.label).join(" • ")}
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2 border-t pt-4 dark:border-gray-700">
-              <button onClick={() => onExplore(selected)} className="rounded-lg border px-3 py-2 text-sm font-medium hover:border-primary-400">
-                Explore this node
-              </button>
-              {selected.type === "document" && (
-                <button onClick={() => onOpenDocument(selected)} className="flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700">
-                  <ExternalLink className="h-4 w-4" />
-                  Open document
-                </button>
-              )}
-            </div>
-          </div>
-        ) : null}
-      </aside>
+      <GraphInsights orgId={orgId} node={selected} nodes={nodes} edges={edges} isStart={selected?.id === startId} onSelect={select} onExplore={onExplore} />
     </div>
   );
 }

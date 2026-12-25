@@ -4,23 +4,23 @@ import { cn } from '@/lib/utils';
 
 const buttonVariants = {
   // Base styles
-  base: "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  base: "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   
   // Variants
   variants: {
-    default: "bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 shadow-sm hover:shadow-md",
-    destructive: "bg-error-600 text-white hover:bg-error-700 active:bg-error-800 shadow-sm hover:shadow-md",
-    outline: "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 active:bg-gray-100 shadow-sm",
-    secondary: "bg-secondary-100 text-secondary-900 hover:bg-secondary-200 active:bg-secondary-300",
-    ghost: "text-gray-700 hover:bg-gray-100 active:bg-gray-200",
+    default: "bg-primary-600 font-semibold text-white hover:bg-primary-700 active:bg-primary-800",
+    destructive: "bg-error-600 text-white hover:bg-error-700 active:bg-error-800",
+    outline: "border border-gray-200 bg-white text-gray-900 hover:bg-gray-50 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700",
+    secondary: "bg-primary-50 font-semibold text-primary-600 hover:bg-primary-100 active:bg-primary-200 dark:bg-primary-950/40 dark:text-primary-300 dark:hover:bg-primary-950/70",
+    ghost: "text-gray-700 hover:bg-gray-100 active:bg-gray-200 dark:text-gray-200 dark:hover:bg-gray-800",
     link: "text-primary-600 underline-offset-4 hover:underline hover:text-primary-700",
-    success: "bg-success-600 text-white hover:bg-success-700 active:bg-success-800 shadow-sm hover:shadow-md",
-    warning: "bg-warning-600 text-white hover:bg-warning-700 active:bg-warning-800 shadow-sm hover:shadow-md",
+    success: "bg-success-600 text-white hover:bg-success-700 active:bg-success-800",
+    warning: "bg-warning-600 text-white hover:bg-warning-700 active:bg-warning-800",
   },
   
   // Sizes
   sizes: {
-    sm: "h-8 px-3 text-xs",
+    sm: "h-8 rounded-md px-3 text-label",
     default: "h-10 px-4 py-2",
     lg: "h-12 px-6 text-base",
     xl: "h-14 px-8 text-lg",

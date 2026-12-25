@@ -1,5 +1,11 @@
 import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// The design system's own text sizes (globals.css). Without this, twMerge
+// reads text-label as a colour and drops it next to text-gray-500.
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { "font-size": [{ text: ["overline", "pill", "label", "nav", "section", "stat"] }] } },
+});
 
 /**
  * Utility function to merge Tailwind CSS classes

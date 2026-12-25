@@ -1,14 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
+import SidebarItem from "@/components/layout/SidebarItem";
 
-export default function NotificationCenter({ orgId }) {
+export default function NotificationCenter({ orgId, collapsed = false, active = false }) {
   const [items, setItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const rootRef = useRef(null);
+
+  // The list opens over the page, so a click elsewhere or Escape closes it.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   const refresh = useCallback(async (signal) => {
     if (!orgId) return;
@@ -47,24 +62,21 @@ export default function NotificationCenter({ orgId }) {
 
   if (!orgId) return null;
   return (
-    <section className="relative px-3 pb-2" aria-label="Notifications">
-      <button type="button" aria-expanded={open} onClick={() => { setOpen(v => !v); void refresh(); }}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-200 hover:bg-gray-800">
-        <Bell className="h-4 w-4" /> Notifications
-        {unreadCount > 0 && <span className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
-      </button>
-      {open && <div className="max-h-72 overflow-y-auto rounded-lg border border-gray-700 bg-gray-800 p-2 text-sm text-gray-100">
-        {error && <p role="alert" className="mb-2 text-red-300">{error}</p>}
-        <a className="mb-2 block px-2 text-xs text-blue-300 underline" href={`/org/${encodeURIComponent(orgId)}/notifications`}>View all & preferences</a>
-        {!items.length && !error && <p className="p-2 text-gray-300">No notifications</p>}
+    <section ref={rootRef} className="relative" aria-label="Notifications">
+      <SidebarItem icon={Bell} label="Notifications" badge={unreadCount} collapsed={collapsed} active={active}
+        aria-expanded={open} onClick={() => { setOpen(v => !v); void refresh(); }} />
+      {open && <div className="absolute left-0 right-3.5 top-full z-50 mt-1 max-h-[60vh] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 text-sm text-gray-900 shadow-large lg:left-full lg:right-auto lg:top-0 lg:ml-2 lg:mt-0 lg:w-80 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">
+        {error && <p role="alert" className="mb-2 text-red-700 dark:text-red-300">{error}</p>}
+        <a className="mb-2 block px-2 text-xs font-medium text-primary-600 hover:underline dark:text-primary-300" href={`/org/${encodeURIComponent(orgId)}/notifications`}>View all & preferences</a>
+        {!items.length && !error && <p className="p-2 text-gray-500 dark:text-gray-400">No notifications</p>}
         {items.map(item => (
-          <div key={item.id} className="border-b border-gray-700 p-2 last:border-b-0">
-            <p className={item.readAt ? "text-gray-300" : "font-semibold"}>{item.title}</p>
-            {item.body && <p className="mt-1 text-xs text-gray-300">{item.body}</p>}
+          <div key={item.id} className="border-b border-gray-200 p-2 dark:border-gray-700 last:border-b-0">
+            <p className={item.readAt ? "text-gray-500 dark:text-gray-400" : "font-semibold"}>{item.title}</p>
+            {item.body && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{item.body}</p>}
             <div className="mt-2 flex gap-3 text-xs">
               {typeof item.link === "string" && item.link.startsWith("/") && !item.link.startsWith("//") &&
-                <a className="text-blue-300 underline" href={item.link}>Open</a>}
-              {!item.readAt && <button type="button" disabled={busyId === item.id} onClick={() => markRead(item.id)} className="text-blue-300 underline disabled:opacity-50">Mark read</button>}
+                <a className="font-medium text-primary-600 hover:underline dark:text-primary-300" href={item.link}>Open</a>}
+              {!item.readAt && <button type="button" disabled={busyId === item.id} onClick={() => markRead(item.id)} className="font-medium text-primary-600 hover:underline disabled:opacity-50 dark:text-primary-300">Mark read</button>}
             </div>
           </div>
         ))}

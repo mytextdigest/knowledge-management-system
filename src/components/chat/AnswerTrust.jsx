@@ -6,16 +6,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertTriangle, ChevronDown, ChevronRight, FileQuestion, HelpCircle, Info, Loader2, MessageCircleQuestion, ThumbsDown, ThumbsUp, Users,
+  AlertTriangle, ChevronDown, FileQuestion, HelpCircle, Info, Loader2, ThumbsDown, ThumbsUp, Users,
 } from 'lucide-react';
+import { SparkleIcon } from '@/components/layout/NavIcons';
+import { Pill } from '@/components/repository/DocumentParts';
 import { cn } from '@/lib/utils';
 import { DEFAULT_CONFIDENCE_SETTINGS, FEEDBACK_REASONS } from '@/lib/answers/confidence.mjs';
 
-const BAND_STYLES = {
-  high: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
-  medium: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-  low: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
-};
+const BAND_TONE = { high: 'green', medium: 'amber', low: 'red' };
 const BAND_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
 const BAR = { high: 'bg-green-500', medium: 'bg-amber-500', low: 'bg-red-500' };
 
@@ -35,9 +33,9 @@ const bandOfMatch = (m) => (m >= 0.75 ? 'high' : m >= 0.5 ? 'medium' : 'low');
 export function ConfidenceChip({ band, score }) {
   if (!band) return null;
   return (
-    <span className={cn('inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-medium', BAND_STYLES[band] || BAND_STYLES.low)}>
+    <Pill tone={BAND_TONE[band] || 'red'} dot={BAR[band] || BAR.low} className="px-2.5 text-xs">
       {score === null || score === undefined ? `${BAND_LABEL[band] || band} confidence` : `Confidence ${BAND_LABEL[band] || band} · ${score}%`}
-    </span>
+    </Pill>
   );
 }
 
@@ -52,13 +50,13 @@ function HowCalculated({ weights, bands }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1 text-[11px] text-gray-500 underline-offset-2 hover:text-blue-600 hover:underline dark:text-gray-400"
+        className="inline-flex items-center gap-1 text-xs text-gray-500 underline-offset-2 hover:text-primary-600 hover:underline dark:text-gray-400"
         aria-expanded={open}
       >
         <HelpCircle className="h-3 w-3" /> How is this calculated?
       </button>
       {open && (
-        <div role="dialog" className="absolute left-0 z-20 mt-1 w-80 rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+        <div role="dialog" className="absolute left-0 z-20 mt-1 w-80 rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-large dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
           <p className="mb-1 font-semibold">How confidence is calculated</p>
           <p className="mb-2">
             The score (0–100) combines four signals from the documents found for your question. No AI judges its own answer.
@@ -70,7 +68,7 @@ function HowCalculated({ weights, bands }) {
             <li><strong>No conflicts</strong> ({pct(w.noConflict)}): no two sources are flagged as disagreeing.</li>
           </ul>
           <p>High is {b.high} or more, Medium {b.medium}–{b.high - 1}, Low below {b.medium}. Weights and bands are set by admins in Org Settings (answers.confidence).</p>
-          <button type="button" onClick={() => setOpen(false)} className="mt-2 text-blue-600 hover:underline dark:text-blue-400">Close</button>
+          <button type="button" onClick={() => setOpen(false)} className="mt-2 text-primary-600 hover:underline dark:text-primary-300">Close</button>
         </div>
       )}
     </span>
@@ -91,18 +89,18 @@ function SourceRow({ source }) {
   return (
     <li className="rounded-md border border-gray-200 px-3 py-2 text-xs dark:border-gray-700">
       <div className="flex flex-wrap items-center gap-2">
-        <a href={source.link || `/document?id=${encodeURIComponent(source.documentId)}`} target="_blank" rel="noopener noreferrer" className="min-w-0 max-w-full truncate font-medium text-blue-700 hover:underline dark:text-blue-300">
+        <a href={source.link || `/document?id=${encodeURIComponent(source.documentId)}`} target="_blank" rel="noopener noreferrer" className="min-w-0 max-w-full truncate font-medium text-primary-600 hover:underline dark:text-primary-300">
           {source.title}
         </a>
         {source.location && <span className="text-gray-500 dark:text-gray-400">· {source.location}</span>}
-        <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+        <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-pill font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
           {SOURCE_SYSTEMS[source.sourceSystem] || source.sourceSystem}
         </span>
         {(source.flags || []).includes('may_be_outdated') && (
-          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">May be outdated</span>
+          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-pill font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">May be outdated</span>
         )}
         {(source.flags || []).includes('superseded') && (
-          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Replaced by a newer document</span>
+          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-pill font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Replaced by a newer document</span>
         )}
       </div>
       <div className="mt-1.5 flex items-center gap-2">
@@ -119,25 +117,27 @@ function SourceRow({ source }) {
   );
 }
 
-/** The collapsible "Why this answer" panel. Shown only for answers saved with an explanation. */
+/**
+ * The collapsible "Why this answer" panel. Shown only for answers saved with an explanation.
+ * Goes in a wrapping flex row: the open panel takes the line below.
+ */
 export function WhyThisAnswer({ explanation }) {
   const [open, setOpen] = useState(false);
   if (!explanation?.method) return null;
   const sources = explanation.sources || [];
-  const byId = new Map(sources.filter((s) => s.documentId).map((s) => [s.documentId, s.title]));
   return (
-    <div className="w-full">
+    <>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400"
+        className="inline-flex items-center gap-1 rounded text-[13px] font-semibold text-primary-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-primary-300"
       >
-        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         Why this answer
+        <ChevronDown className={cn('h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <div className="mt-2 space-y-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+        <div className="order-last basis-full space-y-3.5 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
           {explanation.score === null || explanation.score === undefined ? (
             <p className="text-xs text-gray-600 dark:text-gray-300">No documents you can access matched this question, so there is no confidence score.</p>
           ) : (
@@ -158,25 +158,10 @@ export function WhyThisAnswer({ explanation }) {
               </ul>
             </div>
           )}
-          {(explanation.conflicts || []).map((c, i) => (
-            <p key={i} className="flex items-start gap-1.5 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-              <span>
-                These sources disagree:{' '}
-                {c.documentIds.map((id, j) => (
-                  <span key={id}>
-                    {j > 0 && ' and '}
-                    <a href={`/document?id=${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer" className="font-medium underline">{byId.get(id) || 'a source'}</a>
-                  </span>
-                ))}
-                {c.summary ? `. ${c.summary}` : ''}
-              </span>
-            </p>
-          ))}
           <HowCalculated weights={explanation.weights} bands={explanation.bands} />
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -186,18 +171,18 @@ export function LowConfidenceBanner({ orgId, explanation, suggestions, experts, 
   const list = suggestions?.length ? suggestions : explanation?.suggestions || [];
   const reported = gapState === 'done' || Boolean(explanation?.gapReportedAt);
   return (
-    <div role="status" className="w-full rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
+    <div role="status" className="w-full rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
       <p className="flex items-center gap-1.5 font-semibold">
         <AlertTriangle className="h-3.5 w-3.5" />
         {noSources ? 'Low confidence: no documents you can access matched your question.' : 'Low confidence: the documents found only partly match your question.'}
       </p>
-      <div className="mt-2 space-y-2">
+      <div className="mt-3 space-y-3">
         {list.length > 0 && (
           <div>
-            <p className="mb-1 flex items-center gap-1 font-medium"><MessageCircleQuestion className="h-3.5 w-3.5" /> Try a narrower question</p>
+            <p className="mb-1 flex items-center gap-1 font-medium"><SparkleIcon className="h-3.5 w-3.5" /> Try a narrower question</p>
             <div className="flex flex-wrap gap-1.5">
               {list.map((q) => (
-                <button key={q} type="button" onClick={() => onAsk(q)} className="rounded-full border border-amber-300 bg-white px-2.5 py-1 text-left text-amber-900 hover:border-amber-500 dark:border-amber-700 dark:bg-gray-900 dark:text-amber-100">
+                <button key={q} type="button" onClick={() => onAsk(q)} className="rounded-full bg-primary-50 px-3 py-1.5 text-left text-label font-medium text-primary-600 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-primary-900/40 dark:text-primary-300">
                   {q}
                 </button>
               ))}
@@ -223,7 +208,7 @@ export function LowConfidenceBanner({ orgId, explanation, suggestions, experts, 
             type="button"
             disabled={reported || gapState === 'busy'}
             onClick={onReportGap}
-            className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-1 font-medium text-white hover:bg-amber-700 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-200 bg-white px-3 text-label font-semibold text-amber-700 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 dark:border-amber-800 dark:bg-gray-900 dark:text-amber-200"
           >
             {gapState === 'busy' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Info className="h-3 w-3" />}
             {reported ? 'Knowledge gap reported' : 'Report a knowledge gap'}
@@ -239,41 +224,45 @@ export function LowConfidenceBanner({ orgId, explanation, suggestions, experts, 
 /** E10.4: Helpful / Not helpful, with an optional reason for Not helpful. */
 export function AnswerFeedback({ feedback, reason, onFeedback }) {
   const [asking, setAsking] = useState(false);
+  const button = (on, onClass) => cn(
+    'inline-flex h-[30px] w-[30px] items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    on ? onClass : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100',
+  );
   return (
-    <div className="flex flex-wrap items-center gap-1" aria-label="Rate this answer">
-      <button
-        type="button"
-        onClick={() => { setAsking(false); onFeedback(feedback === 'up' ? null : 'up'); }}
-        className={cn('rounded-md p-1.5 transition', feedback === 'up'
-          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
-          : 'text-gray-400 hover:bg-gray-100 hover:text-green-600 dark:hover:bg-gray-800')}
-        title="Helpful"
-        aria-pressed={feedback === 'up'}
-      >
-        <ThumbsUp className="h-3.5 w-3.5" />
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (feedback === 'down') { setAsking(false); onFeedback(null); return; }
-          setAsking(true);
-          onFeedback('down');
-        }}
-        className={cn('rounded-md p-1.5 transition', feedback === 'down'
-          ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-          : 'text-gray-400 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800')}
-        title="Not helpful"
-        aria-pressed={feedback === 'down'}
-      >
-        <ThumbsDown className="h-3.5 w-3.5" />
-      </button>
+    <>
+      <div role="group" className="-ml-2.5 flex items-center gap-0.5" aria-label="Rate this answer">
+        <button
+          type="button"
+          onClick={() => { setAsking(false); onFeedback(feedback === 'up' ? null : 'up'); }}
+          className={button(feedback === 'up', 'bg-green-50 text-green-700 dark:bg-green-900/40 dark:text-green-300')}
+          title="Helpful"
+          aria-label="Helpful"
+          aria-pressed={feedback === 'up'}
+        >
+          <ThumbsUp className="h-[15px] w-[15px]" aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (feedback === 'down') { setAsking(false); onFeedback(null); return; }
+            setAsking(true);
+            onFeedback('down');
+          }}
+          className={button(feedback === 'down', 'bg-red-50 text-red-600 dark:bg-red-900/40 dark:text-red-300')}
+          title="Not helpful"
+          aria-label="Not helpful"
+          aria-pressed={feedback === 'down'}
+        >
+          <ThumbsDown className="h-[15px] w-[15px]" aria-hidden />
+        </button>
+      </div>
       {feedback === 'down' && reason && !asking && (
-        <button type="button" onClick={() => setAsking(true)} className="text-[11px] text-gray-500 hover:underline dark:text-gray-400">
+        <button type="button" onClick={() => setAsking(true)} title="Change the reason" className="text-xs text-gray-500 hover:underline dark:text-gray-400">
           {FEEDBACK_REASONS[reason]}
         </button>
       )}
       {feedback === 'down' && asking && (
-        <span className="flex flex-wrap items-center gap-1 text-[11px]">
+        <div className="order-last flex basis-full flex-wrap items-center gap-1.5 text-xs">
           <span className="text-gray-500 dark:text-gray-400">What was wrong? (optional)</span>
           {Object.entries(FEEDBACK_REASONS).map(([key, label]) => (
             <button
@@ -281,15 +270,15 @@ export function AnswerFeedback({ feedback, reason, onFeedback }) {
               type="button"
               onClick={() => { setAsking(false); onFeedback('down', reason === key ? null : key); }}
               aria-pressed={reason === key}
-              className={cn('rounded-full border px-2 py-0.5', reason === key
-                ? 'border-red-400 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300'
-                : 'border-gray-300 text-gray-600 hover:border-red-300 dark:border-gray-700 dark:text-gray-300')}
+              className={cn('rounded-full border px-2.5 py-1 font-medium', reason === key
+                ? 'border-red-600 bg-red-50 text-red-600 dark:border-red-700 dark:bg-red-900/40 dark:text-red-300'
+                : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700')}
             >
               {label}
             </button>
           ))}
-        </span>
+        </div>
       )}
-    </div>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { chunkLocation } from "@/lib/chunkLocation";
 import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
 import { InvalidFacetSelection } from "@/lib/taxonomy/facets.mjs";
 import { search } from "@/lib/search/searchService";
+import { retrievalInputs, searchMode, usesEmbeddings } from "@/lib/search/modes.mjs";
 import { expandQuery } from "@/lib/queryExpansion";
 import { getOrgOpenAIKey } from "@/utils/key_helper";
 
@@ -29,24 +30,29 @@ export async function POST(req, { params }) {
   const limit = Math.min(Math.max(parseInt(body.limit, 10) || 8, 1), 20);
   const scope = normalizeScope(body.scope);
   const departmentId = body.departmentId || null;
+  const mode = searchMode(body.mode);
 
   if (!query) {
     return NextResponse.json({ error: "Query is required" }, { status: 400 });
   }
 
-  const apiKey = await getOrgOpenAIKey(orgId);
-  if (!apiKey) {
-    return NextResponse.json({ error: "ORG_OPENAI_KEY_MISSING" }, { status: 400 });
+  let expandedQueries = [query];
+  let queryEmbeddings = [];
+  if (usesEmbeddings(mode)) {
+    const apiKey = await getOrgOpenAIKey(orgId);
+    if (!apiKey) {
+      return NextResponse.json({ error: "ORG_OPENAI_KEY_MISSING" }, { status: 400 });
+    }
+
+    const openai = new OpenAI({ apiKey });
+    expandedQueries = await expandQuery(openai, query);
+
+    const embRes = await openai.embeddings.create({
+      model: "text-embedding-3-small",
+      input: expandedQueries,
+    });
+    queryEmbeddings = embRes.data.map((item) => item.embedding);
   }
-
-  const openai = new OpenAI({ apiKey });
-  const expandedQueries = await expandQuery(openai, query);
-
-  const embRes = await openai.embeddings.create({
-    model: "text-embedding-3-small",
-    input: expandedQueries,
-  });
-  const queryEmbeddings = embRes.data.map((item) => item.embedding);
 
   let response;
   try { response = await search({
@@ -54,16 +60,18 @@ export async function POST(req, { params }) {
     facetSelections: body.facetSelections ?? {},
     filters: body.filters && typeof body.filters === "object" ? body.filters : {},
     query,
-    queries: expandedQueries,
-    embeddings: queryEmbeddings,
+    ...retrievalInputs(mode, {
+      query,
+      queries: expandedQueries,
+      embeddings: queryEmbeddings,
+      ontologyEnabled: !(body.ontologyEnabled === false && isSuperAdmin(role)),
+    }),
     userId: user.id,
     orgId,
     limit,
     scope,
     departmentId,
     isSuperAdmin: isSuperAdmin(role),
-    exactTermQuestion: query,
-    ontologyEnabled: body.ontologyEnabled === false && isSuperAdmin(role) ? false : true,
   });
 
   } catch (error) {
@@ -75,7 +83,7 @@ export async function POST(req, { params }) {
     searchEventId,
     facets,
     retrieval: {
-      mode: "hybrid",
+      mode,
       scope,
       expandedQueries,
     },

@@ -107,24 +107,35 @@ export async function GET(req, { params }) {
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
   if (!role) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const conversations = await prisma.orgConversation.findMany({
-    where: { orgId, userId: user.id },
-    orderBy: { createdAt: "desc" },
-    include: {
-      messages: {
-        orderBy: { createdAt: "asc" },
-        take: 1,
+  const [conversations, lastMessages] = await Promise.all([
+    prisma.orgConversation.findMany({
+      where: { orgId, userId: user.id },
+      include: {
+        messages: {
+          orderBy: { createdAt: "asc" },
+          take: 1,
+        },
       },
-    },
-  });
+    }),
+    prisma.orgMessage.groupBy({
+      by: ["conversationId"],
+      where: { conversation: { orgId, userId: user.id } },
+      _max: { createdAt: true },
+    }),
+  ]);
+  const lastAt = new Map(lastMessages.map((m) => [m.conversationId, m._max.createdAt]));
 
+  // Most recently used first.
   return NextResponse.json({
-    conversations: conversations.map((c) => ({
-      id: c.id,
-      createdAt: c.createdAt,
-      title: c.title,
-      preview: c.title || c.messages[0]?.content?.slice(0, 80) || "New conversation",
-    })),
+    conversations: conversations
+      .map((c) => ({
+        id: c.id,
+        createdAt: c.createdAt,
+        lastMessageAt: lastAt.get(c.id) || c.createdAt,
+        title: c.title,
+        preview: c.title || c.messages[0]?.content?.slice(0, 80) || "New conversation",
+      }))
+      .sort((a, b) => b.lastMessageAt - a.lastMessageAt),
   });
 }
 

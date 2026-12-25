@@ -12,6 +12,9 @@ import { linkedRecordings } from "@/lib/recordingCitations";
 import { timeOf } from "@/lib/transcripts";
 
 import { facetSelection, countFacets } from "@/lib/taxonomy/facets.mjs";
+import {
+  categoryCounts, categoryWhere, documentPermissions, resolveSort, sortDocuments, sortOrderBy,
+} from "@/lib/repository/listing.mjs";
 
 const PAGE_SIZE = 20;
 
@@ -46,7 +49,8 @@ export async function GET(req, { params }) {
   const dateFrom    = searchParams.get("dateFrom")  || null;
   const dateTo      = searchParams.get("dateTo")    || null;
   const searchTerm = searchParams.get("search") || null;
-  const page        = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
+  const documentId = searchParams.get("documentId") || null; // one document, in the listing's shape
+  const page        = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
 
   // Resolve user's department memberships for RBAC
   const memberships = await prisma.departmentMember.findMany({
@@ -68,7 +72,10 @@ export async function GET(req, { params }) {
     andConditions.push({ lifecycle });
   }
 
-  if (category) andConditions.push({ category });
+  // Kept by reference: the category chips count without this one condition.
+  const categoryCondition = category ? categoryWhere(category) : null;
+  if (categoryCondition) andConditions.push(categoryCondition);
+  if (documentId) andConditions.push({ id: documentId });
   if (deptFilter) {
     // A document's department can come directly (repository-scoped docs) or
     // only via its project (project-scoped docs have Document.departmentId
@@ -189,6 +196,20 @@ export async function GET(req, { params }) {
   }
 
   const where = { AND: andConditions };
+  const sort = resolveSort(searchParams.get("sort"), Boolean(rankMap));
+
+  // Documents per category for the chips, ignoring the chosen category. A
+  // semantic search only ranks within the chosen category, so there the
+  // other counts are unknown (null) and the page keeps the ones it had.
+  const categories = rankMap && categoryCondition
+    ? null
+    : categoryCounts(
+        (await prisma.document.groupBy({
+          by: ["category"],
+          where: { AND: andConditions.filter((c) => c !== categoryCondition) },
+          _count: { _all: true },
+        })).map((row) => ({ category: row.category, count: row._count._all }))
+      );
 
   const documentSelect = {
     id: true,
@@ -217,7 +238,7 @@ export async function GET(req, { params }) {
     createdAt: true,
     user:       { select: { id: true, name: true, email: true } },
     department: { select: { id: true, name: true } },
-    project:    { select: { id: true, name: true, scope: true } },
+    project:    { select: { id: true, name: true, scope: true, departmentId: true, department: { select: { id: true, name: true } } } },
     suggestedDepartment: { select: { id: true, name: true } },
     topicDocument: { select: { topic: { select: { id: true, name: true, scope: true } } } },
     projectLinks: {
@@ -243,6 +264,7 @@ export async function GET(req, { params }) {
   };
 
   let docs, total;
+  let searchRanks = null; // position in the search ranking, whatever the sort (click analytics)
 
   if (rankMap) {
     // Prisma can't ORDER BY an arbitrary id list, so rank in memory. The
@@ -251,13 +273,23 @@ export async function GET(req, { params }) {
     const allMatches = await prisma.document.findMany({ where, select: documentSelect });
     allMatches.sort((a, b) => rankMap.get(a.id) - rankMap.get(b.id));
     total = allMatches.length;
-    docs = allMatches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    searchRanks = new Map(allMatches.map((d, i) => [d.id, i + 1]));
+    const sorted = sort === "relevance" ? allMatches : sortDocuments(allMatches, sort);
+    docs = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  } else if (sort === "name") {
+    const names = sortDocuments(await prisma.document.findMany({ where, select: { id: true, filename: true } }), sort);
+    total = names.length;
+    const ids = names.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((d) => d.id);
+    const rows = new Map(
+      (await prisma.document.findMany({ where: { AND: [where, { id: { in: ids } }] }, select: documentSelect })).map((d) => [d.id, d])
+    );
+    docs = ids.map((id) => rows.get(id)).filter(Boolean);
   } else {
     [docs, total] = await Promise.all([
       prisma.document.findMany({
         where,
         select: documentSelect,
-        orderBy: { createdAt: "desc" },
+        orderBy: sortOrderBy(sort),
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
       }),
@@ -292,10 +324,14 @@ export async function GET(req, { params }) {
   return NextResponse.json({
     searchEventId,
     facets,
+    categories,
+    sort,
     documents: docs.map(({ filePath, thumbnailPath, externalId, ...d }) => ({
       ...d,
       thumbnailUrl: thumbnailUrl({ ...d, filePath, thumbnailPath, externalId }),
       match: matchOf(d),
+      searchRank: searchRanks?.get(d.id) ?? null,
+      permissions: documentPermissions(d, { userId: user.id, role, adminDeptIds }),
       relatedDocumentCount: (d._count?.relationshipsFrom || 0) + (d._count?.relationshipsTo || 0),
       _count: undefined,
       topic: d.topicDocument?.topic || null,

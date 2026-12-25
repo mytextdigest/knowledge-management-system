@@ -1,12 +1,14 @@
 "use client";
 
-import { X, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Modal, ModalContent, ModalDescription, ModalHeader, ModalTitle } from "@/components/ui/Modal";
+import { Select } from "@/components/repository/RepositoryFilters";
 import { explainExpertiseScore } from "@/lib/expertiseScoringPolicy.mjs";
 
 const SOURCE_LABELS = {
-  inferred: "Algorithmically inferred - not yet reviewed by anyone",
+  inferred: "Algorithmically suggested, not yet reviewed by anyone",
   self_confirmed: "Confirmed by this person",
-  admin_confirmed: "Confirmed by a department admin",
+  admin_confirmed: "Confirmed by an admin",
   dismissed: "Dismissed",
 };
 
@@ -16,8 +18,7 @@ function formatSignalAmount(item) {
     if (minutes < 1) return `${Math.round(minutes * 60)} seconds of focused reading`;
     return `${minutes % 1 === 0 ? minutes : minutes.toFixed(1)} minutes of focused reading`;
   }
-  const plural = item.count === 1 ? "" : "s";
-  return `${item.count} ${item.label.toLowerCase()}${plural}`;
+  return `${item.label}: ${item.count}`;
 }
 
 function formatAge(lastSignalAt) {
@@ -30,60 +31,59 @@ function formatAge(lastSignalAt) {
   return `about ${months} month${months === 1 ? "" : "s"} ago`;
 }
 
-export default function ExpertScoreModal({ expert, onClose }) {
-  if (!expert) return null;
-  const explanation = explainExpertiseScore(expert.signals, Date.now());
+const strong = "font-medium text-gray-900 dark:text-gray-100";
+
+/** Why a person has their score, one topic at a time (their best topic first). */
+export default function ExpertScoreModal({ person, onClose }) {
+  const [topicId, setTopicId] = useState(null);
+  if (!person) return null;
+  const topic = person.topics.find((t) => t.topicId === topicId) || person.topics[0];
+  const explanation = explainExpertiseScore(topic.signals, Date.now());
   const decayPct = Math.round(explanation.decayWeight * 100);
-  const hasHumanOverride = expert.source === "self_confirmed" || expert.source === "admin_confirmed";
+  const hasHumanOverride = topic.source === "self_confirmed" || topic.source === "admin_confirmed";
+  const place = topic.projectName ? `${topic.projectName} project` : topic.departmentName;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800 max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {expert.name || expert.email}
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {expert.topic}
-              {expert.projectName ? ` · ${expert.projectName} project` : expert.departmentName ? ` · ${expert.departmentName}` : ""}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <Modal isOpen onClose={onClose} className="max-h-[90vh] overflow-y-auto">
+      <ModalHeader>
+        <ModalTitle className="truncate pr-10">{person.name || person.email}</ModalTitle>
+        <ModalDescription>
+          {person.topics.length > 1
+            ? "Each topic has its own score. The highest is the one shown on their card."
+            : [topic.topic, place].filter(Boolean).join(" · ")}
+        </ModalDescription>
+      </ModalHeader>
+      <ModalContent className="space-y-5">
+        {person.topics.length > 1 ? (
+          <Select
+            label="Topic"
+            value={topic.topicId}
+            onChange={setTopicId}
+            options={person.topics.map((t) => [t.topicId, `${t.topic} (${t.score.toFixed(2)})`])}
+            className="w-full"
+          />
+        ) : null}
+
+        <div className="rounded-lg bg-primary-50 p-4 dark:bg-primary-900/40">
+          <p className="text-stat font-bold text-primary-600 dark:text-primary-300">{topic.score.toFixed(2)}</p>
+          <p className="text-label text-gray-600 dark:text-gray-300">{SOURCE_LABELS[topic.source] || topic.source}</p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-primary-100 bg-primary-50/60 p-3 dark:border-primary-900 dark:bg-primary-950/20">
-          <Sparkles className="h-5 w-5 shrink-0 text-primary-600" />
-          <div>
-            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{Number(expert.score || 0).toFixed(2)}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{SOURCE_LABELS[expert.source] || expert.source}</p>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Contribution summary</h3>
+        <div>
+          <h3 className="text-section font-semibold text-gray-900 dark:text-gray-100">What it comes from</h3>
           {explanation.breakdown.length === 0 ? (
             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
               {hasHumanOverride
-                ? "This listing's score was set directly through human confirmation, not computed from recorded activity."
-                : "No recorded activity signals yet."}
+                ? "This score was set by a confirmation, not by recorded activity."
+                : "No recorded activity yet."}
             </p>
           ) : (
             <ul className="mt-2 space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
               {explanation.breakdown.map((item) => (
                 <li key={item.key} className="flex items-center justify-between gap-3">
                   <span>{formatSignalAmount(item)}</span>
-                  <span className="shrink-0 font-medium text-gray-900 dark:text-gray-100">
-                    +{item.contribution.toFixed(2)}{item.isCapped ? " (capped)" : ""}
+                  <span className={`shrink-0 ${strong}`}>
+                    +{item.contribution.toFixed(2)}{item.isCapped ? " (maximum)" : ""}
                   </span>
                 </li>
               ))}
@@ -91,20 +91,19 @@ export default function ExpertScoreModal({ expert, onClose }) {
           )}
         </div>
 
-        <div className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
+        <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
           <p>
-            Recomputing from the activity above, right now: raw score{" "}
-            <span className="font-medium text-gray-900 dark:text-gray-100">{explanation.rawScore.toFixed(2)}</span>, last active{" "}
-            {formatAge(explanation.lastSignalAt)} ({decayPct}% strength remaining) ={" "}
-            <span className="font-medium text-gray-900 dark:text-gray-100">{explanation.finalScore.toFixed(2)}</span>.
+            Calculated now: <span className={strong}>{explanation.rawScore.toFixed(2)}</span> from activity, last active{" "}
+            {formatAge(explanation.lastSignalAt)} ({decayPct}% strength left) ={" "}
+            <span className={strong}>{explanation.finalScore.toFixed(2)}</span>.
           </p>
           <p className="mt-1">
             {hasHumanOverride
-              ? "The score shown above can be higher than this live recomputation - a confirmed listing never decreases, even as decay keeps reducing what its raw activity alone would compute to."
-              : "This may differ slightly from the score shown above if it hasn't been recalculated since this moment - recency decay keeps applying between recalculation runs."}
+              ? "The score above can be higher: a confirmed expert's score never goes down, while activity counts for less over time."
+              : "The score above can differ slightly: it is recalculated from time to time, and activity counts for less as it gets older."}
           </p>
         </div>
-      </div>
-    </div>
+      </ModalContent>
+    </Modal>
   );
 }

@@ -25,7 +25,7 @@ export async function GET(req, { params }) {
       if (!departmentId) return NextResponse.json({ error: "departmentId is required" }, { status: 400 });
       const allowed = isSuperAdmin(role) || (role === "dept_admin" && await canManageDepartment(role, departmentId, user.id));
       if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      result = await getDepartmentRecommendations({ orgId, departmentId, limit });
+      result = await getDepartmentRecommendations({ orgId, departmentId, userId: user.id, isSuperAdmin: isSuperAdmin(role), limit });
     } else {
       result = await getRecommendations({
         orgId,
@@ -35,6 +35,7 @@ export async function GET(req, { params }) {
         departmentId,
         excludeProjectId,
         limit,
+        feed: searchParams.get("feed") === "1",
       });
     }
 

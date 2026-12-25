@@ -1,54 +1,66 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Search as SearchIcon,
-  Building2,
-  ChevronDown,
-  ChevronUp,
-  Layers,
-  MessageSquare,
-  LayoutDashboard,
-  Library,
-  Compass,
-  ClipboardList,
-  Settings,
-  Plus,
-  CreditCard,
-  KeyRound,
-  HelpCircle,
-  Loader2,
-  Shield,
-  X,
-  Users,
-  Sparkles,
-  Network,
-  Scale,
-  ChevronRight,
-  Inbox,
-  ShieldCheck,
-  FileCheck2,
-  Workflow,
-  CalendarClock,
-  LayoutTemplate,
-  Tags,
   BarChart3,
-  Trash2,
+  Book,
+  Building2,
+  CalendarClock,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Compass,
+  CreditCard,
+  FileCheck2,
+  HelpCircle,
   Home,
+  KeyRound,
+  LayoutGrid,
+  LayoutTemplate,
+  Loader2,
+  MessageSquare,
+  Plus,
   Rss,
+  Scale,
+  Search as SearchIcon,
+  Settings,
+  Shield,
+  SquareCheck,
+  Tags,
+  Trash2,
+  Users,
+  Workflow,
+  X,
 } from "lucide-react";
-import Image from "next/image";
 import CreateOrgModal from "@/components/org/CreateOrgModal";
 import LogoutButton from "@/components/ui/LogoutButton";
 import { cn } from "@/lib/utils";
+import { DECISIONS_REVIEWED_EVENT } from "@/lib/decisionStatus";
+import { TASKS_CHANGED_EVENT } from "@/lib/taskList.mjs";
 import { BRANDING_CHANGED_EVENT } from "@/lib/branding/events";
 import NotificationCenter from "@/components/governance/NotificationCenter";
+import SidebarItem from "./SidebarItem";
+import { GraphIcon, SparkleIcon } from "./NavIcons";
 
-export default function AppSidebar({ orgId, isOpen, onClose }) {
+// Department markers, in list order.
+const DEPT_COLORS = ["bg-primary-600", "bg-green-500", "bg-amber-500", "bg-violet-600", "bg-teal-700", "bg-red-600"];
+const MENU = "absolute z-50 rounded-xl border border-gray-200 bg-white shadow-large dark:border-gray-700 dark:bg-gray-800";
+const MENU_ITEM = "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700";
+
+const initials = (name = "") => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+const roleLabel = (role) => { const text = role.replaceAll("_", " "); return text[0].toUpperCase() + text.slice(1); };
+
+/**
+ * collapsed / onCollapsedChange: icons only (desktop). toggleInside: pages that
+ * run edge to edge have no margin for the collapse tab, so it goes in the sidebar.
+ */
+export default function AppSidebar({ orgId, isOpen, onClose, collapsed = false, onCollapsedChange, toggleInside = false }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -130,16 +142,20 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
   useEffect(() => {
     if (!orgId) return;
     let cancelled = false;
-    fetch(`/api/org/${orgId}/decisions/pending-count`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled) setPendingDecisionCount(Number(data?.count) || 0);
-      })
-      .catch(() => {
-        if (!cancelled) setPendingDecisionCount(0);
-      });
+    const load = () =>
+      fetch(`/api/org/${orgId}/decisions/pending-count`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!cancelled) setPendingDecisionCount(Number(data?.count) || 0);
+        })
+        .catch(() => {
+          if (!cancelled) setPendingDecisionCount(0);
+        });
+    load();
+    window.addEventListener(DECISIONS_REVIEWED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(DECISIONS_REVIEWED_EVENT, load);
     };
   }, [orgId]);
 
@@ -148,14 +164,18 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
   useEffect(() => {
     if (!orgId) return;
     let cancelled = false;
-    fetch(`/api/org/${orgId}/task-counts`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data) setTaskCounts(data);
-      })
-      .catch(() => {});
+    const load = () =>
+      fetch(`/api/org/${orgId}/task-counts`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!cancelled && data) setTaskCounts(data);
+        })
+        .catch(() => {});
+    load();
+    window.addEventListener(TASKS_CHANGED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(TASKS_CHANGED_EVENT, load);
     };
   }, [orgId, pathname]);
 
@@ -237,56 +257,18 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
 
   const primaryNav = orgId
     ? [
-        ...(isOrgAdmin
-          ? [
-              {
-                label: "Dashboard",
-                href: `/org/${orgId}/dashboard`,
-                icon: LayoutDashboard,
-              },
-            ]
-          : []),
-        {
-          label: "Knowledge Repository",
-          href: `/org/${orgId}/repository`,
-          icon: Library,
-        },
-        {
-          label: "Knowledge Search",
-          href: `/org/${orgId}/search`,
-          icon: SearchIcon,
-        },
-        {
-          label: "Personal Discovery",
-          href: `/org/${orgId}/discovery`,
-          icon: Compass,
-        },
+        ...(isOrgAdmin ? [{ label: "Dashboard", href: `/org/${orgId}/dashboard`, icon: LayoutGrid }] : []),
+        { label: "Knowledge Repository", href: `/org/${orgId}/repository`, icon: Book },
+        { label: "Knowledge Search", href: `/org/${orgId}/search`, icon: SearchIcon },
+        { label: "Personal Discovery", href: `/org/${orgId}/discovery`, icon: Compass },
         { label: "My Feed", href: `/org/${orgId}/home`, icon: Rss },
         { label: "Experts", href: `/org/${orgId}/experts`, icon: Users },
-        {
-          label: "Recommendations",
-          href: `/org/${orgId}/recommendations`,
-          icon: Sparkles,
-        },
-        {
-          label: "Decisions",
-          href: `/org/${orgId}/decisions`,
-          icon: Scale,
-          badge: pendingDecisionCount,
-        },
-        {
-          label: "Knowledge Graph",
-          href: `/org/${orgId}/knowledge-graph`,
-          icon: Network,
-        },
+        { label: "Recommendations", href: `/org/${orgId}/recommendations`, icon: SparkleIcon },
+        { label: "Decisions", href: `/org/${orgId}/decisions`, icon: Scale, badge: pendingDecisionCount },
+        { label: "Knowledge Graph", href: `/org/${orgId}/knowledge-graph`, icon: GraphIcon },
         // Approvals + periodic reviews. Submitting for approval is on the
         // document page (Workflow tab), so it has no entry here.
-        {
-          label: "My Tasks",
-          href: `/org/${orgId}/workflow-tasks`,
-          icon: Inbox,
-          badge: taskCounts.approvals + taskCounts.reviews,
-        },
+        { label: "My Tasks", href: `/org/${orgId}/workflow-tasks`, icon: SquareCheck, badge: taskCounts.approvals + taskCounts.reviews },
       ]
     : [];
 
@@ -294,186 +276,116 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
   // is shown only to roles its page allows.
   const governanceNav = orgId
     ? [
-        ...(isSuperAdmin
-          ? [
-              {
-                label: "Needs Review",
-                href: `/org/${orgId}/needs-review`,
-                icon: ClipboardList,
-                badge: taskCounts.needsReview,
-              },
-            ]
-          : []),
-        ...(isOrgAdmin
-          ? [
-              {
-                label: "Summary Reviews",
-                href: `/org/${orgId}/summary-reviews`,
-                icon: FileCheck2,
-              },
-              {
-                label: "Recently Deleted",
-                href: `/org/${orgId}/deleted`,
-                icon: Trash2,
-              },
-              { label: "Taxonomy", href: `/org/${orgId}/taxonomy`, icon: Tags },
-            ]
-          : []),
-        ...(isOrgAdmin
-          ? [
-              {
-                label: "Analytics",
-                href: `/org/${orgId}/analytics`,
-                icon: BarChart3,
-              },
-            ]
-          : []),
-        ...(isSuperAdmin
-          ? [
-              {
-                label: "Approval Workflows",
-                href: `/org/${orgId}/workflows`,
-                icon: Workflow,
-              },
-              {
-                label: "Review Policies",
-                href: `/org/${orgId}/review-policies`,
-                icon: CalendarClock,
-              },
-              {
-                label: "Asset Templates",
-                href: `/org/${orgId}/templates`,
-                icon: LayoutTemplate,
-              }, // E14
-              {
-                label: "Governance Metrics",
-                href: `/org/${orgId}/governance-metrics`,
-                icon: BarChart3,
-              },
-            ]
-          : []),
+        ...(isSuperAdmin ? [{ label: "Needs Review", href: `/org/${orgId}/needs-review`, icon: ClipboardList, badge: taskCounts.needsReview }] : []),
+        ...(isOrgAdmin ? [
+          { label: "Summary Reviews", href: `/org/${orgId}/summary-reviews`, icon: FileCheck2 },
+          { label: "Recently Deleted", href: `/org/${orgId}/deleted`, icon: Trash2 },
+          { label: "Taxonomy", href: `/org/${orgId}/taxonomy`, icon: Tags },
+        ] : []),
+        ...(isOrgAdmin ? [{ label: "Analytics", href: `/org/${orgId}/analytics`, icon: BarChart3 }] : []),
+        ...(isSuperAdmin ? [
+          { label: "Approval Workflows", href: `/org/${orgId}/workflows`, icon: Workflow },
+          { label: "Review Policies", href: `/org/${orgId}/review-policies`, icon: CalendarClock },
+          { label: "Asset Templates", href: `/org/${orgId}/templates`, icon: LayoutTemplate }, // E14
+          { label: "Governance Metrics", href: `/org/${orgId}/governance-metrics`, icon: BarChart3 },
+        ] : []),
       ]
     : [];
   const onGovernancePage = governanceNav.some((item) => isActive(item.href));
-  const showGovernance = governanceOpen || onGovernancePage;
+  const showGovernance = !collapsed && (governanceOpen || onGovernancePage);
   const governanceBadge = governanceNav.reduce(
     (sum, item) => sum + (item.badge || 0),
     0,
   );
 
-  const renderNavItem = (item, nested = false) => {
-    const Icon = item.icon;
-    const active = isActive(item.href);
-    return (
-      <button
-        key={item.href}
-        onClick={() => navTo(item.href)}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
-          nested && "pl-9",
-          active
-            ? "bg-gray-800 text-white"
-            : "text-gray-300 hover:bg-gray-800 hover:text-white",
-        )}
-      >
-        <Icon className="h-4 w-4 flex-shrink-0" />
-        <span className="truncate">{item.label}</span>
-        {Boolean(item.badge) && (
-          <span className="ml-auto rounded-full bg-primary-600 px-1.5 py-0.5 text-xs font-medium text-white">
-            {item.badge}
-          </span>
-        )}
-      </button>
-    );
+  const renderNavItem = (item, nested = false) => (
+    <SidebarItem key={item.href} {...item} nested={nested} collapsed={collapsed} active={isActive(item.href)} onClick={onClose} />
+  );
+  // Collapsed, the group has nowhere to open: expand the sidebar and show it.
+  const onGovernanceClick = () => {
+    if (!collapsed) { toggleGovernance(); return; }
+    onCollapsedChange?.(false);
+    if (!governanceOpen) toggleGovernance();
   };
+  const gap = "flex flex-col gap-0.5 [@media(min-height:1000px)]:gap-3";
 
   return (
     <>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      {isOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={onClose} />}
 
-      <motion.aside
-        initial={false}
-        animate={{ x: isOpen ? 0 : undefined }}
+      <aside
         className={cn(
-          "fixed left-0 top-0 z-40 flex h-screen w-[268px] flex-col bg-gray-900 text-gray-100",
-          "transition-transform duration-200 lg:translate-x-0",
-          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          "fixed left-0 top-0 z-40 flex h-screen flex-col bg-white pt-[22px] text-gray-800 shadow-[0_4px_10px_rgb(222_225_242/0.3)] dark:border-r dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:shadow-none",
+          "transition-[transform,translate,width] duration-200 lg:translate-x-0",
+          collapsed ? "w-[68px] pl-2.5" : "w-[284px] pl-3.5",
+          isOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Mobile close button */}
+        {/* Collapse / expand (desktop) */}
         <button
+          type="button"
+          onClick={() => { setSwitcherOpen(false); setUserMenuOpen(false); onCollapsedChange?.(!collapsed); }}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className={cn(
+            "absolute top-0 hidden w-[31px] items-center justify-center bg-white text-primary-600 hover:bg-primary-50 lg:flex dark:bg-gray-900 dark:text-primary-300 dark:hover:bg-gray-800",
+            toggleInside ? "right-0 h-[21px] rounded-bl-md" : "left-full h-[27px] rounded-br-md",
+          )}
+        >
+          {collapsed ? <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} /> : <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} />}
+        </button>
+
+        {/* Close (mobile drawer) */}
+        <button
+          type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded-md p-1 text-gray-400 hover:bg-gray-800 lg:hidden"
+          aria-label="Close menu"
+          className="absolute right-3 top-3 rounded-md p-1 text-gray-500 hover:bg-gray-100 lg:hidden dark:hover:bg-gray-800"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* App branding */}
-        <div className="flex items-center gap-2.5 px-4 pt-5 pb-3">
+        {/* App branding: the org's logo when it has one */}
+        <div className={cn("flex flex-shrink-0 items-center gap-3", collapsed && "pl-1")}>
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logoUrl}
-              alt=""
-              className="h-10 w-10 rounded-md object-contain"
-            />
+            <img src={logoUrl} alt="" className="h-[34px] w-[34px] rounded-[9px] object-contain" />
           ) : (
-            <Image
-              src="/logo.png"
-              alt=""
-              width={40}
-              height={40}
-              className="object-contain"
-            />
+            <span className="flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-[9px] bg-primary-600 text-section font-bold text-white">K</span>
           )}
-          <span className="text-xl font-bold tracking-wide text-white">
-            KMS
-          </span>
+          {!collapsed && (
+            <span className="text-section font-bold leading-[18px] text-gray-900 dark:text-white">Knowledge<br />Management System</span>
+          )}
         </div>
 
         {/* Workspace switcher */}
-        <div
-          className="relative border-b border-gray-800 p-3"
-          ref={switcherRef}
-        >
+        <div className={cn("relative mt-[18px] flex-shrink-0", collapsed ? "pr-[11px]" : "pr-3.5")} ref={switcherRef}>
           <button
+            type="button"
             onClick={() => setSwitcherOpen((o) => !o)}
-            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-gray-800"
+            aria-expanded={switcherOpen}
+            aria-label={collapsed ? `Workspace: ${org?.name || "Untitled workspace"}` : undefined}
+            title={collapsed ? org?.name || undefined : undefined}
+            className={cn(
+              "flex h-[55px] w-full items-center gap-2 rounded-lg border border-gray-300 text-left hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800",
+              collapsed ? "justify-center" : "px-3",
+            )}
           >
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary-600">
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logoUrl} alt="" className="h-5 w-5 object-contain" />
-              ) : (
-                <Image
-                  src="/logo.png"
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="object-contain"
-                />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              {orgLoading && !org?.name ? (
-                <div className="h-4 w-28 animate-pulse rounded bg-gray-700" />
-              ) : (
-                <p className="truncate text-sm font-semibold text-white">
-                  {org?.name || "Untitled workspace"}
-                </p>
-              )}
-              <p className="text-xs text-gray-400">Workspace</p>
-            </div>
-            <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-400" />
+            {collapsed ? (
+              <span className="text-nav font-semibold text-gray-900 dark:text-white">{initials(org?.name)}</span>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1">
+                  {orgLoading && !org?.name ? (
+                    <span className="block h-4 w-28 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+                  ) : (
+                    <span className="block truncate text-nav font-semibold leading-[17px] text-gray-900 dark:text-white">{org?.name || "Untitled workspace"}</span>
+                  )}
+                  <span className="block text-xs text-gray-500 dark:text-gray-400">Workspace</span>
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" strokeWidth={2.5} />
+              </>
+            )}
           </button>
 
           <AnimatePresence>
@@ -483,35 +395,21 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}
                 transition={{ duration: 0.12 }}
-                className="absolute left-3 right-3 top-full z-50 mt-1 rounded-xl border border-gray-700 bg-gray-800 shadow-xl py-1"
+                className={cn(MENU, "left-0 top-full mt-1 max-h-[60vh] overflow-y-auto py-1", collapsed ? "w-64" : "right-3.5")}
               >
                 {orgs.map((o) => (
                   <button
+                    type="button"
                     key={o.id}
-                    onClick={() => {
-                      window.location.href = `/api/org/enter/${o.id}`;
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-gray-700",
-                      o.id === orgId
-                        ? "text-primary-400 font-medium"
-                        : "text-gray-200",
-                    )}
+                    onClick={() => { window.location.href = `/api/org/enter/${o.id}`; }}
+                    className={cn(MENU_ITEM, o.id === orgId && "font-semibold text-primary-600 dark:text-primary-300")}
                   >
-                    <Building2 className="h-4 w-4" />
+                    <Building2 className="h-4 w-4 flex-shrink-0" />
                     <span className="truncate">{o.name}</span>
                   </button>
                 ))}
-
-                <div className="my-1 border-t border-gray-700" />
-
-                <button
-                  onClick={() => {
-                    setShowCreateOrgModal(true);
-                    setSwitcherOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-200 hover:bg-gray-700"
-                >
+                <div className="my-1 border-t border-gray-200 dark:border-gray-700" />
+                <button type="button" onClick={() => { setShowCreateOrgModal(true); setSwitcherOpen(false); }} className={MENU_ITEM}>
                   <Plus className="h-4 w-4" />
                   Create Organization
                 </button>
@@ -520,205 +418,156 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
           </AnimatePresence>
         </div>
 
-        <NotificationCenter orgId={orgId} />
+        {/* Always in view: Home (EKP E1.1), notifications and chat */}
+        {orgId && (
+          <div className="mt-[18px] flex flex-shrink-0 flex-col gap-0.5">
+            {renderNavItem({ label: "Home", href: `/org/${orgId}`, icon: Home })}
+            <NotificationCenter orgId={orgId} collapsed={collapsed} active={isActive(`/org/${orgId}/notifications`)} />
+            {renderNavItem({ label: "Org Chat", href: `/org/${orgId}/chat`, icon: MessageSquare })}
+          </div>
+        )}
 
-        {/* Nav: links, the Governance group and departments scroll together
-            as one region, so no section can be squeezed to nothing on a short
-            screen; Org Settings stays pinned above the bottom user menu. */}
-        <nav className="flex min-h-0 flex-1 flex-col px-3 py-4">
-          <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-            <div className="space-y-1">
-              {/* EKP E1.1 (F1-M2): Home, the org landing page, at the top */}
-              {orgId &&
-                renderNavItem({
-                  label: "Home",
-                  href: `/org/${orgId}`,
-                  icon: Home,
-                })}
+        {/* Links, the Governance group and departments scroll together as one
+            region, so no section can be squeezed to nothing on a short screen;
+            Org Settings and the user menu stay pinned below. */}
+        <nav aria-label="Main" className="mt-3 min-h-0 flex-1 overflow-y-auto pb-2 [scrollbar-width:thin]">
+          <div className={gap}>
+            {primaryNav.map((item) => renderNavItem(item))}
 
-              {/* Org Chat - prominent */}
-              {orgId && (
-                <button
-                  onClick={() => navTo(`/org/${orgId}/chat`)}
-                  className={cn(
-                    "mb-3 flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-sm font-semibold shadow-sm transition-colors",
-                    isActive(`/org/${orgId}/chat`)
-                      ? "bg-primary-600 text-white"
-                      : "bg-primary-600/20 text-primary-300 hover:bg-primary-600/30",
-                  )}
-                >
-                  <MessageSquare className="h-5 w-5" />
-                  Org Chat
-                </button>
-              )}
-
-              {primaryNav.map((item) => renderNavItem(item))}
-
-              {governanceNav.length > 0 && (
-                <div>
-                  <button
-                    onClick={toggleGovernance}
-                    aria-expanded={showGovernance}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
-                      onGovernancePage && !showGovernance
-                        ? "text-white"
-                        : "text-gray-300 hover:bg-gray-800 hover:text-white",
-                    )}
-                  >
-                    <ShieldCheck className="h-4 w-4 flex-shrink-0" />
-                    <span>Governance</span>
-                    {!showGovernance && governanceBadge > 0 && (
-                      <span className="ml-auto rounded-full bg-primary-600 px-1.5 py-0.5 text-xs font-medium text-white">
-                        {governanceBadge}
-                      </span>
-                    )}
-                    <ChevronRight
-                      className={cn(
-                        "h-4 w-4 flex-shrink-0 text-gray-500 transition-transform",
-                        !(!showGovernance && governanceBadge > 0) && "ml-auto",
-                        showGovernance && "rotate-90",
-                      )}
-                    />
-                  </button>
-                  {showGovernance && (
-                    <div className="mt-1 space-y-1">
-                      {governanceNav.map((item) => renderNavItem(item, true))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Departments: part of the same scroll region; the heading stays
-              visible while the list scrolls under it. */}
-            {orgId && (
-              <div className="mt-5">
-                <div className="sticky top-0 z-10 flex items-center justify-between bg-gray-900 px-3 pb-1 pt-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Departments
-                  </span>
-                  {isOrgAdmin && (
-                    <button
-                      onClick={() => setShowCreateDept((v) => !v)}
-                      className="rounded p-0.5 text-gray-500 hover:bg-gray-800 hover:text-gray-200"
-                      title="Create department"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {showCreateDept && (
-                  <div className="mb-2 flex gap-1.5 px-3">
-                    <input
-                      autoFocus
-                      type="text"
-                      placeholder="Department name"
-                      value={deptName}
-                      onChange={(e) => setDeptName(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && createDepartment()}
-                      className="w-full rounded-md border border-gray-700 bg-gray-800 px-2 py-1 text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                    />
-                    <button
-                      onClick={createDepartment}
-                      disabled={creatingDept || !deptName.trim()}
-                      className="rounded-md bg-primary-600 px-2 text-xs text-white disabled:opacity-50"
-                    >
-                      {creatingDept ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        "Add"
-                      )}
-                    </button>
-                  </div>
+            {governanceNav.length > 0 && (
+              <div>
+                <SidebarItem
+                  icon={Shield}
+                  label="Governance"
+                  collapsed={collapsed}
+                  active={collapsed && onGovernancePage}
+                  badge={showGovernance ? 0 : governanceBadge}
+                  onClick={onGovernanceClick}
+                  aria-expanded={showGovernance}
+                  trailing={<ChevronRight className={cn("h-4 w-4 flex-shrink-0 text-gray-400 transition-transform", showGovernance && "rotate-90")} />}
+                />
+                {showGovernance && (
+                  <div className="mt-0.5 flex flex-col gap-0.5">{governanceNav.map((item) => renderNavItem(item, true))}</div>
                 )}
-
-                <div className="space-y-1">
-                  {deptsLoading ? (
-                    [0, 1, 2].map((i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-2 rounded-lg px-3 py-1.5"
-                      >
-                        <div className="h-3.5 w-3.5 flex-shrink-0 animate-pulse rounded bg-gray-800" />
-                        <div
-                          className="h-3 flex-1 animate-pulse rounded bg-gray-800"
-                          style={{ maxWidth: `${70 - i * 15}%` }}
-                        />
-                      </div>
-                    ))
-                  ) : departments.length === 0 ? (
-                    <p className="px-3 py-1 text-xs text-gray-500">
-                      No departments yet.
-                    </p>
-                  ) : (
-                    departments.map((dept) => {
-                      const href = `/org/${orgId}/department/${dept.id}`;
-                      const active = isActive(href);
-                      return (
-                        <button
-                          key={dept.id}
-                          onClick={() => navTo(href)}
-                          className={cn(
-                            "flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors",
-                            active
-                              ? "bg-gray-800 text-white"
-                              : "text-gray-400 hover:bg-gray-800 hover:text-white",
-                          )}
-                        >
-                          <Layers className="h-3.5 w-3.5 flex-shrink-0" />
-                          <span className="truncate">{dept.name}</span>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
               </div>
             )}
           </div>
 
-          {/* Org Settings - pinned above the bottom user menu */}
+          {/* The heading stays visible while the list scrolls under it. */}
           {orgId && (
-            <button
-              onClick={() => navTo(`/org/${orgId}/settings`)}
-              className={cn(
-                "mt-3 flex w-full flex-shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
-                isActive(`/org/${orgId}/settings`)
-                  ? "bg-gray-800 text-white"
-                  : "text-gray-300 hover:bg-gray-800 hover:text-white",
+            <div className="mt-4">
+              <div className="sticky top-0 z-10 flex items-center justify-between bg-white py-1 pl-2 pr-[22px] dark:bg-gray-900">
+                <span className="text-nav font-semibold uppercase leading-[17px] tracking-[0.8px] text-(--overline)" title={collapsed ? "Departments" : undefined}>
+                  {collapsed ? "Dep" : "Departments"}
+                </span>
+                {isOrgAdmin && !collapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateDept((v) => !v)}
+                    className="rounded p-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                    title="Create department"
+                    aria-label="Create department"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  </button>
+                )}
+              </div>
+
+              {showCreateDept && !collapsed && (
+                <div className="mb-2 mt-1 flex gap-1.5 pl-2 pr-[22px]">
+                  <input
+                    autoFocus
+                    type="text"
+                    placeholder="Department name"
+                    aria-label="Department name"
+                    value={deptName}
+                    onChange={(e) => setDeptName(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && createDepartment()}
+                    className="w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-label text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-600 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={createDepartment}
+                    disabled={creatingDept || !deptName.trim()}
+                    className="rounded-md bg-primary-600 px-2.5 text-label font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                  >
+                    {creatingDept ? <Loader2 className="h-3 w-3 animate-spin" /> : "Add"}
+                  </button>
+                </div>
               )}
-            >
-              <Settings className="h-4 w-4" />
-              Org Settings
-            </button>
+
+              <div className="mt-1 flex flex-col gap-1">
+                {deptsLoading ? (
+                  [0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-center gap-2.5 px-2.5 py-2">
+                      <div className="h-2 w-2 flex-shrink-0 animate-pulse rounded-xs bg-gray-200 dark:bg-gray-800" />
+                      <div className="h-3 flex-1 animate-pulse rounded bg-gray-200 dark:bg-gray-800" style={{ maxWidth: `${70 - i * 15}%` }} />
+                    </div>
+                  ))
+                ) : departments.length === 0 ? (
+                  !collapsed && <p className="px-2 py-1 text-xs text-gray-500">No departments yet.</p>
+                ) : (
+                  departments.map((dept, i) => {
+                    const href = `/org/${orgId}/department/${dept.id}`;
+                    const active = isActive(href);
+                    const count = dept._count?.documents ?? 0;
+                    return (
+                      <Link
+                        key={dept.id}
+                        href={href}
+                        prefetch={false}
+                        onClick={onClose}
+                        aria-current={active ? "page" : undefined}
+                        title={collapsed ? dept.name : undefined}
+                        aria-label={`${dept.name}, ${count} ${count === 1 ? "document" : "documents"}`}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-md py-2 pl-2.5 text-nav font-medium leading-[17px] transition-colors",
+                          collapsed ? "mr-[11px]" : "mr-3.5 pr-2.5",
+                          active
+                            ? "bg-primary-50 font-semibold text-primary-600 dark:bg-primary-950/40 dark:text-primary-300"
+                            : "text-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800",
+                        )}
+                      >
+                        <span className={cn("h-2 w-2 flex-shrink-0 rounded-xs", DEPT_COLORS[i % DEPT_COLORS.length])} />
+                        {!collapsed && <span className="min-w-0 flex-1 truncate">{dept.name}</span>}
+                        <span className="text-xs font-semibold">{count}</span>
+                      </Link>
+                    );
+                  })
+                )}
+              </div>
+            </div>
           )}
         </nav>
 
-        {/* Bottom user menu */}
-        <div
-          className="relative border-t border-gray-800 p-3"
-          ref={userMenuRef}
-        >
+        {orgId && (
+          <div className="flex-shrink-0 pt-2">
+            {renderNavItem({ label: "Org Settings", href: `/org/${orgId}/settings`, icon: Settings })}
+          </div>
+        )}
+
+        {/* User menu */}
+        <div className={cn("relative mb-4 mt-3 flex-shrink-0", collapsed ? "pr-3" : "pr-3.5")} ref={userMenuRef}>
           <button
+            type="button"
             onClick={() => setUserMenuOpen((o) => !o)}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-gray-800"
+            aria-expanded={userMenuOpen}
+            aria-label={collapsed ? `Account: ${session?.user?.email || ""}` : undefined}
+            title={collapsed ? session?.user?.email || undefined : undefined}
+            className={cn(
+              "flex h-[52px] w-full items-center gap-2.5 rounded-lg border border-gray-200 text-left hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800",
+              collapsed ? "justify-center" : "px-3",
+            )}
           >
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gray-700 text-sm font-semibold text-white">
+            <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-full bg-primary-600 text-[13px] font-bold text-white">
               {session?.user?.email?.[0]?.toUpperCase() || "?"}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-gray-200">
-                {session?.user?.email}
-              </p>
-              {org?.role && (
-                <p className="flex items-center gap-1 text-xs text-gray-500">
-                  {isSuperAdmin && <Shield className="h-3 w-3" />}
-                  {org.role.replace("_", " ")}
-                </p>
-              )}
-            </div>
-            <ChevronUp className="h-4 w-4 flex-shrink-0 text-gray-400" />
+            </span>
+            {!collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-label font-medium text-gray-900 dark:text-gray-100">{session?.user?.email}</span>
+                {org?.role && <span className="block text-[11px] font-medium leading-[13px] text-primary-600 dark:text-primary-300">{roleLabel(org.role)}</span>}
+              </span>
+            )}
           </button>
 
           <AnimatePresence>
@@ -728,74 +577,55 @@ export default function AppSidebar({ orgId, isOpen, onClose }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 6, scale: 0.97 }}
                 transition={{ duration: 0.12 }}
-                className="absolute bottom-full left-3 right-3 z-50 mb-2 rounded-xl border border-gray-700 bg-gray-800 p-3 shadow-xl space-y-3"
+                className={cn(MENU, "bottom-full left-0 mb-2 space-y-3 p-3", collapsed ? "w-64" : "right-3.5")}
               >
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Theme
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setTheme("light")}
-                      className={cn(
-                        "flex-1 rounded-lg px-3 py-1.5 text-sm",
-                        theme === "light"
-                          ? "bg-primary-600 text-white"
-                          : "bg-gray-700 text-gray-300",
-                      )}
-                    >
-                      Light
-                    </button>
-                    <button
-                      onClick={() => setTheme("dark")}
-                      className={cn(
-                        "flex-1 rounded-lg px-3 py-1.5 text-sm",
-                        theme === "dark"
-                          ? "bg-primary-600 text-white"
-                          : "bg-gray-700 text-gray-300",
-                      )}
-                    >
-                      Dark
-                    </button>
+                  <p className="mb-2 text-overline uppercase text-(--overline)">Theme</p>
+                  <div className="flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-900">
+                    {[["light", "Light"], ["dark", "Dark"]].map(([value, label]) => (
+                      <button
+                        type="button"
+                        key={value}
+                        onClick={() => setTheme(value)}
+                        aria-pressed={theme === value}
+                        className={cn(
+                          "flex-1 rounded-md px-3 py-1.5 text-sm",
+                          theme === value
+                            ? "bg-white font-semibold text-primary-600 shadow-soft dark:bg-gray-700 dark:text-white"
+                            : "font-medium text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                <div className="border-t border-gray-700 pt-2 space-y-1.5">
+                <div className="border-t border-gray-200 pt-2 dark:border-gray-700">
                   {isSuperAdmin && (
-                    <button
-                      onClick={() => navTo(`/org/${orgId}/billing`)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-200 hover:bg-gray-700"
-                    >
+                    <button type="button" onClick={() => navTo(`/org/${orgId}/billing`)} className={cn(MENU_ITEM, "rounded-md px-2")}>
                       <CreditCard className="h-4 w-4" />
                       Billing
                     </button>
                   )}
-                  <button
-                    onClick={() => navTo("/settings/change-password")}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-200 hover:bg-gray-700"
-                  >
+                  <button type="button" onClick={() => navTo("/settings/change-password")} className={cn(MENU_ITEM, "rounded-md px-2")}>
                     <KeyRound className="h-4 w-4" />
                     Change password
                   </button>
-                  <button
-                    onClick={() =>
-                      window.open("https://www.mytextdigest.com/help", "_blank")
-                    }
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-200 hover:bg-gray-700"
-                  >
+                  <button type="button" onClick={() => window.open("https://www.mytextdigest.com/help", "_blank")} className={cn(MENU_ITEM, "rounded-md px-2")}>
                     <HelpCircle className="h-4 w-4" />
                     Help & Support
                   </button>
                 </div>
 
-                <div className="border-t border-gray-700 pt-2">
+                <div className="border-t border-gray-200 dark:border-gray-700">
                   <LogoutButton />
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
-      </motion.aside>
+      </aside>
 
       {showCreateOrgModal && (
         <CreateOrgModal

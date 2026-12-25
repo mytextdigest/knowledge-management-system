@@ -19,7 +19,7 @@ export default function DocumentReviewPrompt({ orgId, documentId }) {
   if (done) return <p role="status" className="mb-3 rounded border border-green-300 bg-green-50 p-3 text-sm text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200">{done}</p>;
   if (!review) return null;
   return <div className="mb-3">
-    <ReviewTaskCard orgId={orgId} review={review} showDocumentLink={false}
+    <ReviewTaskCard orgId={orgId} review={review}
       onDone={(outcome) => setDone(outcome === "valid" ? "Thanks, the document is confirmed as still valid." : outcome === "update" ? "Update requested: the document is back in draft and its owner was notified." : "Retirement recommended: the owner was asked to start a decommission.")} />
   </div>;
 }

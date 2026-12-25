@@ -46,7 +46,7 @@ export async function GET(req, { params }) {
       _count: {
         select: {
           members: true,
-          documents: true,
+          documents: { where: { deletedAt: null } },
         },
       },
     },
@@ -123,7 +123,7 @@ export async function POST(req, { params }) {
         _count: {
           select: {
             members: true,
-            documents: true,
+            documents: { where: { deletedAt: null } },
           },
         },
       },

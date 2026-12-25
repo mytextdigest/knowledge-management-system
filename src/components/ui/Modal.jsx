@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,57 +22,45 @@ const Modal = ({
     full: "max-w-7xl"
   };
 
-  // Handle escape key and focus management
+  const dialogRef = useRef(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+
+  // Escape closes; keyboard focus moves into the dialog, stays there, and
+  // goes back to where it was afterwards.
   useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
+    if (!isOpen) return;
+    const returnTo = document.activeElement;
+    const focusable = () =>
+      [...(dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ) || [])];
+
+    const handleKey = (e) => {
+      if (e.key === 'Escape') closeRef.current();
+      if (e.key !== 'Tab') return;
+      const elements = focusable();
+      if (!elements.length) return;
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      // On <body> when the focused button has gone; a menu opened from the dialog is left alone.
+      if (document.activeElement === document.body || document.activeElement === (e.shiftKey ? first : last)) {
+        (e.shiftKey ? last : first).focus();
+        e.preventDefault();
       }
     };
 
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-
-      // Focus management
-      const focusableElements = document.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      const firstElement = focusableElements[0];
-      const lastElement = focusableElements[focusableElements.length - 1];
-
-      if (firstElement) {
-        firstElement.focus();
-      }
-
-      const handleTabKey = (e) => {
-        if (e.key === 'Tab') {
-          if (e.shiftKey) {
-            if (document.activeElement === firstElement) {
-              lastElement.focus();
-              e.preventDefault();
-            }
-          } else {
-            if (document.activeElement === lastElement) {
-              firstElement.focus();
-              e.preventDefault();
-            }
-          }
-        }
-      };
-
-      document.addEventListener('keydown', handleTabKey);
-
-      return () => {
-        document.removeEventListener('keydown', handleTabKey);
-      };
-    }
+    document.addEventListener('keydown', handleKey);
+    document.body.style.overflow = 'hidden';
+    // An autoFocus field already has it.
+    if (!dialogRef.current?.contains(document.activeElement)) focusable()[0]?.focus();
 
     return () => {
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleKey);
       document.body.style.overflow = 'unset';
+      if (returnTo?.isConnected) returnTo.focus?.({ preventScroll: true });
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const handleOverlayClick = (e) => {
     if (closeOnOverlayClick && e.target === e.currentTarget) {
@@ -96,6 +84,7 @@ const Modal = ({
 
           {/* Modal */}
           <div
+            ref={dialogRef}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"

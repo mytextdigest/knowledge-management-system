@@ -122,29 +122,65 @@ export async function getDecisionEvidence({
     }));
 }
 
+// A decision's department is its document's, else that of the document's project.
+const DEPARTMENT_ID = Prisma.sql`COALESCE(d."departmentId", proj."departmentId")`;
+const DECISION_JOINS = Prisma.sql`
+  JOIN "Document" d ON dec."documentId" = d.id
+  LEFT JOIN "Project" proj ON proj.id = d."projectId"
+  LEFT JOIN "Department" dept ON dept.id = ${DEPARTMENT_ID}
+`;
+const placeFilter = ({ departmentId, projectId }) => Prisma.sql`
+  ${departmentId ? Prisma.sql`AND ${DEPARTMENT_ID} = ${departmentId}` : Prisma.empty}
+  ${projectId ? Prisma.sql`AND d."projectId" = ${projectId}` : Prisma.empty}
+`;
+
+/** Search words as SQL. A search with no usable words matches nothing, not everything. */
+function searchFilter(query) {
+  if (!query) return Prisma.empty;
+  const terms = tokenize(query).slice(0, 8);
+  if (!terms.length) return Prisma.sql`AND FALSE`;
+  return Prisma.sql`AND (${Prisma.join(
+    terms.map((term) => Prisma.sql`(dec.statement ILIKE ${`%${term}%`} OR dec.rationale ILIKE ${`%${term}%`})`),
+    " OR "
+  )})`;
+}
+
+/** Best match first; rows that only contain part of a word are kept when nothing matches better. */
+function rankBySearch(rows, query) {
+  const ranked = computeBM25(rows.map((r) => ({ ...r, text: `${r.statement} ${r.rationale || ""}` })), query);
+  const hits = ranked.filter((r) => r.score > 0);
+  return hits.length ? hits : ranked;
+}
+
+const MAX_SEARCH_RESULTS = 100;
+
 /**
  * Rank 14 (Decision Intelligence Repository), FR-1/FR-4: org-wide browse and
  * search over decisions, RBAC-scoped by the same decisionAccessSql fragment
  * getDecisionEvidence uses for chat grounding. `query` reuses this file's
  * existing keyword-search shape (tokenize + ILIKE candidate fetch + BM25
  * rerank) rather than a second search implementation, per FR-4; without a
- * query it's a plain, filterable, paginated listing ordered by decidedAt.
+ * query it's a plain, filterable, paginated listing by the date shown: when
+ * it was decided, else when it was captured.
+ * `isReviewer`: super_admin or dept_admin; decides each row's `canReview`.
  */
 export async function getAccessibleDecisions({
   orgId,
   userId,
   isSuperAdmin = false,
+  isReviewer = isSuperAdmin,
   departmentId = null,
   projectId = null,
   status = null,
   from = null,
   to = null,
   query = "",
+  sort = "newest",
   limit = 20,
+  maxLimit = 100,
   offset = 0,
+  db = prisma,
 }) {
-  const scopeFilter = scopeSql({ scope: departmentId ? "department" : "organization", departmentId, userId });
-  const projectFilter = projectId ? Prisma.sql`AND d."projectId" = ${projectId}` : Prisma.empty;
   // "pending"/"rejected" can never be requested through this path — the
   // route validates that too, but this function must be safe by construction
   // regardless of what a caller passes in (see NON_REVIEW_STATUS_FILTER).
@@ -155,72 +191,106 @@ export async function getAccessibleDecisions({
   const toFilter = to ? Prisma.sql`AND dec."decidedAt" <= ${new Date(to)}` : Prisma.empty;
 
   const safeQuery = String(query || "").trim();
-  const terms = safeQuery ? tokenize(safeQuery).slice(0, 8) : [];
-  const termFilter = terms.length
-    ? Prisma.sql`AND (${Prisma.join(
-        terms.map((term) => Prisma.sql`(dec.statement ILIKE ${`%${term}%`} OR dec.rationale ILIKE ${`%${term}%`})`),
-        " OR "
-      )})`
-    : Prisma.empty;
-
-  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 20));
+  const safeLimit = Math.max(1, Math.min(maxLimit, Number(limit) || 20));
   const safeOffset = Math.max(0, Number(offset) || 0);
-  // Search reruns BM25 over a wider candidate pool (mirrors getDecisionEvidence);
-  // a plain browse just paginates directly in SQL.
-  const fetchLimit = terms.length ? 100 : safeLimit;
+  const direction = Prisma.raw(sort === "oldest" ? "ASC" : "DESC");
 
-  const rows = await prisma.$queryRaw`
-    SELECT dec.id, dec.statement, dec.rationale, dec.status, dec."decidedAt", dec."documentId",
+  const rows = await db.$queryRaw`
+    SELECT dec.id, dec.statement, dec.rationale, dec.status, dec."statusNote", dec."decidedAt",
+           dec.created_at AS "createdAt", dec."reviewedAt", dec."documentId",
            dec.certainty, dec.explicitness, dec.source,
-           d.filename, d."departmentId", d."projectId", d.scope,
-           dept.name AS department_name,
-           proj.name AS project_name
+           d.filename, ${DEPARTMENT_ID} AS "departmentId", d."projectId",
+           dept.name AS "departmentName", proj.name AS "projectName", proj."userId" AS "projectOwnerId",
+           COALESCE(rev.name, rev.email) AS "reviewedBy",
+           ${isReviewer ? reviewerScopeSql({ userId, isSuperAdmin }) : Prisma.sql`FALSE`} AS "canReview",
+           ${isReviewer ? Prisma.sql`TRUE` : Prisma.sql`EXISTS (
+             SELECT 1 FROM "DepartmentMember" cdm
+             WHERE cdm."userId" = ${userId} AND cdm."departmentId" = ${DEPARTMENT_ID}
+           )`} AS "canAddLesson"
     FROM "Decision" dec
-    JOIN "Document" d ON dec."documentId" = d.id
-    LEFT JOIN "Department" dept ON dept.id = d."departmentId"
-    LEFT JOIN "Project" proj ON proj.id = d."projectId"
-    LEFT JOIN "DepartmentMember" dm
-      ON d."departmentId" = dm."departmentId" AND dm."userId" = ${userId}
+    ${DECISION_JOINS}
+    LEFT JOIN "User" rev ON rev.id = dec."reviewedById"
     WHERE d."orgId" = ${orgId}
-      ${scopeFilter}
-      ${projectFilter}
+      ${placeFilter({ departmentId, projectId })}
       ${statusFilter}
       ${fromFilter}
       ${toFilter}
-      ${termFilter}
+      ${searchFilter(safeQuery)}
       AND ${decisionAccessSql({ orgId, userId, isSuperAdmin })}
       ${NON_REVIEW_STATUS_FILTER}
-    ORDER BY dec."decidedAt" DESC NULLS LAST, dec.created_at DESC
-    LIMIT ${Prisma.raw(String(fetchLimit))}
-    OFFSET ${Prisma.raw(String(terms.length ? 0 : safeOffset))}
+    ORDER BY COALESCE(dec."decidedAt", dec.created_at) ${direction}, dec.id
+    LIMIT ${Prisma.raw(String(safeQuery ? MAX_SEARCH_RESULTS : safeLimit))}
+    OFFSET ${Prisma.raw(String(safeQuery ? 0 : safeOffset))}
   `;
 
-  const serialize = (r) => ({
-    id: r.id,
-    statement: r.statement,
-    rationale: r.rationale,
-    status: r.status,
-    certainty: r.certainty,
-    explicitness: r.explicitness,
-    source: r.source,
-    decidedAt: r.decidedAt,
-    documentId: r.documentId,
-    filename: r.filename,
-    departmentId: r.departmentId,
-    projectId: r.projectId,
-    departmentName: r.department_name,
-    projectName: r.project_name,
+  const listed = safeQuery ? rankBySearch(rows, safeQuery).slice(0, safeLimit) : rows;
+  const lessons = await newestLessons(listed, { userId, db });
+  return listed.map(({ projectOwnerId, text, score, ...row }) => ({ ...row, lesson: lessons.get(row.id) || null }));
+}
+
+/**
+ * Each decision's newest lesson: published ones for everyone who sees the
+ * decision, drafts only for people who may edit them (the rules of
+ * lessonAccess.js, decided from the row instead of one query per lesson).
+ */
+async function newestLessons(rows, { userId, db }) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const newest = new Map();
+  if (!rows.length) return newest;
+  const lessons = await db.lesson.findMany({
+    where: { decisionId: { in: [...byId.keys()] } },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true, decisionId: true, topic: true, whatHappened: true, whatWorked: true,
+      whatDidntWork: true, recommendation: true, status: true, authorUserId: true,
+    },
   });
+  for (const { decisionId, authorUserId, ...lesson } of lessons) {
+    const row = byId.get(decisionId);
+    const canPublish = row.canReview || row.projectOwnerId === userId;
+    const canEdit = canPublish || (lesson.status !== "published" && authorUserId === userId);
+    if (newest.has(decisionId) || (lesson.status !== "published" && !canEdit)) continue;
+    newest.set(decisionId, { ...lesson, canEdit, canPublish });
+  }
+  return newest;
+}
 
-  if (!terms.length) return rows.map(serialize);
+/** Counts for the Decisions page, for the same department and project as its list. */
+export async function getDecisionSummary({ orgId, userId, isSuperAdmin = false, departmentId = null, projectId = null, db = prisma }) {
+  const [row] = await db.$queryRaw`
+    SELECT COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE dec.status = 'active')::int AS active,
+           COUNT(*) FILTER (WHERE dec.status = 'reversed')::int AS reversed,
+           COUNT(*) FILTER (WHERE dec.status = 'superseded')::int AS superseded,
+           COUNT(DISTINCT ${DEPARTMENT_ID})::int AS departments,
+           COUNT(*) FILTER (WHERE EXISTS (
+             SELECT 1 FROM "Lesson" l WHERE l."decisionId" = dec.id AND l.status = 'published'
+           ))::int AS "withLesson"
+    FROM "Decision" dec
+    ${DECISION_JOINS}
+    WHERE d."orgId" = ${orgId}
+      ${placeFilter({ departmentId, projectId })}
+      AND ${decisionAccessSql({ orgId, userId, isSuperAdmin })}
+      ${NON_REVIEW_STATUS_FILTER}
+  `;
+  return row;
+}
 
-  return computeBM25(
-    rows.map((r) => ({ ...r, text: `${r.statement} ${r.rationale || ""}` })),
-    safeQuery
-  )
-    .filter((r) => r.score > 0)
-    .slice(0, safeLimit)
-    .map(serialize);
+/** Documents a reviewer can log a decision from, by name, newest first. */
+export async function findReviewableDocuments({ orgId, userId, isSuperAdmin = false, query = "", limit = 20, db = prisma }) {
+  const name = String(query).trim().slice(0, 200).replace(/[\\%_]/g, "\\$&");
+  return db.$queryRaw`
+    SELECT d.id, d.filename, dept.name AS "departmentName", proj.name AS "projectName"
+    FROM "Document" d
+    LEFT JOIN "Project" proj ON proj.id = d."projectId"
+    LEFT JOIN "Department" dept ON dept.id = ${DEPARTMENT_ID}
+    WHERE d."orgId" = ${orgId}
+      ${name ? Prisma.sql`AND d.filename ILIKE ${`%${name}%`}` : Prisma.empty}
+      AND ${decisionAccessSql({ orgId, userId, isSuperAdmin })}
+      AND ${reviewerScopeSql({ userId, isSuperAdmin })}
+    ORDER BY d.created_at DESC
+    LIMIT ${Prisma.raw(String(limit))}
+  `;
 }
 
 // Decision Extraction v2 (FR-4/FR-6): the review queue is scoped by
@@ -254,28 +324,33 @@ export async function getReviewQueueDecisions({
   isSuperAdmin = false,
   status = "pending",
   documentId = null,
+  departmentId = null,
+  projectId = null,
+  query = "",
   limit = 200,
+  db = prisma,
 }) {
   if (status !== "pending" && status !== "rejected") return [];
 
   const documentFilter = documentId ? Prisma.sql`AND dec."documentId" = ${documentId}` : Prisma.empty;
   const safeLimit = Math.max(1, Math.min(500, Number(limit) || 200));
 
-  const rows = await prisma.$queryRaw`
+  const rows = await db.$queryRaw`
     SELECT dec.id, dec.statement, dec.rationale, dec.status, dec."decidedAt", dec."documentId",
            dec.certainty, dec.explicitness, dec.score, dec.signals, dec.subject,
            dec.actors, dec.alternatives, dec.source, dec."aiStatement",
            dec."reviewedById", dec."reviewedAt", dec."reviewNote", dec.created_at,
-           d.filename, d."departmentId", d."projectId", d.scope,
+           d.filename, ${DEPARTMENT_ID} AS "departmentId", d."projectId", d.scope,
            dept.name AS department_name,
            proj.name AS project_name
     FROM "Decision" dec
-    JOIN "Document" d ON dec."documentId" = d.id
-    LEFT JOIN "Department" dept ON dept.id = d."departmentId"
-    LEFT JOIN "Project" proj ON proj.id = d."projectId"
+    ${DECISION_JOINS}
     WHERE d."orgId" = ${orgId}
+      AND d."deletedAt" IS NULL
       AND dec.status = ${status}
       ${documentFilter}
+      ${placeFilter({ departmentId, projectId })}
+      ${searchFilter(String(query || "").trim())}
       AND ${reviewerScopeSql({ userId, isSuperAdmin })}
     ORDER BY d.filename ASC, dec.created_at ASC
     LIMIT ${Prisma.raw(String(safeLimit))}
@@ -324,13 +399,14 @@ export async function getReviewQueueDecisions({
  * status "pending" (a reviewer needs to know what's waiting on them, not how
  * many rows they've already rejected).
  */
-export async function getReviewQueueCount({ orgId, userId, isSuperAdmin = false }) {
-  const rows = await prisma.$queryRaw`
+export async function getReviewQueueCount({ orgId, userId, isSuperAdmin = false, departmentId = null, projectId = null, db = prisma }) {
+  const rows = await db.$queryRaw`
     SELECT COUNT(*)::int AS count
     FROM "Decision" dec
-    JOIN "Document" d ON dec."documentId" = d.id
-    LEFT JOIN "Project" proj ON proj.id = d."projectId"
+    ${DECISION_JOINS}
     WHERE d."orgId" = ${orgId}
+      AND d."deletedAt" IS NULL
+      ${placeFilter({ departmentId, projectId })}
       AND dec.status = 'pending'
       AND ${reviewerScopeSql({ userId, isSuperAdmin })}
   `;

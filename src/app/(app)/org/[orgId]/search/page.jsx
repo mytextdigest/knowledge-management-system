@@ -3,95 +3,131 @@
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { FileText, Search } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Layout from "@/components/layout/Layout";
+import { useRun } from "@/components/discovery/Discovery";
+import SearchPanel from "@/components/search/SearchPanel";
+import SearchResults, { panel, ResultsLoading } from "@/components/search/SearchResults";
+import SearchStart from "@/components/search/SearchStart";
 import CorpusFilterInputs from "@/components/taxonomy/CorpusFilterInputs";
 import FacetPanel from "@/components/taxonomy/FacetPanel";
+import { readSearchState, writeSearchState } from "@/lib/search/pageState.mjs";
 
-const FIELD_CLASS =
-  "rounded-md border border-gray-300 bg-white p-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100";
-const PANEL =
-  "rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800";
+const START = { query: "", mode: "hybrid", scope: "organization", filters: {}, facets: {} };
 
 export default function SearchPage({ params }) {
   const { orgId } = use(params);
   const { data: session } = useSession();
   const userId = session?.user?.id || null;
+  const runSaved = useRun(orgId);
 
   const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [revision, setRevision] = useState(0);
-  const [scope, setScope] = useState("organization");
-  const [filters, setFilters] = useState({});
-  const [selected, setSelected] = useState({});
+  // What is being searched; `run` changes when the same search is asked for again.
+  const [state, setState] = useState({ ...START, run: 0 });
+  const { query, mode, scope, filters, facets: selected } = state;
+  const update = (patch) => setState((s) => ({ ...s, ...patch }));
+  const [restored, setRestored] = useState(false);
+
   const [facets, setFacets] = useState([]);
   const [results, setResults] = useState([]);
   const [searchEventId, setSearchEventId] = useState(null);
-  const [departments, setDepartments] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [departments, setDepartments] = useState([]);
+  const [shortcuts, setShortcuts] = useState({ recent: null, suggestions: [] });
+  const [saved, setSaved] = useState(null);
   const request = useRef(0);
 
-  // EKP E1 (F1-M2): Home's search box, trending topics and featured topics
-  // link here with ?q=; run that search on arrival.
+  // The search lives in the URL (?q=…): Home's search box and topics link
+  // here with it, and Back from a document returns to the same results.
+  const path = `/org/${orgId}/search`;
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q")?.trim();
-    if (q) {
-      setInput(q);
-      setQuery(q);
-    }
-  }, []);
+    const restore = () => {
+      if (window.location.pathname !== path) return; // Back is leaving this page
+      const next = readSearchState(new URLSearchParams(window.location.search));
+      setInput(next.query);
+      setState((s) => ({ ...next, run: s.run }));
+      setRestored(true);
+    };
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [path]);
 
   useEffect(() => {
-    if (!orgId) return;
-    fetch(`/api/org/${encodeURIComponent(orgId)}/department`, {
-      cache: "no-store",
-    })
+    if (!restored || window.location.pathname !== path) return;
+    const search = writeSearchState(state);
+    if (search !== window.location.search.slice(1))
+      window.history.replaceState(null, "", search ? `${path}?${search}` : path);
+  }, [state, restored, path]);
+
+  useEffect(() => {
+    fetch(`/api/org/${encodeURIComponent(orgId)}/department`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : []))
       .then((rows) => setDepartments(Array.isArray(rows) ? rows : []))
       .catch(() => setDepartments([]));
   }, [orgId]);
 
+  const idle = restored && !query;
   useEffect(() => {
-    if (!query) return;
+    if (!idle) return;
+    let live = true;
+    const get = (url) => fetch(`/api/org/${encodeURIComponent(orgId)}/${url}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    get("search/shortcuts").then((data) => { if (live) setShortcuts({ recent: data?.recent || [], suggestions: data?.suggestions || [] }); });
+    get("saved-searches").then((data) => { if (live) setSaved(Array.isArray(data) ? data : []); });
+    return () => { live = false; };
+  }, [idle, orgId]);
+
+  useEffect(() => {
     const id = ++request.current;
+    setError("");
+    if (!state.query) {
+      setBusy(false);
+      setResults([]);
+      setFacets([]);
+      setSearchEventId(null);
+      return;
+    }
     const controller = new AbortController();
     async function load() {
       setBusy(true);
-      setError("");
       try {
         const res = await fetch(`/api/org/${orgId}/search`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            query,
-            scope: filters.departmentId ? "department" : scope,
-            departmentId: filters.departmentId || undefined,
-            filters,
-            facetSelections: selected,
+            query: state.query,
+            mode: state.mode,
+            scope: state.filters.departmentId ? "department" : state.scope,
+            departmentId: state.filters.departmentId || undefined,
+            filters: state.filters,
+            facetSelections: state.facets,
           }),
           signal: controller.signal,
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Search failed");
-        if (id === request.current) {
-          setResults(data.results || []);
-          setFacets(data.facets || []);
-          setSearchEventId(data.searchEventId || null);
-        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Search didn't work. Please try again.");
+        if (id !== request.current) return;
+        setResults(data.results || []);
+        setFacets(data.facets || []);
+        setSearchEventId(data.searchEventId || null);
       } catch (e) {
-        if (id === request.current && !controller.signal.aborted) {
-          setError(e.message);
-          setResults([]);
-        }
+        if (id !== request.current || controller.signal.aborted) return;
+        setError(e.message);
+        setResults([]);
       } finally {
-        if (id === request.current && !controller.signal.aborted)
-          setBusy(false);
+        if (id === request.current && !controller.signal.aborted) setBusy(false);
       }
     }
     load();
     return () => controller.abort();
-  }, [orgId, query, scope, selected, revision, filters]);
+  }, [orgId, state]);
+
+  function startSearch(text) {
+    if (!text) return;
+    setInput(text);
+    setState((s) => ({ ...s, query: text, run: s.run + 1 }));
+  }
 
   // D-4 click telemetry (CTR@k): fire-and-forget, never blocks navigation.
   function recordClick(documentId, rank) {
@@ -101,155 +137,89 @@ export default function SearchPage({ params }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ searchEventId, documentId, rank }),
       keepalive: true,
-    }).catch(() => {});
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        // The document page adds its reading time to this click (E30.3 dwell).
+        if (data?.clickId) {
+          try { sessionStorage.setItem(`kms.searchClick.${documentId}`, data.clickId); } catch {}
+        }
+      })
+      .catch(() => {});
   }
+
+  const reset = () => update({ filters: {}, facets: {} });
+  const narrowed = Object.values(filters).some(Boolean) || Object.keys(selected).length > 0;
 
   return (
     <Layout orgId={orgId}>
-      <main className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Knowledge Search
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Hybrid keyword, semantic and taxonomy search across the knowledge
-            you can access. Narrow results with filters and taxonomy facets.{" "}
-            <Link
-              className="text-blue-600 hover:underline dark:text-blue-400"
-              href={`/org/${orgId}/repository`}
-            >
-              Browse the repository instead
-            </Link>
-          </p>
+      <div className="space-y-4">
+        <div className="flex flex-col justify-between gap-4 pt-10 md:flex-row md:items-center lg:pt-0">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Knowledge Search</h1>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Hybrid keyword, semantic and taxonomy search across the knowledge you can access.
+            </p>
+          </div>
+          <Link href={`/org/${orgId}/repository`} className="inline-flex h-[42px] items-center gap-2 self-start whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:self-auto dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700">
+            <ArrowRight className="h-4 w-4" aria-hidden /> Browse repository
+          </Link>
         </div>
 
-        <form
-          className={`${PANEL} flex flex-wrap gap-2 p-4`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (input.trim()) {
-              setQuery(input.trim());
-              setRevision((v) => v + 1);
-            }
-          }}
-        >
-          <div className="relative min-w-[16rem] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input
-              aria-label="Search query"
-              placeholder="Ask or search, e.g. transformer maintenance"
-              required
-              className={`${FIELD_CLASS} w-full pl-9`}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-            />
-          </div>
-          <select
-            aria-label="Search scope"
-            className={FIELD_CLASS}
-            value={scope}
-            onChange={(e) => setScope(e.target.value)}
-            disabled={!!filters.departmentId}
-          >
-            <option value="organization">Organization</option>
-            <option value="department">My departments</option>
-            <option value="personal">Personal</option>
-          </select>
-          <button
-            type="submit"
-            className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-          >
-            Search
-          </button>
-        </form>
-
+        <SearchPanel
+          input={input}
+          onInputChange={(text) => { setInput(text); if (!text) update({ query: "" }); }}
+          onSubmit={startSearch}
+          scope={filters.departmentId ? "department" : scope}
+          onScopeChange={(value) => update({ scope: value })}
+          scopeLocked={Boolean(filters.departmentId)}
+          mode={mode}
+          onModeChange={(value) => update({ mode: value })}
+        />
         <CorpusFilterInputs
           value={filters}
-          onChange={setFilters}
+          onChange={(value) => update({ filters: value })}
+          onReset={reset}
+          facetCount={Object.keys(selected).length}
           userId={userId}
           departments={departments}
-          extended
         />
-        <FacetPanel
-          orgId={orgId}
-          facets={facets}
-          selected={selected}
-          onChange={setSelected}
-        />
+        <FacetPanel orgId={orgId} facets={facets} selected={selected} onChange={(value) => update({ facets: value })} />
 
         {error ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300"
-          >
-            {error}
+          <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+            {error === "ORG_OPENAI_KEY_MISSING" ? (
+              <>
+                {mode === "semantic" ? "Semantic" : "Hybrid"} search needs your organization’s OpenAI key, which a super admin can add in Org Settings.{" "}
+                <button type="button" onClick={() => update({ mode: "keyword" })} className="font-semibold underline">Use keyword search instead</button>
+              </>
+            ) : error}
           </div>
         ) : null}
 
-        {busy ? (
-          <div
-            role="status"
-            className={`${PANEL} p-6 text-sm text-gray-500 dark:text-gray-400`}
-          >
-            Searching…
-          </div>
-        ) : !query ? (
-          <div
-            className={`${PANEL} p-8 text-center text-sm text-gray-500 dark:text-gray-400`}
-          >
-            Enter a search to see results and facet counts.
-          </div>
-        ) : !error && !results.length ? (
-          <div className={`${PANEL} p-8 text-center`}>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              No matching results
-            </h2>
-            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Try other words, or clear some filters and facets.
+        {!restored ? null : !query ? (
+          <SearchStart
+            suggestions={shortcuts.suggestions}
+            recent={shortcuts.recent}
+            saved={saved}
+            departments={departments}
+            onSearch={startSearch}
+            onRunSaved={(id) => runSaved(id).catch((e) => setError(e.message))}
+          />
+        ) : busy ? (
+          <ResultsLoading />
+        ) : results.length ? (
+          <SearchResults results={results} query={query} departments={departments} onOpen={recordClick} />
+        ) : error ? null : (
+          <div className={`${panel} px-6 py-14 text-center`}>
+            <h2 className="text-section font-semibold text-gray-900 dark:text-gray-100">No matching results</h2>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {narrowed ? "Try other words, or fewer filters." : mode === "keyword" ? "Try other words, or Hybrid mode to include matches by meaning." : "Try other words, or a wider search scope."}
             </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {results.map((r, i) => {
-              const href =
-                r.viewerUrl ||
-                (r.documentId ? `/document?id=${r.documentId}` : null);
-              return (
-                <article
-                  key={`${r.chunkId || r.documentId}-${i}`}
-                  className={`${PANEL} p-4`}
-                >
-                  <div className="flex items-start gap-3">
-                    <FileText className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="truncate font-semibold text-gray-900 dark:text-gray-100">
-                        {r.filename}
-                        {r.locator ? (
-                          <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
-                            {r.locator}
-                          </span>
-                        ) : null}
-                      </h2>
-                      <p className="mt-1 line-clamp-3 text-sm text-gray-600 dark:text-gray-300">
-                        {r.text || r.summary}
-                      </p>
-                      {href ? (
-                        <Link
-                          className="mt-2 inline-block text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
-                          href={href}
-                          onClick={() => recordClick(r.documentId, i + 1)}
-                        >
-                          Open document
-                        </Link>
-                      ) : null}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {narrowed ? <button type="button" onClick={reset} className="mt-4 text-sm font-semibold text-primary-600 hover:underline dark:text-primary-300">Clear filters</button> : null}
           </div>
         )}
-      </main>
+      </div>
     </Layout>
   );
 }

@@ -200,6 +200,8 @@ export async function hybridOrgSearch({
   // place in the results even when broader matches outrank them.
   exactTermQuestion = null,
   eligibleDocumentIds = null,
+  // Add documents linked to the best matches in the knowledge graph.
+  relatedDocuments = true,
 }) {
   const weights = await getSetting(orgId,"search.weights");
   const safeQueries = Array.isArray(queries) ? queries.filter(Boolean) : [];
@@ -305,7 +307,7 @@ export async function hybridOrgSearch({
     const { rows: exact } = await orgExactTermSearch(exactTermQuestion, { userId, orgId, isSuperAdmin, scope, departmentId, eligibleDocumentIds });
     base = pinExactMatches(base, exact, limit);
   }
-  const expanded = await expandWithRelatedDocuments({ rows: base, orgId, userId, isSuperAdmin, limit, graphWeight:weights.w_graph, eligibleDocumentIds });
+  const expanded = await expandWithRelatedDocuments({ rows: base, orgId, userId, isSuperAdmin, limit, graphWeight: relatedDocuments ? weights.w_graph : 0, eligibleDocumentIds });
   const ids = [...new Set(expanded.map((row) => row.document_id).filter(Boolean))];
   if (!ids.length) return [];
   const documents = await prisma.document.findMany({

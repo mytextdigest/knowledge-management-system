@@ -19,12 +19,16 @@ html.dark {
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Primary colour scale as Tailwind theme colours, so every utility and variant
-   works (bg-/text-/border-/ring-primary-*, hover:, focus:, dark:, /opacity).
-   These replace hand-written .bg-primary-* classes that sat outside Tailwind's
-   layers and silently overrode any hover/focus/dark primary variant.
-   (From My Text Digest, workspace UI redesign 554e6b6.) */
+/* ---------------------------------------------------------------------------
+   KMS design system (Figma "KMS UI"). Values and usage: docs/ui/DESIGN_SYSTEM.md
+   The theme redefines Tailwind's own scales, so existing utilities (text-sm,
+   rounded-lg, bg-blue-600, border-gray-200…) follow the design everywhere.
+   Sizes added here must also be listed in src/lib/utils.js (cn).
+   ------------------------------------------------------------------------ */
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand scale. Org branding (lib/branding/colors.mjs) overrides --primary-*. */
   --color-primary-50: var(--primary-50);
   --color-primary-100: var(--primary-100);
   --color-primary-200: var(--primary-200);
@@ -35,46 +39,186 @@ html.dark {
   --color-primary-700: var(--primary-700);
   --color-primary-800: var(--primary-800);
   --color-primary-900: var(--primary-900);
+  --color-primary-950: var(--primary-950);
+
+  /* The app's hard-coded blue-* is the brand colour too. */
+  --color-blue-50: var(--primary-50);
+  --color-blue-100: var(--primary-100);
+  --color-blue-200: var(--primary-200);
+  --color-blue-300: var(--primary-300);
+  --color-blue-400: var(--primary-400);
+  --color-blue-500: var(--primary-500);
+  --color-blue-600: var(--primary-600);
+  --color-blue-700: var(--primary-700);
+  --color-blue-800: var(--primary-800);
+  --color-blue-900: var(--primary-900);
+  --color-blue-950: var(--primary-950);
+
+  --color-error-50: var(--error-50);
+  --color-error-100: var(--error-100);
+  --color-error-200: var(--error-200);
+  --color-error-300: var(--error-300);
+  --color-error-400: var(--error-400);
+  --color-error-500: var(--error-500);
+  --color-error-600: var(--error-600);
+  --color-error-700: var(--error-700);
+  --color-error-800: var(--error-800);
+  --color-error-900: var(--error-900);
+
+  --color-success-50: var(--success-50);
+  --color-success-100: var(--success-100);
+  --color-success-200: var(--success-200);
+  --color-success-300: var(--success-300);
+  --color-success-400: var(--success-400);
+  --color-success-500: var(--success-500);
+  --color-success-600: var(--success-600);
+  --color-success-700: var(--success-700);
+  --color-success-800: var(--success-800);
+  --color-success-900: var(--success-900);
+
+  --color-warning-50: var(--warning-50);
+  --color-warning-100: var(--warning-100);
+  --color-warning-200: var(--warning-200);
+  --color-warning-300: var(--warning-300);
+  --color-warning-400: var(--warning-400);
+  --color-warning-500: var(--warning-500);
+  --color-warning-600: var(--warning-600);
+  --color-warning-700: var(--warning-700);
+  --color-warning-800: var(--warning-800);
+  --color-warning-900: var(--warning-900);
+
+  /* Role colours: bg-background, bg-card, text-muted-foreground, … */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-track: var(--track);
 }
 
+@theme {
+  /* Neutrals */
+  --color-gray-50: #f8f8fc;
+  --color-gray-100: #f1f2f5;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #ccced4;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+  --color-gray-950: #0a0f1c;
 
+  /* Soft backgrounds and text of status and category pills */
+  --color-green-50: #e8f7ee;
+  --color-green-500: #22c55e;
+  --color-green-700: #15803d;
+  --color-amber-50: #fef3e2;
+  --color-amber-500: #f59e0b;
+  --color-amber-700: #b45309;
+  --color-orange-50: #fdf1e7;
+  --color-orange-600: #ea580c;
+  --color-red-50: #fdecec;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-purple-50: #f1ecfd;
+  --color-purple-700: #6d28d9;
+  --color-violet-50: #f1ecfd;
+  --color-violet-600: #7c3aed;
+  --color-violet-700: #6d28d9;
+  --color-teal-50: #e6f6f1;
+  --color-teal-700: #0f766e;
+
+  /* Type (Inter) */
+  --text-overline: 0.65625rem;             /* 10.5px: SOURCE, KNOWS ABOUT */
+  --text-overline--line-height: 0.875rem;
+  --text-overline--letter-spacing: 0.0375rem;
+  --text-overline--font-weight: 600;
+  --text-pill: 0.71875rem;                 /* 11.5px: status and category pills */
+  --text-pill--line-height: 0.875rem;
+  --text-xs: 0.75rem;                      /* 12px: captions, dates */
+  --text-xs--line-height: 1rem;
+  --text-label: 0.78125rem;                /* 12.5px: chips, small buttons, stat labels */
+  --text-label--line-height: 1rem;
+  --text-sm: 0.84375rem;                   /* 13.5px: body, inputs, buttons */
+  --text-sm--line-height: 1.25rem;
+  --text-nav: 0.875rem;                    /* 14px: sidebar items, chat text */
+  --text-nav--line-height: 1.375rem;
+  --text-section: 0.9375rem;               /* 15px: card and section titles */
+  --text-section--line-height: 1.25rem;
+  --text-stat: 1.375rem;                   /* 22px: numbers in stat cards */
+  --text-stat--line-height: 1.75rem;
+  --text-2xl: 1.625rem;                    /* 26px: page titles */
+  --text-2xl--line-height: 2rem;
+
+  /* Corners */
+  --radius-md: 0.5rem;                     /* 8px: nav items, small buttons */
+  --radius-lg: 0.625rem;                   /* 10px: buttons, inputs, menus */
+  --radius-xl: 0.875rem;                   /* 14px: panels and cards */
+
+  /* Shadows. Panels have a border and no shadow. */
+  --shadow-soft: 0 1px 3px rgb(15 18 51 / 0.08);
+  --shadow-medium: 0 2px 8px rgb(15 18 51 / 0.1);
+  --shadow-large: 0 8px 24px rgb(15 18 51 / 0.12);
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Page canvas is light grey; panels on it are white. */
+  --background: #f4f4f8;
+  --foreground: #111827;
   --card: #ffffff;
-  --card-foreground: #171717;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #3b82f6;
+  --popover-foreground: #111827;
+  --primary: #074dc0;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --destructive: #ef4444;
+  --secondary: #f1f2f5;
+  --secondary-foreground: #1f2937;
+  --muted: #f1f2f5;
+  --muted-foreground: #6b7280;
+  --accent: #eaf3fd;
+  --accent-foreground: #074dc0;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #3b82f6;
-  --radius: 0.5rem;
+  --border: #e5e7eb;
+  --input: #ccced4;
+  --ring: var(--primary-600);
+  --radius: 0.625rem;
+  --overline: #6b7085;
+  --surface-subtle: #f8f8fc;
+  --track: #eef0f3;
 
-  /* Primary color variations */
-  --primary-50: #eff6ff;
-  --primary-100: #dbeafe;
-  --primary-200: #bfdbfe;
-  --primary-300: #93c5fd;
-  --primary-400: #60a5fa;
-  --primary-500: #3b82f6;
-  --primary-600: #2563eb;
-  --primary-700: #1d4ed8;
-  --primary-800: #1e40af;
-  --primary-900: #1e3a8a;
+  /* Brand blue. 600 is the design's primary; the steps match brandPalette(). */
+  --primary-50: #eaf3fd;
+  --primary-100: #d7e3f5;
+  --primary-200: #b0c6eb;
+  --primary-300: #83a6e0;
+  --primary-400: #4c7fd2;
+  --primary-500: #2562c8;
+  --primary-600: #074dc0;
+  --primary-700: #0641a3;
+  --primary-800: #053686;
+  --primary-900: #042a6a;
+  --primary-950: color-mix(in srgb, var(--primary-900) 60%, #000000);
 
   /* Error color variations */
-  --error-50: #fef2f2;
+  --error-50: #fdecec;
   --error-100: #fee2e2;
   --error-200: #fecaca;
   --error-300: #fca5a5;
@@ -86,7 +230,7 @@ html.dark {
   --error-900: #7f1d1d;
 
   /* Success color variations */
-  --success-50: #f0fdf4;
+  --success-50: #e8f7ee;
   --success-100: #dcfce7;
   --success-200: #bbf7d0;
   --success-300: #86efac;
@@ -98,7 +242,7 @@ html.dark {
   --success-900: #14532d;
 
   /* Warning color variations */
-  --warning-50: #fffbeb;
+  --warning-50: #fef3e2;
   --warning-100: #fef3c7;
   --warning-200: #fde68a;
   --warning-300: #fcd34d;
@@ -110,121 +254,6 @@ html.dark {
   --warning-900: #78350f;
 }
 
-/* Custom utility classes */
-
-/* Error colors */
-.bg-error-50 { background-color: var(--error-50); }
-.bg-error-100 { background-color: var(--error-100); }
-.bg-error-200 { background-color: var(--error-200); }
-.bg-error-300 { background-color: var(--error-300); }
-.bg-error-400 { background-color: var(--error-400); }
-.bg-error-500 { background-color: var(--error-500); }
-.bg-error-600 { background-color: var(--error-600); }
-.bg-error-700 { background-color: var(--error-700); }
-.bg-error-800 { background-color: var(--error-800); }
-.bg-error-900 { background-color: var(--error-900); }
-
-.text-error-50 { color: var(--error-50); }
-.text-error-100 { color: var(--error-100); }
-.text-error-200 { color: var(--error-200); }
-.text-error-300 { color: var(--error-300); }
-.text-error-400 { color: var(--error-400); }
-.text-error-500 { color: var(--error-500); }
-.text-error-600 { color: var(--error-600); }
-.text-error-700 { color: var(--error-700); }
-.text-error-800 { color: var(--error-800); }
-.text-error-900 { color: var(--error-900); }
-
-.border-error-50 { border-color: var(--error-50); }
-.border-error-100 { border-color: var(--error-100); }
-.border-error-200 { border-color: var(--error-200); }
-.border-error-300 { border-color: var(--error-300); }
-.border-error-400 { border-color: var(--error-400); }
-.border-error-500 { border-color: var(--error-500); }
-.border-error-600 { border-color: var(--error-600); }
-.border-error-700 { border-color: var(--error-700); }
-.border-error-800 { border-color: var(--error-800); }
-.border-error-900 { border-color: var(--error-900); }
-
-.ring-error-50 { --tw-ring-color: var(--error-50); }
-.ring-error-100 { --tw-ring-color: var(--error-100); }
-.ring-error-200 { --tw-ring-color: var(--error-200); }
-.ring-error-300 { --tw-ring-color: var(--error-300); }
-.ring-error-400 { --tw-ring-color: var(--error-400); }
-.ring-error-500 { --tw-ring-color: var(--error-500); }
-.ring-error-600 { --tw-ring-color: var(--error-600); }
-.ring-error-700 { --tw-ring-color: var(--error-700); }
-.ring-error-800 { --tw-ring-color: var(--error-800); }
-.ring-error-900 { --tw-ring-color: var(--error-900); }
-
-/* Success colors */
-.bg-success-50 { background-color: var(--success-50); }
-.bg-success-100 { background-color: var(--success-100); }
-.bg-success-200 { background-color: var(--success-200); }
-.bg-success-300 { background-color: var(--success-300); }
-.bg-success-400 { background-color: var(--success-400); }
-.bg-success-500 { background-color: var(--success-500); }
-.bg-success-600 { background-color: var(--success-600); }
-.bg-success-700 { background-color: var(--success-700); }
-.bg-success-800 { background-color: var(--success-800); }
-.bg-success-900 { background-color: var(--success-900); }
-
-.text-success-50 { color: var(--success-50); }
-.text-success-100 { color: var(--success-100); }
-.text-success-200 { color: var(--success-200); }
-.text-success-300 { color: var(--success-300); }
-.text-success-400 { color: var(--success-400); }
-.text-success-500 { color: var(--success-500); }
-.text-success-600 { color: var(--success-600); }
-.text-success-700 { color: var(--success-700); }
-.text-success-800 { color: var(--success-800); }
-.text-success-900 { color: var(--success-900); }
-
-.border-success-50 { border-color: var(--success-50); }
-.border-success-100 { border-color: var(--success-100); }
-.border-success-200 { border-color: var(--success-200); }
-.border-success-300 { border-color: var(--success-300); }
-.border-success-400 { border-color: var(--success-400); }
-.border-success-500 { border-color: var(--success-500); }
-.border-success-600 { border-color: var(--success-600); }
-.border-success-700 { border-color: var(--success-700); }
-.border-success-800 { border-color: var(--success-800); }
-.border-success-900 { border-color: var(--success-900); }
-
-/* Warning colors */
-.bg-warning-50 { background-color: var(--warning-50); }
-.bg-warning-100 { background-color: var(--warning-100); }
-.bg-warning-200 { background-color: var(--warning-200); }
-.bg-warning-300 { background-color: var(--warning-300); }
-.bg-warning-400 { background-color: var(--warning-400); }
-.bg-warning-500 { background-color: var(--warning-500); }
-.bg-warning-600 { background-color: var(--warning-600); }
-.bg-warning-700 { background-color: var(--warning-700); }
-.bg-warning-800 { background-color: var(--warning-800); }
-.bg-warning-900 { background-color: var(--warning-900); }
-
-.text-warning-50 { color: var(--warning-50); }
-.text-warning-100 { color: var(--warning-100); }
-.text-warning-200 { color: var(--warning-200); }
-.text-warning-300 { color: var(--warning-300); }
-.text-warning-400 { color: var(--warning-400); }
-.text-warning-500 { color: var(--warning-500); }
-.text-warning-600 { color: var(--warning-600); }
-.text-warning-700 { color: var(--warning-700); }
-.text-warning-800 { color: var(--warning-800); }
-.text-warning-900 { color: var(--warning-900); }
-
-.border-warning-50 { border-color: var(--warning-50); }
-.border-warning-100 { border-color: var(--warning-100); }
-.border-warning-200 { border-color: var(--warning-200); }
-.border-warning-300 { border-color: var(--warning-300); }
-.border-warning-400 { border-color: var(--warning-400); }
-.border-warning-500 { border-color: var(--warning-500); }
-.border-warning-600 { border-color: var(--warning-600); }
-.border-warning-700 { border-color: var(--warning-700); }
-.border-warning-800 { border-color: var(--warning-800); }
-.border-warning-900 { border-color: var(--warning-900); }
-
 /* Dark mode styles - using .dark class instead of media query */
 .dark {
   --background: #0a0f1c;
@@ -233,7 +262,7 @@ html.dark {
   --card-foreground: #f8fafc;
   --popover: #1a202c;
   --popover-foreground: #f8fafc;
-  --primary: #3b82f6;
+  --primary: var(--primary-500);
   --primary-foreground: #ffffff;
   --secondary: #2d3748;
   --secondary-foreground: #f8fafc;
@@ -245,7 +274,10 @@ html.dark {
   --destructive-foreground: #ffffff;
   --border: #4a5568;
   --input: #4a5568;
-  --ring: #3b82f6;
+  --ring: var(--primary-400);
+  --overline: #a0aec0;
+  --surface-subtle: #1f2937;
+  --track: #374151;
 }
 
 
@@ -330,11 +362,9 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-@media (prefers-color-scheme: dark) {
-  .glass {
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
+.dark .glass {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Text truncation utilities */
@@ -531,9 +561,9 @@ body {
 }
 
 .pdfTextLayer ::selection {
-  background: rgba(37, 99, 235, 0.35);
+  background: rgba(7, 77, 192, 0.3);
 }
 
 .pdfTextLayer ::-moz-selection {
-  background: rgba(37, 99, 235, 0.35);
+  background: rgba(7, 77, 192, 0.3);
 }

@@ -172,10 +172,10 @@ export async function isExpertTopicAccessibleWithPrisma(prisma, { orgId, userId,
   return rows.length > 0;
 }
 
-export async function getAccessibleExpertsWithPrisma(prisma, { orgId, userId, query = "", topicId = null, isSuperAdmin = false, limit = 20, queryEmbedding = null, loadGroups = loadExpertGroups }) {
+export async function getAccessibleExpertsWithPrisma(prisma, { orgId, userId, query = "", topicId = null, departmentId = null, isSuperAdmin = false, limit = 20, maxLimit = 50, queryEmbedding = null, loadGroups = loadExpertGroups }) {
   const access = expertTopicAccessSql({ userId, isSuperAdmin });
   const trimmed = String(query || "").trim();
-  const safeLimit = Math.max(1, Math.min(50, Number(limit) || 20));
+  const safeLimit = Math.max(1, Math.min(maxLimit, Number(limit) || 20));
 
   // Word-based fallback: every typed word must appear *somewhere* relevant
   // (topic name, document filename/summary, or project name), rather than
@@ -229,6 +229,7 @@ export async function getAccessibleExpertsWithPrisma(prisma, { orgId, userId, qu
     WHERE COALESCE(t."orgId", d."orgId") = ${orgId}
       AND te.source <> 'dismissed'
       AND (${topicId}::text IS NULL OR t.id = ${topicId})
+      AND (${departmentId}::text IS NULL OR COALESCE(p."departmentId", d."departmentId") = ${departmentId})
       AND ${searchFilter}
       AND ${access}
       ${expertAcl}
