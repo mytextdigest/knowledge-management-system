@@ -20,6 +20,7 @@ import {
 } from "@/lib/governance/publishGate";
 import { AUDIT_EVENTS } from "@/lib/audit/events";
 import { notify } from "@/lib/notifications/notify";
+import { withReason } from "@/lib/notifications/types.mjs";
 
 // B-15 (E22): a reviewer's decision on their task.
 //   approve, not the last stage -> next stage's task (never the submitter)
@@ -323,7 +324,7 @@ export async function POST(request, { params }) {
         userIds: [result.submitterId],
         type: "workflow.decided",
         title: "Document workflow updated",
-        body: `Your submission was ${outcome}.`,
+        body: withReason(`Your submission was ${outcome}.`, body.comment, body.action === "approve" ? "Comment" : "Reason"),
         link,
       });
     }

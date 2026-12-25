@@ -4,8 +4,8 @@ import OutcomeForm, { postJson } from "./OutcomeForm";
 
 const OPTIONS = [
   ["valid", "Still valid", "Nothing changes. The next review is scheduled."],
-  ["update", "Needs update", "The document goes back to draft and its owner is notified."],
-  ["retire", "Recommend retiring", "The owner is asked to start the approval to retire it."],
+  ["update", "Needs update", "The document goes back to draft and its owner is told why."],
+  ["retire", "Recommend retiring", "The owner is told why and asked to start the approval to retire it."],
 ];
 export const REVIEW_SAVED = {
   valid: "Thanks, the document is confirmed as still valid.",

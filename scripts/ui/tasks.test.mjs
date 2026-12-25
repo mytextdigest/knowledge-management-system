@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { approvalEffect, documentOptions, dueIn, outcome, readTaskState, sortOptions, sortTasks, writeTaskState } from "../../src/lib/taskList.mjs";
+import { validateNotificationInput, withReason } from "../../src/lib/notifications/types.mjs";
 import { plannedReview } from "../../src/lib/governance/upcomingReviews.js";
 
 const defaults = readTaskState(new URLSearchParams());
@@ -69,4 +70,12 @@ test("a coming review follows the scan's rules: first matching policy, its revie
   assert.equal(plan({}, [policy("a")], "steward"), null);
   assert.equal(plan({}, [policy("s", { reviewerType: "steward" }), policy("a")]), null); // the first one applies
   assert.equal(plan({}, [policy("fin", { departmentIds: ["fin"] }), policy("a")]).policy.id, "a");
+});
+
+test("a notification carries the reason, and a long one doesn't stop it being sent", () => {
+  assert.equal(withReason("Sent back.", "  Fix the dates "), "Sent back. Reason: Fix the dates");
+  assert.equal(withReason("Approved.", "Thanks", "Comment"), "Approved. Comment: Thanks");
+  assert.equal(withReason("Approved.", undefined), "Approved.");
+  const body = withReason("Sent back.", "x".repeat(2000));
+  assert.equal(validateNotificationInput({ orgId: "o", userIds: ["u"], type: "workflow.decided", title: "T", body }), null);
 });

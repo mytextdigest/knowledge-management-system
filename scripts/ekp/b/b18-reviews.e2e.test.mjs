@@ -95,6 +95,9 @@ test("review policies, scan, inbox and outcomes", { skip: !RUN }, async () => {
     const [rRetire] = (await get(users.owner.email, `mine=1&documentId=${engDoc3.id}`)).items;
     as(users.owner.email);
     assert.equal((await call(outcomeRoute.POST, { method: "POST", params: { orgId: org.id, reviewId: rRetire.id }, body: { outcome: "retire", note: "Replaced by the new SOP." } })).status, 200);
+    const told = await db.notification.findMany({ where: { orgId: org.id, userId: users.owner.id, title: { in: ["Document update requested", "Document retirement recommended"] } }, orderBy: { title: "asc" } });
+    assert.match(told[0].body, /Reason: Replaced by the new SOP\.$/);
+    assert.match(told[1].body, /needs updating\. Reason: Section 3 is out of date\.$/);
     assert.equal((await db.document.findUnique({ where: { id: engDoc3.id } })).lifecycle, "published", "retire only recommends; a decommission workflow decides");
     assert.equal(await db.reviewRecord.count({ where: { orgId: org.id, status: "pending" } }), 0);
     assert.equal(await db.auditLog.count({ where: { orgId: org.id, action: "review.completed" } }), 3);

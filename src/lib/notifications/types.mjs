@@ -43,3 +43,10 @@ export function validateNotificationInput({
     return "Invalid relative link";
   return null;
 }
+
+/** A notification's text with the reason someone gave, cut so that the whole stays within the limit above. */
+export function withReason(text, reason, label = "Reason") {
+  const given = typeof reason === "string" ? reason.trim() : "";
+  if (!given) return text;
+  return `${text} ${label}: ${given.length > 1000 ? `${given.slice(0, 1000).trimEnd()}…` : given}`;
+}
