@@ -45,7 +45,7 @@ function Decisions({ orgId }) {
   const [state, setState] = useState(readDecisionState(new URLSearchParams()));
   const [restored, setRestored] = useState(false);
   const [run, setRun] = useState(0);
-  const [places, setPlaces] = useState({ all: [], mine: [], projects: [] });
+  const [places, setPlaces] = useState({ all: [], mine: [], projects: [] }); // mine: null for super admins, who get all;
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -85,12 +85,13 @@ function Decisions({ orgId }) {
   useEffect(() => {
     let live = true;
     const list = (url) => fetch(`${api}/${url}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).then((v) => (Array.isArray(v) ? v : [])).catch(() => []);
-    async function load() {
-      const settings = await fetch(`${api}/settings`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      const [all, projects, mine] = await Promise.all([list("department"), list("projects"), settings?.role === "super_admin" ? null : list("department?mine=1")]);
-      if (live) setPlaces({ all, projects, mine: mine || all });
-    }
-    load();
+    const put = (patch) => { if (live) setPlaces((p) => ({ ...p, ...patch })); };
+    // Each as soon as it arrives: the department names' colours need `all`.
+    list("department").then((all) => put({ all }));
+    list("projects").then((projects) => put({ projects }));
+    fetch(`${api}/settings`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((settings) => (settings?.role === "super_admin" ? null : list("department?mine=1")))
+      .then((mine) => put({ mine }));
     return () => { live = false; };
   }, [api]);
 
@@ -265,7 +266,7 @@ function Decisions({ orgId }) {
               />
               <button type="submit" className="sr-only">Search</button>
             </div>
-            <Select label="Department" all="All departments" value={departmentId} onChange={(id) => update({ departmentId: id })} options={places.mine.map((d) => [d.id, d.name])} className="w-full sm:w-[170px]" />
+            <Select label="Department" all="All departments" value={departmentId} onChange={(id) => update({ departmentId: id })} options={(places.mine || places.all).map((d) => [d.id, d.name])} className="w-full sm:w-[170px]" />
             <Select label="Project" all="All projects" value={projectId} onChange={(id) => update({ projectId: id })} options={places.projects.map((p) => [p.id, p.name])} className="w-full sm:w-40" />
             <Select label="Outcome" all="Any outcome" value={status} onChange={(value) => update({ status: value })} options={outcomes.map((s) => [s, STATUS_LABELS[s]])} className="w-full sm:w-[150px]" />
           </form>
