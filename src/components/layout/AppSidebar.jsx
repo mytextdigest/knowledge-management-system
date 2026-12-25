@@ -41,6 +41,7 @@ import {
 import CreateOrgModal from "@/components/org/CreateOrgModal";
 import LogoutButton from "@/components/ui/LogoutButton";
 import { cn } from "@/lib/utils";
+import { DECISIONS_REVIEWED_EVENT } from "@/lib/decisionStatus";
 import { BRANDING_CHANGED_EVENT } from "@/lib/branding/events";
 import NotificationCenter from "@/components/governance/NotificationCenter";
 import SidebarItem from "./SidebarItem";
@@ -140,16 +141,20 @@ export default function AppSidebar({ orgId, isOpen, onClose, collapsed = false, 
   useEffect(() => {
     if (!orgId) return;
     let cancelled = false;
-    fetch(`/api/org/${orgId}/decisions/pending-count`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled) setPendingDecisionCount(Number(data?.count) || 0);
-      })
-      .catch(() => {
-        if (!cancelled) setPendingDecisionCount(0);
-      });
+    const load = () =>
+      fetch(`/api/org/${orgId}/decisions/pending-count`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!cancelled) setPendingDecisionCount(Number(data?.count) || 0);
+        })
+        .catch(() => {
+          if (!cancelled) setPendingDecisionCount(0);
+        });
+    load();
+    window.addEventListener(DECISIONS_REVIEWED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(DECISIONS_REVIEWED_EVENT, load);
     };
   }, [orgId]);
 

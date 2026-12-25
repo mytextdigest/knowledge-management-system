@@ -18,9 +18,9 @@ const DECISION_INCLUDE = {
   document: {
     select: {
       id: true, filename: true, userId: true, scope: true, lifecycle: true,
-      departmentId: true, projectId: true,
+      departmentId: true, projectId: true, deletedAt: true,
       department: { select: { name: true } },
-      project: { select: { name: true, departmentId: true } },
+      project: { select: { name: true, departmentId: true, userId: true } },
     },
   },
   lessons: { orderBy: { createdAt: "desc" } },
@@ -81,7 +81,7 @@ export function loadDecisionForReview(decisionId, orgId) {
   return prisma.decision.findFirst({ where: { id: decisionId, document: { orgId } }, include: DECISION_INCLUDE });
 }
 
-function effectiveDepartmentId(document) {
+export function effectiveDepartmentId(document) {
   return document.departmentId || document.project?.departmentId || null;
 }
 

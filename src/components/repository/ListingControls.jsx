@@ -44,12 +44,12 @@ export function pageWindow(page, totalPages) {
 const pageClass = "flex h-[30px] min-w-[30px] items-center justify-center rounded-md border px-1.5 text-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
 const idle = "border-gray-200 bg-white text-gray-600 enabled:hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:enabled:hover:bg-gray-700";
 
-export function Pagination({ page, totalPages, pageSize, total, count, onPageChange, compact = false }) {
+export function Pagination({ page, totalPages, pageSize, total, count, onPageChange, compact = false, noun = "document" }) {
   const first = (page - 1) * pageSize + 1;
   return (
     <nav aria-label="Pages" className={cn("flex flex-wrap items-center justify-between gap-3", compact ? "pt-2" : "px-4 py-3")}>
       <p className="text-label text-gray-500 dark:text-gray-400">
-        {compact ? `${first}–${first + count - 1} of ${total}` : `Showing ${first}–${first + count - 1} of ${total} ${total === 1 ? "document" : "documents"}`}
+        {compact ? `${first}–${first + count - 1} of ${total}` : `Showing ${first}–${first + count - 1} of ${total} ${total === 1 ? noun : `${noun}s`}`}
       </p>
       <div className="flex gap-1">
         <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className={cn(pageClass, idle)}>

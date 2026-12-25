@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { resolveOrgRole, isSuperAdmin } from "@/lib/orgGuard";
-import { getAccessibleDecisions, getReviewQueueDecisions, getReviewQueueCount } from "@/lib/decisionIntelligence";
+import { getAccessibleDecisions, getDecisionSummary, getReviewQueueDecisions, getReviewQueueCount } from "@/lib/decisionIntelligence";
 import { STATUS_ORDER } from "@/lib/decisionStatus";
+import { decisionsCsv } from "@/lib/decisionList.mjs";
 import { canAccessDecisionDocument, canReviewDecision } from "@/lib/decisionAccess";
 import { serializeDecision, loadDecisionForReview } from "@/lib/decisionReview";
 
 const MAX_STATEMENT_LENGTH = 2000;
 const MAX_RATIONALE_LENGTH = 4000;
+const MAX_EXPORT = 5000;
 
 // Rank 14 (Decision Intelligence Repository), FR-1/FR-4, extended by
 // Decision Extraction v2 (REQUIREMENTS_DECISION_EXTRACTION_V2_HITL.md, FR-6):
@@ -19,6 +21,7 @@ const MAX_RATIONALE_LENGTH = 4000;
 // branch is the only path that can. `reviewQueueCount` is included whenever
 // the requester has any review standing (super_admin, or dept_admin of at
 // least one department) so the UI can show a badge without a second request.
+// `format=csv` downloads the same list with the same filters, without paging.
 export async function GET(req, { params }) {
   const session = await getServerSession();
   if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -37,6 +40,8 @@ export async function GET(req, { params }) {
   const to = searchParams.get("to") || null;
   const limit = searchParams.get("limit") || 20;
   const offset = searchParams.get("offset") || 0;
+  const sort = searchParams.get("sort") === "oldest" ? "oldest" : "newest";
+  const csv = searchParams.get("format") === "csv";
 
   if (status && !STATUS_ORDER.includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
@@ -48,26 +53,38 @@ export async function GET(req, { params }) {
   try {
     const decisions =
       status === "pending" || status === "rejected"
-        ? await getReviewQueueDecisions({ orgId, userId: user.id, isSuperAdmin: superAdmin, status, limit })
+        ? await getReviewQueueDecisions({ orgId, userId: user.id, isSuperAdmin: superAdmin, status, departmentId, projectId, query, limit: csv ? 500 : limit })
         : await getAccessibleDecisions({
             orgId,
             userId: user.id,
             isSuperAdmin: superAdmin,
+            isReviewer: mayReview,
             departmentId,
             projectId,
             status,
             from,
             to,
             query,
-            limit,
-            offset,
+            sort,
+            limit: csv ? MAX_EXPORT : limit,
+            maxLimit: csv ? MAX_EXPORT : undefined,
+            offset: csv ? 0 : offset,
           });
 
-    const reviewQueueCount = mayReview
-      ? await getReviewQueueCount({ orgId, userId: user.id, isSuperAdmin: superAdmin })
-      : 0;
+    if (csv) {
+      const name = `decisions-${new Date().toISOString().slice(0, 10)}.csv`;
+      return new Response(decisionsCsv(decisions), {
+        headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" },
+      });
+    }
 
-    return NextResponse.json({ decisions, reviewQueueCount, canReview: mayReview });
+    const place = { orgId, userId: user.id, isSuperAdmin: superAdmin, departmentId, projectId };
+    const [summary, reviewQueueCount] = await Promise.all([
+      getDecisionSummary(place),
+      mayReview ? getReviewQueueCount(place) : 0,
+    ]);
+
+    return NextResponse.json({ decisions, summary, reviewQueueCount, canReview: mayReview });
   } catch (error) {
     console.error("Failed to list decisions:", error);
     return NextResponse.json({ error: "Failed to load decisions" }, { status: 500 });
@@ -98,7 +115,7 @@ export async function POST(req, { params }) {
 
   const document = await prisma.document.findFirst({
     where: { id: documentId, orgId },
-    select: { id: true, userId: true, scope: true, lifecycle: true, departmentId: true, projectId: true },
+    select: { id: true, userId: true, scope: true, lifecycle: true, departmentId: true, projectId: true, deletedAt: true },
   });
   if (!document) return NextResponse.json({ error: "Document not found" }, { status: 404 });
 

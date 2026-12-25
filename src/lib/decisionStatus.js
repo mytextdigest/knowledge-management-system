@@ -13,6 +13,9 @@ export const STATUS_LABELS = {
   superseded: "Superseded",
 };
 
+// Sent on window after a review, so the sidebar's count follows.
+export const DECISIONS_REVIEWED_EVENT = "kms:decisions-reviewed";
+
 // "pending" is set only by the worker at extraction time — a reviewer can
 // move a decision OUT of pending (by confirming/rejecting) but never back
 // INTO it. See requirements doc's Status Model transition rules.
