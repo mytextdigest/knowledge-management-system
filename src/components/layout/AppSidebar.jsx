@@ -42,6 +42,7 @@ import CreateOrgModal from "@/components/org/CreateOrgModal";
 import LogoutButton from "@/components/ui/LogoutButton";
 import { cn } from "@/lib/utils";
 import { DECISIONS_REVIEWED_EVENT } from "@/lib/decisionStatus";
+import { TASKS_CHANGED_EVENT } from "@/lib/taskList.mjs";
 import { BRANDING_CHANGED_EVENT } from "@/lib/branding/events";
 import NotificationCenter from "@/components/governance/NotificationCenter";
 import SidebarItem from "./SidebarItem";
@@ -163,14 +164,18 @@ export default function AppSidebar({ orgId, isOpen, onClose, collapsed = false, 
   useEffect(() => {
     if (!orgId) return;
     let cancelled = false;
-    fetch(`/api/org/${orgId}/task-counts`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data) setTaskCounts(data);
-      })
-      .catch(() => {});
+    const load = () =>
+      fetch(`/api/org/${orgId}/task-counts`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!cancelled && data) setTaskCounts(data);
+        })
+        .catch(() => {});
+    load();
+    window.addEventListener(TASKS_CHANGED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(TASKS_CHANGED_EVENT, load);
     };
   }, [orgId, pathname]);
 

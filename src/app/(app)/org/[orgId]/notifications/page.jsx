@@ -40,6 +40,11 @@ export default function NotificationsPage({ params }) {
     void refresh(c.signal);
     return () => c.abort();
   }, [refresh]);
+  // My Tasks links to #preferences, which moves down once the notifications are in.
+  useEffect(() => {
+    if (!loading && window.location.hash === "#preferences")
+      document.getElementById("preferences")?.scrollIntoView();
+  }, [loading]);
   async function markRead(id) {
     try {
       const res = await fetch(`${base}/${encodeURIComponent(id)}/read`, {
@@ -106,7 +111,7 @@ export default function NotificationsPage({ params }) {
           ))}
         </section>
       )}
-      <section className="space-y-3" aria-label="Notification preferences">
+      <section id="preferences" className="space-y-3" aria-label="Notification preferences">
         <h2 className="text-lg font-medium">Preferences</h2>
         <p className="text-sm text-gray-500">
           Email delivery also requires the administrator to enable SMTP
