@@ -86,12 +86,12 @@ function Row({ conversation, active, onOpen, onChoose }) {
         onClick={onOpen}
         aria-current={active ? "true" : undefined}
         title={conversation.preview}
-        className={cn("flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-[9px] pl-2.5 pr-9 text-left text-sm", focusRing, active ? "font-semibold text-primary-600 dark:text-primary-300" : "text-gray-800 dark:text-gray-200")}
+        className={cn("flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-[9px] text-left pointer-coarse:pr-9 text-sm", focusRing, active ? "font-semibold text-primary-600 dark:text-primary-300" : "text-gray-800 dark:text-gray-200")}
       >
         <MessageSquare className={cn("h-[15px] w-[15px] shrink-0", active ? "" : "text-gray-500 dark:text-gray-400")} aria-hidden />
         <span className="min-w-0 flex-1 truncate">{conversation.preview}</span>
+        <span className="shrink-0 text-pill font-normal text-gray-500 group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:hidden dark:text-gray-400">{conversationAge(conversation.lastMessageAt)}</span>
       </button>
-      <span className="pointer-events-none absolute right-2.5 text-pill text-gray-500 group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:hidden dark:text-gray-400">{conversationAge(conversation.lastMessageAt)}</span>
       <ConversationMenu
         title={conversation.preview}
         onChoose={onChoose}
