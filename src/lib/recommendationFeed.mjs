@@ -13,7 +13,11 @@ export const KINDS = {
   work: { label: "Your recent work", tone: "teal", filter: "related" },
   topic: { label: "Topic match", tone: "teal", filter: "related" },
   trending: { label: "Trending in department", tone: "green", filter: "trending" },
+  popular: { label: "Popular in department", tone: "blue", filter: "trending" },
 };
+/** One person's visits aren't a trend. */
+export const TRENDING_MIN_PEOPLE = 2;
+export const departmentKind = (people) => (Number(people) >= TRENDING_MIN_PEOPLE ? "trending" : "popular");
 export const FILTERS = [["all", "All"], ["related", "Related"], ["conflicts", "Conflicts"], ["trending", "Trending"], ["updated", "Updated"], ["saved", "Saved searches"]];
 export const inFilter = (item, filter) => filter === "all" || KINDS[item.kind]?.filter === filter;
 

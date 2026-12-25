@@ -1,14 +1,13 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { knowledgeAccessSql, searchAccessSql } from "@/lib/access/documentAccess";
-import { conflictReason, latestVotes, VOTES } from "@/lib/recommendationFeed.mjs";
+import { conflictReason, latestVotes, TRENDING_MIN_PEOPLE, VOTES } from "@/lib/recommendationFeed.mjs";
 
 // Reasons to recommend a document that need no AI: what changed, conflicts,
 // saved searches and what colleagues open. Every query only returns documents
 // the person may open.
 
 const PER_REASON = 6;
-const MIN_TRENDING_PEOPLE = 2; // one reader isn't a trend, and would be identifiable
 const OPENED = Prisma.sql`('view', 'download')`;
 const day = (value) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -82,7 +81,7 @@ export async function signalRecommendations({ orgId, userId, isSuperAdmin = fals
             AND own.type IN ${OPENED} AND own.created_at > NOW() - INTERVAL '30 days')
         AND ${visible}
       GROUP BY d.id, dept.name
-      HAVING COUNT(DISTINCT di."userId") >= ${MIN_TRENDING_PEOPLE}
+      HAVING COUNT(DISTINCT di."userId") >= ${TRENDING_MIN_PEOPLE}
       ORDER BY people DESC, views DESC LIMIT ${PER_REASON}`,
     db.$queryRaw`SELECT COUNT(DISTINCT "documentId")::int AS n FROM "DocumentInteraction"
       WHERE "orgId" = ${orgId} AND "userId" = ${userId} AND type IN ${OPENED} AND created_at > NOW() - INTERVAL '7 days'`,

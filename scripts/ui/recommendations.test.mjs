@@ -2,7 +2,7 @@
 // Run: node --import ./scripts/task-12/register-alias-hook.mjs --test scripts/ui/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { conflictReason, FILTERS, inFilter, KINDS, latestVotes, mixReasons, pickedFrom, readFeedState, writeFeedState } from "../../src/lib/recommendationFeed.mjs";
+import { conflictReason, departmentKind, FILTERS, inFilter, KINDS, latestVotes, mixReasons, pickedFrom, readFeedState, writeFeedState } from "../../src/lib/recommendationFeed.mjs";
 import { recommendationVotes, saveRecommendationVote } from "../../src/lib/recommendationSignals.js";
 
 const items = (kind, ...ids) => ids.map((documentId) => ({ documentId, kind }));
@@ -68,4 +68,9 @@ test("votes are stored per person and organization, and a new one replaces the o
   assert.deepEqual(calls.map(([step]) => step), ["find", "delete", "create", "delete"]);
   assert.deepEqual(calls[2][1], { orgId: "o", userId: "u", documentId: "d", type: "recommendation_up" });
   for (const [, where] of [calls[0], calls[1], calls[3]]) assert.deepEqual([where.orgId, where.userId, where.type.in], ["o", "u", ["recommendation_up", "recommendation_down"]]);
+});
+
+test("one person's visits are popular, not trending", () => {
+  assert.equal(departmentKind(1), "popular");
+  assert.equal(departmentKind(2), "trending");
 });

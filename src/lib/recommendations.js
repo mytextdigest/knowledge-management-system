@@ -5,7 +5,7 @@ import { search } from "@/lib/search/searchService";
 import { expandWithRelatedDocuments } from "@/lib/knowledgeContext";
 import { getOrgOpenAIKey } from "@/utils/key_helper";
 import { accumulateFeedbackWeight, scoreRecommendation } from "@/lib/recommendationRankingPolicy.mjs";
-import { mixReasons } from "@/lib/recommendationFeed.mjs";
+import { departmentKind, mixReasons } from "@/lib/recommendationFeed.mjs";
 import { describeDocuments, recommendationVotes, signalRecommendations } from "@/lib/recommendationSignals";
 import { searchAccessSql } from "@/lib/access/documentAccess";
 
@@ -139,7 +139,7 @@ export async function getDepartmentRecommendations({ orgId, departmentId, userId
     mode: "department",
     topics: [],
     recommendations: await describeDocuments(rows.map((row) => ({
-      kind: "trending",
+      kind: departmentKind(row.uniqueUsers),
       documentId: row.documentId,
       filename: row.filename || "Untitled document",
       category: row.category || null,

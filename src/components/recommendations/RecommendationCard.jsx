@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Bookmark, History, RefreshCw, Search, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bookmark, Eye, History, RefreshCw, Search, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
 import { Follow } from "@/components/discovery/Discovery";
 import { GraphIcon } from "@/components/layout/NavIcons";
 import { FileBadge, IconButton, iconButtonClass, Pill } from "@/components/repository/DocumentParts";
@@ -9,7 +9,7 @@ import { documentDepartment, TEXT_TONES } from "@/components/repository/document
 import { KINDS } from "@/lib/recommendationFeed.mjs";
 import { cn } from "@/lib/utils";
 
-const ICONS = { conflict: AlertTriangle, updated: RefreshCw, saved: Bookmark, related: GraphIcon, work: History, topic: Search, trending: TrendingUp };
+const ICONS = { conflict: AlertTriangle, updated: RefreshCw, saved: Bookmark, related: GraphIcon, work: History, topic: Search, trending: TrendingUp, popular: Eye };
 const actionClass = "h-8 w-8 rounded-md";
 
 /** One recommended document: what it is, why it is here, and what to do with it. `onVote` null hides the thumbs. */
